@@ -19,6 +19,8 @@ export type AnalysisInput = Omit<AnalysisRecord, keyof BaseRecord | "createdAt">
 export type ProfileInput = Omit<Profile, keyof BaseRecord>;
 
 export interface Store {
+  /** Raw database handle, used by backup and import for single-transaction writes. */
+  db: FootyDb;
   analyses: {
     put(r: AnalysisInput): Promise<AnalysisRecord>;
     get(id: string): Promise<AnalysisRecord | undefined>;
@@ -36,6 +38,7 @@ export interface Store {
 
 export function createStore(db: FootyDb): Store {
   return {
+    db,
     videos: createVideos(db),
     analyses: {
       async put(r) {
