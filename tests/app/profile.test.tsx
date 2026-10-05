@@ -1,0 +1,69 @@
+import "fake-indexeddb/auto";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
+import { ProfileForm } from "@/app/profile/ProfileForm";
+import { StoragePanel } from "@/app/profile/StoragePanel";
+import { createStore, openDb, type Store } from "@/lib/store/store";
+
+let n = 0;
+let store: Store;
+let storeP: Promise<Store>;
+
+beforeEach(async () => {
+  store = createStore(await openDb(`profile-test-${n++}`));
+  storeP = Promise.resolve(store);
+  Object.defineProperty(navigator, "storage", { value: { persist: vi.fn().mockResolvedValue(true) }, configurable: true });
+});
+
+const base = { name: "Sam", foot: "right", level: "intermediate", units: "metric", proGender: "all" } as const;
+
+it("pre-fills the form from a saved profile", async () => {
+  await store.profile.set({ ...base, age: 30, heightCm: 180, weightKg: 75, position: "Winger" });
+  render(<ProfileForm storeP={storeP} />);
+  expect(await screen.findByLabelText("Name")).toHaveValue("Sam");
+  expect(screen.getByLabelText("Age")).toHaveValue(30);
+  expect(screen.getByLabelText("Height")).toHaveValue(180);
+  expect(screen.getByLabelText("Weight")).toHaveValue(75);
+  expect(screen.getByLabelText("Level")).toHaveValue("intermediate");
+  expect(screen.getByLabelText("Position")).toHaveValue("Winger");
+});
+
+it("persists a changed level on save", async () => {
+  await store.profile.set(base);
+  render(<ProfileForm storeP={storeP} />);
+  fireEvent.change(await screen.findByLabelText("Level"), { target: { value: "semi_pro" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText("Profile saved")).toBeInTheDocument();
+  expect((await store.profile.get())?.level).toBe("semi_pro");
+});
+
+it("stores an imperial height in centimetres", async () => {
+  await store.profile.set(base);
+  render(<ProfileForm storeP={storeP} />);
+  fireEvent.change(await screen.findByLabelText("Units"), { target: { value: "imperial" } });
+  fireEvent.change(screen.getByLabelText("Height (ft)"), { target: { value: "6" } });
+  fireEvent.change(screen.getByLabelText("Height (in)"), { target: { value: "0" } });
+  fireEvent.change(screen.getByLabelText("Weight (lbs)"), { target: { value: "180" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await screen.findByText("Profile saved");
+  const saved = await store.profile.get();
+  expect(saved?.units).toBe("imperial");
+  expect(saved?.heightCm).toBe(182.9);
+  expect(saved?.weightKg).toBe(81.6);
+});
+
+it("shows video usage in decimal megabytes", async () => {
+  await store.videos.save(new Blob([new Uint8Array(10)]), { durationSec: 1 });
+  vi.spyOn(store.videos, "usage").mockResolvedValue({ bytes: 250_000_000, count: 3 });
+  render(<StoragePanel storeP={storeP} />);
+  expect(await screen.findByText("250 MB of 1,000 MB used by videos")).toBeInTheDocument();
+  expect(screen.getByText("Videos aren't included in backups.")).toBeInTheDocument();
+  await waitFor(() => expect(navigator.storage.persist).toHaveBeenCalledTimes(1));
+});
+
+it("rejects an invalid import file", async () => {
+  render(<StoragePanel storeP={storeP} />);
+  const file = new File(["not json at all"], "bad.json", { type: "application/json" });
+  fireEvent.change(await screen.findByLabelText("Import backup"), { target: { files: [file] } });
+  expect(await screen.findByText("That file isn't a FootyCoach backup.")).toBeInTheDocument();
+});
