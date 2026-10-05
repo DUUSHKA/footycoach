@@ -3,7 +3,9 @@
 // Field mapping (from old/app/lib/storage.ts and old/app/lib/types.ts):
 // - footycoach_gemini_v1  SkillHistory { [skillId]: {score, date, ...}[] }
 //     -> one AnalysisRecord per entry: mode "single", techniqueId = skillId, result = entry as-is,
-//        legacy: true, id `legacy:<skillId>:<index>`, createdAt from entry.date (import time if invalid).
+//        legacy: true, id `legacy:<skillId>:<rawDate>:<score>:<n>` (n counts identical date/score pairs
+//        in that technique, 0-based). Content keys survive the old app's .slice(-20) cap and deletions.
+//        createdAt from entry.date, which is "Mar 10" with no year: see ./legacyDates.ts.
 // - footycoach_shots_v1   ShotHistoryEntry[]
 //     -> mode "shot", techniqueId "shot", result = entry, id `legacy-shot:<entry.id>`, createdAt from entry.date.
 // - footycoach_drills_v1  { "<category>:<index>": timestampMs }
@@ -19,6 +21,7 @@ import { drills as allDrills } from "@/content/drills";
 import type { Level } from "@/content/schema";
 import { NOT_A_BACKUP, writeRecords, type ImportResult } from "./backup";
 import { deriveBadges } from "./badges";
+import { inferLegacyDates } from "./legacyDates";
 import { base, now } from "./common";
 import type { Store } from "./store";
 import type { AnalysisRecord, BadgeRecord, DrillCompletion, Profile } from "./types";
@@ -97,17 +100,26 @@ function mapAnalyses(history: unknown, shots: unknown, level: Level, at: string)
     if (!isObj(history)) bad();
     for (const [techniqueId, entries] of Object.entries(history as Record<string, unknown>)) {
       if (!Array.isArray(entries)) bad();
-      (entries as unknown[]).forEach((e, i) => {
+      const list = entries as unknown[];
+      const dates = inferLegacyDates(
+        list.map((e) => (isObj(e) ? e.date : undefined)),
+        new Date(at),
+      );
+      const seen = new Map<string, number>();
+      list.forEach((e, i) => {
         if (!isObj(e) || typeof e.score !== "number") bad();
+        const key = `${String((e as { date?: unknown }).date ?? "")}:${(e as { score: number }).score}`;
+        const n = seen.get(key) ?? 0;
+        seen.set(key, n + 1);
         out.push({
           ...base(),
-          id: `legacy:${techniqueId}:${i}`,
+          id: `legacy:${techniqueId}:${key}:${n}`,
           mode: "single",
           techniqueId,
           level,
           result: e,
           legacy: true,
-          createdAt: iso((e as { date?: unknown }).date, at),
+          createdAt: dates[i],
         });
       });
     }

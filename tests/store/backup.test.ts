@@ -144,7 +144,7 @@ describe("importLegacy", () => {
     expect(all.every((a) => a.legacy === true)).toBe(true);
     expect(all.filter((a) => a.mode === "single")).toHaveLength(6);
     expect((await store.profile.get())?.level).toBe("semi_pro");
-    expect(all.find((a) => a.id === "legacy:power:1")?.level).toBe("semi_pro");
+    expect(all.find((a) => a.id === "legacy:power:Jan 3:82:0")?.level).toBe("semi_pro");
     expect((await store.badges.list()).map((b) => b.badgeId).sort()).toEqual(["dribbler", "finisher"]);
   });
 
