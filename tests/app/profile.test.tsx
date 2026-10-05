@@ -98,3 +98,36 @@ it("refreshes the form after an import adds a profile", async () => {
   fireEvent.change(screen.getByLabelText("Import backup"), { target: { files: [file] } });
   await waitFor(() => expect(screen.getByLabelText("Name")).toHaveValue("Imported"));
 });
+
+it("treats negative numbers as unset", async () => {
+  await store.profile.set({ ...base, age: 30, heightCm: 180 });
+  render(<ProfileForm storeP={storeP} />);
+  fireEvent.change(await screen.findByLabelText("Age"), { target: { value: "-5" } });
+  fireEvent.change(screen.getByLabelText("Height"), { target: { value: "-1" } });
+  // min="0" blocks this in the browser; submit directly to check the guard behind it.
+  fireEvent.submit(screen.getByRole("button", { name: "Save" }).closest("form") as HTMLFormElement);
+  await screen.findByText("Profile saved");
+  const saved = await store.profile.get();
+  expect(saved?.age).toBeUndefined();
+  expect(saved?.heightCm).toBeUndefined();
+});
+
+it("shows position labels in sentence case and stores the old values", async () => {
+  await store.profile.set(base);
+  render(<ProfileForm storeP={storeP} />);
+  const select = await screen.findByLabelText("Position");
+  expect(screen.getByRole("option", { name: "Center back" })).toHaveValue("Center Back");
+  expect(screen.getByRole("option", { name: "Defensive mid" })).toHaveValue("Defensive Mid");
+  fireEvent.change(select, { target: { value: "Center Back" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await screen.findByText("Profile saved");
+  expect((await store.profile.get())?.position).toBe("Center Back");
+});
+
+it("imports an old-app export", async () => {
+  render(<StoragePanel storeP={storeP} />);
+  const dump = { footycoach_gemini_v1: JSON.stringify({ power: [{ score: 70, date: "Mar 1" }] }) };
+  const file = new File([JSON.stringify(dump)], "legacy.json", { type: "application/json" });
+  fireEvent.change(await screen.findByLabelText("Import backup"), { target: { files: [file] } });
+  expect(await screen.findByText("Imported 1 analysis, 0 drills, 0 badges.")).toBeInTheDocument();
+});

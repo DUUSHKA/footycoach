@@ -19,7 +19,7 @@
 // - footycoach_crash_log is ignored.
 import { drills as allDrills } from "@/content/drills";
 import type { Level } from "@/content/schema";
-import { NOT_A_BACKUP, writeRecords, type ImportResult } from "./backup";
+import { IMPORT_FAILED, NOT_A_BACKUP, writeRecords, type ImportResult } from "./backup";
 import { deriveBadges } from "./badges";
 import { inferLegacyDates } from "./legacyDates";
 import { base, now } from "./common";
@@ -187,6 +187,7 @@ export async function importLegacy(store: Store, dump: Record<string, string>): 
     return res.ok ? { ok: true, added: { ...res.added, skipped } } : res;
   } catch (err) {
     if (err instanceof BadFile) return { ok: false, message: NOT_A_BACKUP };
-    return { ok: false, message: "Could not import the file." };
+    console.error(err);
+    return { ok: false, message: IMPORT_FAILED };
   }
 }

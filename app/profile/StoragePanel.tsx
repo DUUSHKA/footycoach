@@ -2,15 +2,13 @@
 
 import { useEffect, useState, type ChangeEvent } from "react";
 import { Button, Card } from "@/components/ui";
-import { exportAll, importAll, isLegacyDump, type ImportResult } from "@/lib/store/backup";
+import { exportAll, IMPORT_FAILED, importAll, isLegacyDump, NOT_A_BACKUP, type ImportResult } from "@/lib/store/backup";
 import { useStorageUsage } from "@/lib/store/hooks";
-import { importLegacy } from "@/lib/store/legacy";
 import type { Store } from "@/lib/store/store";
 import { requestPersistence, VIDEO_CAP_BYTES } from "@/lib/store/videos";
 import { STORAGE_UNAVAILABLE, useStoreP } from "@/lib/store/useStoreP";
 import styles from "./profile.module.css";
 
-const NOT_A_BACKUP = "That file isn't a FootyCoach backup.";
 const mb = (bytes: number) => Math.round(bytes / 1_000_000).toLocaleString("en-US");
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -66,14 +64,15 @@ function Panel({ storeP, onImported }: { storeP: Promise<Store>; onImported?: On
         return;
       }
       const store = await storeP;
+      // The legacy importer pulls in all drills content, so load it only when needed.
       const res = isLegacyDump(parsed)
-        ? await importLegacy(store, parsed as Record<string, string>)
+        ? await (await import("@/lib/store/legacy")).importLegacy(store, parsed as Record<string, string>)
         : await importAll(store, parsed);
       setMessage(describe(res));
       onImported?.(res);
     } catch (err) {
       console.error(err);
-      setMessage("Couldn't import the file.");
+      setMessage(IMPORT_FAILED);
     } finally {
       input.value = "";
     }

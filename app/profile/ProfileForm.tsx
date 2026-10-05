@@ -18,16 +18,17 @@ const LEVELS = [
   ["elite", "Elite"],
 ] as const;
 
+// Values are the old app's strings (kept so legacy profiles still match); labels are sentence case.
 const POSITIONS = [
-  "Goalkeeper",
-  "Center Back",
-  "Full Back",
-  "Defensive Mid",
-  "Central Mid",
-  "Attacking Mid",
-  "Winger",
-  "Striker",
-];
+  ["Goalkeeper", "Goalkeeper"],
+  ["Center Back", "Center back"],
+  ["Full Back", "Full back"],
+  ["Defensive Mid", "Defensive mid"],
+  ["Central Mid", "Central mid"],
+  ["Attacking Mid", "Attacking mid"],
+  ["Winger", "Winger"],
+  ["Striker", "Striker"],
+] as const;
 
 type FormState = {
   name: string;
@@ -44,7 +45,10 @@ type FormState = {
 };
 
 const str = (n: number | undefined) => (n === undefined ? "" : String(n));
-const num = (s: string) => (s.trim() === "" || Number.isNaN(Number(s)) ? undefined : Number(s));
+const num = (s: string) => {
+  const n = Number(s);
+  return s.trim() === "" || !Number.isFinite(n) || n < 0 ? undefined : n;
+};
 
 function toState(p: Profile | undefined): FormState {
   const imperial = p?.units === "imperial";
@@ -194,9 +198,9 @@ function Fields({ initial, save }: { initial: Profile | undefined; save: (p: Pro
             <label htmlFor="pf-position">Position</label>
             <select id="pf-position" value={s.position} onChange={(e) => set("position", e.target.value)}>
               <option value="">Not set</option>
-              {POSITIONS.map((p) => (
-                <option key={p} value={p}>
-                  {p}
+              {POSITIONS.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
                 </option>
               ))}
             </select>

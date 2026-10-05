@@ -454,7 +454,7 @@ export const players = [
   },
   {
     "id": "kylian-mbappe",
-    "name": "Kylian Mbappe",
+    "name": "Kylian Mbappé",
     "short": "Mbappe",
     "gender": "m"
   },
@@ -556,7 +556,7 @@ export const players = [
   },
   {
     "id": "luka-modric",
-    "name": "Luka Modric",
+    "name": "Luka Modrić",
     "short": "Modric",
     "gender": "m"
   },
@@ -748,7 +748,7 @@ export const players = [
   },
   {
     "id": "xavi-hernandez",
-    "name": "Xavi Hernandez",
+    "name": "Xavi Hernández",
     "short": "Xavi",
     "gender": "m"
   },
@@ -766,7 +766,7 @@ export const players = [
   },
   {
     "id": "andres-iniesta",
-    "name": "Andres Iniesta",
+    "name": "Andrés Iniesta",
     "short": "Iniesta",
     "gender": "m"
   },
@@ -1030,7 +1030,7 @@ export const players = [
   },
   {
     "id": "n-golo-kante",
-    "name": "N Golo Kante",
+    "name": "N'Golo Kanté",
     "short": "Kante",
     "gender": "m"
   },

@@ -17,7 +17,6 @@ function walk(dir: string): string[] {
 
 const files: StyleFile[] = DIRS.flatMap((d) => walk(path.join(ROOT, d)))
   .map((full) => path.relative(ROOT, full).split(path.sep).join("/"))
-  .filter((rel) => rel !== "styles/tokens.css")
   .map((rel) => ({ path: rel, text: readFileSync(path.join(ROOT, rel), "utf8") }));
 
 const violations = findStyleViolations(files);

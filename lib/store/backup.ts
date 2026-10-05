@@ -30,6 +30,7 @@ export type ImportResult =
   | { ok: false; message: string };
 
 export const NOT_A_BACKUP = "That file isn't a FootyCoach backup.";
+export const IMPORT_FAILED = "Couldn't import the file.";
 export const NEWER_BACKUP = "This backup is from a newer version of FootyCoach.";
 
 export async function exportAll(store: Store): Promise<ExportFile> {
@@ -83,8 +84,8 @@ export async function writeRecords(store: Store, rec: Records): Promise<ImportRe
       // already finished or aborted
     }
     await tx.done.catch(() => undefined);
-    const detail = err instanceof Error ? err.message : "unknown error";
-    return { ok: false, message: `Could not import the file: ${detail}` };
+    console.error(err);
+    return { ok: false, message: IMPORT_FAILED };
   }
 }
 

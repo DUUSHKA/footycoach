@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import legacyFixture from "../fixtures/legacy-export.json";
-import { exportAll, importAll, isLegacyDump } from "@/lib/store/backup";
+import { exportAll, importAll, isLegacyDump, writeRecords } from "@/lib/store/backup";
 import { importLegacy } from "@/lib/store/legacy";
 import { deriveBadges } from "@/lib/store/badges";
 import { createStore, openDb } from "@/lib/store/store";
@@ -96,6 +96,22 @@ describe("backup", () => {
     file.analyses.splice(1, 0, { id: "bad", mode: "nonsense" });
     const other = await fresh();
     expect(await importAll(other, file)).toEqual(NOT_BACKUP);
+    expect(await other.analyses.list()).toHaveLength(0);
+    expect(await other.drills.list()).toHaveLength(0);
+    expect(await other.profile.get()).toBeUndefined();
+  });
+
+  it("rolls back every write when one put fails mid-transaction", async () => {
+    await seed(store);
+    const file = await exportAll(store);
+    expect(file.analyses.length).toBeGreaterThan(0);
+    const other = await fresh();
+    // A function can't be cloned into IndexedDB, so this drill's put throws after the analyses went in.
+    const broken = { ...file, drills: [{ ...file.drills[0], extra: () => 1 } as unknown as (typeof file.drills)[0]] };
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(await writeRecords(other, broken)).toEqual({ ok: false, message: "Couldn't import the file." });
+    expect(errors).toHaveBeenCalled();
+    vi.restoreAllMocks();
     expect(await other.analyses.list()).toHaveLength(0);
     expect(await other.drills.list()).toHaveLength(0);
     expect(await other.profile.get()).toBeUndefined();

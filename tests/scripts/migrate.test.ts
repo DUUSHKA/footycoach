@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { beforeAll, describe, expect, it } from "vitest";
 import { normalizeName } from "@/scripts/migrate/normalize";
 import { migrate } from "@/scripts/migrate/migrate";
 import type { OldContent, OldPro } from "@/scripts/migrate/types";
@@ -8,14 +10,13 @@ import {
   ProSchema,
   TechniqueSchema,
 } from "@/content/schema";
-import { PROS } from "@/old/app/data/pros";
-import {
-  CATEGORY_META,
-  DRILL_LIBRARY,
-  FILMING_TIPS,
-  PHASES,
-  VISUAL_CHECKLIST,
-} from "@/old/app/data/categories";
+import type { MigrationResult } from "@/scripts/migrate/types";
+
+// old/ is gitignored, so the real-data checks only run where it exists.
+const OLD_DATA = path.resolve("old/app/data");
+const HAS_OLD = existsSync(path.join(OLD_DATA, "pros.ts"));
+const loadOld = (name: string): Promise<Record<string, unknown>> =>
+  import(/* @vite-ignore */ path.join(OLD_DATA, `${name}.ts`));
 
 function pro(id: string, name: string, short: string): OldPro {
   return {
@@ -123,15 +124,22 @@ describe("migrate (synthetic)", () => {
   });
 });
 
-describe("migrate (real old data)", () => {
-  const r = migrate({
-    categoryMeta: CATEGORY_META,
-    phases: PHASES,
-    checklist: VISUAL_CHECKLIST,
-    filmingTips: FILMING_TIPS,
-    pros: PROS,
-    drills: DRILL_LIBRARY,
-  } as unknown as OldContent);
+describe.skipIf(!HAS_OLD)("migrate (real old data)", () => {
+  let r: MigrationResult;
+  let PROS: OldContent["pros"];
+  beforeAll(async () => {
+    const pros = await loadOld("pros");
+    const cat = await loadOld("categories");
+    PROS = pros.PROS as OldContent["pros"];
+    r = migrate({
+      categoryMeta: cat.CATEGORY_META,
+      phases: cat.PHASES,
+      checklist: cat.VISUAL_CHECKLIST,
+      filmingTips: cat.FILMING_TIPS,
+      pros: PROS,
+      drills: cat.DRILL_LIBRARY,
+    } as unknown as OldContent);
+  });
 
   it("has no problems", () => {
     expect(r.problems).toEqual([]);
