@@ -16,5 +16,6 @@ export function exportLegacy(): void {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(url);
+  // Revoking straight after click() cancels the download in iOS Safari.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
