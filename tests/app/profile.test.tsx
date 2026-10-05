@@ -2,7 +2,9 @@ import "fake-indexeddb/auto";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { ProfileForm } from "@/app/profile/ProfileForm";
+import { ProfileScreen } from "@/app/profile/ProfileScreen";
 import { StoragePanel } from "@/app/profile/StoragePanel";
+import { exportAll } from "@/lib/store/backup";
 import { createStore, openDb, type Store } from "@/lib/store/store";
 
 let n = 0;
@@ -84,4 +86,15 @@ it("shows a message when saving fails", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   expect(await screen.findByText("Couldn't save your profile.")).toBeInTheDocument();
   spy.mockRestore();
+});
+
+it("refreshes the form after an import adds a profile", async () => {
+  const source = createStore(await openDb(`profile-test-src-${n++}`));
+  await source.profile.set({ ...base, name: "Imported" });
+  const backup = JSON.stringify(await exportAll(source));
+  render(<ProfileScreen storeP={storeP} />);
+  expect(await screen.findByLabelText("Name")).toHaveValue("");
+  const file = new File([backup], "backup.json", { type: "application/json" });
+  fireEvent.change(screen.getByLabelText("Import backup"), { target: { files: [file] } });
+  await waitFor(() => expect(screen.getByLabelText("Name")).toHaveValue("Imported"));
 });

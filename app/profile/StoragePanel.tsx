@@ -32,7 +32,9 @@ function download(name: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function Panel({ storeP }: { storeP: Promise<Store> }) {
+type OnImported = (res: ImportResult) => void;
+
+function Panel({ storeP, onImported }: { storeP: Promise<Store>; onImported?: OnImported }) {
   const { bytes } = useStorageUsage(storeP);
   const [message, setMessage] = useState("");
 
@@ -68,6 +70,7 @@ function Panel({ storeP }: { storeP: Promise<Store> }) {
         ? await importLegacy(store, parsed as Record<string, string>)
         : await importAll(store, parsed);
       setMessage(describe(res));
+      onImported?.(res);
     } catch (err) {
       console.error(err);
       setMessage("Couldn't import the file.");
@@ -101,9 +104,9 @@ function Panel({ storeP }: { storeP: Promise<Store> }) {
   );
 }
 
-export function StoragePanel({ storeP }: { storeP?: Promise<Store> }) {
+export function StoragePanel({ storeP, onImported }: { storeP?: Promise<Store>; onImported?: OnImported }) {
   const { storeP: resolved, failed } = useStoreP(storeP);
   if (failed) return <p role="alert">{STORAGE_UNAVAILABLE}</p>;
   if (!resolved) return null;
-  return <Panel storeP={resolved} />;
+  return <Panel storeP={resolved} onImported={onImported} />;
 }
