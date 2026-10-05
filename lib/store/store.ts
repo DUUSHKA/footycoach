@@ -1,0 +1,111 @@
+import { openDb, type FootyDb } from "./db";
+import type {
+  AnalysisRecord,
+  BadgeRecord,
+  BaseRecord,
+  CrashEntry,
+  DrillCompletion,
+  Profile,
+} from "./types";
+
+export { openDb } from "./db";
+export type { FootyDb } from "./db";
+
+const CRASH_LIMIT = 200;
+const base = (): Pick<BaseRecord, "userId" | "schemaVersion"> => ({ userId: "local", schemaVersion: 1 });
+let lastMs = 0;
+// Strictly increasing so records created in the same millisecond keep a stable order.
+const now = () => {
+  lastMs = Math.max(Date.now(), lastMs + 1);
+  return new Date(lastMs).toISOString();
+};
+const newestFirst = <T>(items: T[], key: (t: T) => string) =>
+  [...items].sort((a, b) => key(b).localeCompare(key(a)));
+
+export type AnalysisInput = Omit<AnalysisRecord, keyof BaseRecord | "createdAt">;
+export type ProfileInput = Omit<Profile, keyof BaseRecord>;
+
+export interface Store {
+  analyses: {
+    put(r: AnalysisInput): Promise<AnalysisRecord>;
+    get(id: string): Promise<AnalysisRecord | undefined>;
+    list(opts?: { techniqueId?: string }): Promise<AnalysisRecord[]>;
+  };
+  profile: {
+    get(): Promise<Profile | undefined>;
+    set(p: ProfileInput): Promise<Profile>;
+  };
+  drills: { complete(drillId: string): Promise<void>; list(): Promise<DrillCompletion[]> };
+  badges: { award(badgeId: string): Promise<void>; list(): Promise<BadgeRecord[]> };
+  crashLog: { add(context: string, message: string): Promise<void>; list(): Promise<CrashEntry[]> };
+}
+
+export function createStore(db: FootyDb): Store {
+  return {
+    analyses: {
+      async put(r) {
+        const rec: AnalysisRecord = { ...r, ...base(), id: crypto.randomUUID(), createdAt: now() };
+        await db.put("analyses", rec);
+        return rec;
+      },
+      get: (id) => db.get("analyses", id),
+      async list(opts) {
+        const items = opts?.techniqueId
+          ? await db.getAllFromIndex("analyses", "techniqueId", opts.techniqueId)
+          : await db.getAll("analyses");
+        return newestFirst(items, (a) => a.createdAt);
+      },
+    },
+    profile: {
+      get: () => db.get("profile", "profile"),
+      async set(p) {
+        const rec: Profile = { ...p, ...base(), id: "profile" };
+        await db.put("profile", rec);
+        return rec;
+      },
+    },
+    drills: {
+      async complete(drillId) {
+        await db.put("drills", { ...base(), id: crypto.randomUUID(), drillId, completedAt: now() });
+      },
+      async list() {
+        return newestFirst(await db.getAll("drills"), (d) => d.completedAt);
+      },
+    },
+    badges: {
+      async award(badgeId) {
+        const tx = db.transaction("badges", "readwrite");
+        const id = `badge:${badgeId}`;
+        if (!(await tx.store.get(id))) {
+          await tx.store.put({ ...base(), id, badgeId, earnedAt: now() });
+        }
+        await tx.done;
+      },
+      async list() {
+        return newestFirst(await db.getAll("badges"), (b) => b.earnedAt);
+      },
+    },
+    crashLog: {
+      async add(context, message) {
+        const tx = db.transaction("crashLog", "readwrite");
+        await tx.store.put({ ...base(), id: crypto.randomUUID(), at: now(), context, message });
+        const all = newestFirst(await tx.store.getAll(), (c) => c.at);
+        await Promise.all(all.slice(CRASH_LIMIT).map((c) => tx.store.delete(c.id)));
+        await tx.done;
+      },
+      async list() {
+        return newestFirst(await db.getAll("crashLog"), (c) => c.at);
+      },
+    },
+  };
+}
+
+let singleton: Promise<Store> | undefined;
+
+export function getStore(): Promise<Store> {
+  if (typeof indexedDB === "undefined") {
+    return Promise.reject(new Error("IndexedDB is not available in this environment"));
+  }
+  singleton ??= openDb().then(createStore);
+  return singleton;
+}
