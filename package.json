@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "prebuild": "echo prebuild",
+    "check-content": "tsx scripts/check-content.ts",
+    "prebuild": "npm run check-content",
     "test": "vitest run"
   },
   "dependencies": {
