@@ -1,3 +1,4 @@
+import { base, newestFirst, now } from "./common";
 import { openDb, type FootyDb } from "./db";
 import type {
   AnalysisRecord,
@@ -7,20 +8,12 @@ import type {
   DrillCompletion,
   Profile,
 } from "./types";
+import { createVideos, type Videos } from "./videos";
 
 export { openDb } from "./db";
 export type { FootyDb } from "./db";
 
 const CRASH_LIMIT = 200;
-const base = (): Pick<BaseRecord, "userId" | "schemaVersion"> => ({ userId: "local", schemaVersion: 1 });
-let lastMs = 0;
-// Strictly increasing so records created in the same millisecond keep a stable order.
-const now = () => {
-  lastMs = Math.max(Date.now(), lastMs + 1);
-  return new Date(lastMs).toISOString();
-};
-const newestFirst = <T>(items: T[], key: (t: T) => string) =>
-  [...items].sort((a, b) => key(b).localeCompare(key(a)));
 
 export type AnalysisInput = Omit<AnalysisRecord, keyof BaseRecord | "createdAt">;
 export type ProfileInput = Omit<Profile, keyof BaseRecord>;
@@ -31,6 +24,7 @@ export interface Store {
     get(id: string): Promise<AnalysisRecord | undefined>;
     list(opts?: { techniqueId?: string }): Promise<AnalysisRecord[]>;
   };
+  videos: Videos;
   profile: {
     get(): Promise<Profile | undefined>;
     set(p: ProfileInput): Promise<Profile>;
@@ -42,6 +36,7 @@ export interface Store {
 
 export function createStore(db: FootyDb): Store {
   return {
+    videos: createVideos(db),
     analyses: {
       async put(r) {
         const rec: AnalysisRecord = { ...r, ...base(), id: crypto.randomUUID(), createdAt: now() };

@@ -53,7 +53,21 @@ export function useHistory(techniqueId?: string, storeP: StoreSource = getStore(
   return { items, loading };
 }
 
-export function useStorageUsage() {
-  // wired to Videos.usage in Task 9
-  return { bytes: 0, count: 0, loading: false };
+export function useStorageUsage(storeP: StoreSource = getStore()) {
+  const [usage, setUsage] = useState({ bytes: 0, count: 0 });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let live = true;
+    storeP
+      .then((s) => s.videos.usage())
+      .then((u) => live && setUsage(u))
+      .catch(() => undefined)
+      .finally(() => live && setLoading(false));
+    return () => {
+      live = false;
+    };
+  }, [storeP]);
+
+  return { ...usage, loading };
 }
