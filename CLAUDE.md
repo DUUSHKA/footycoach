@@ -6,6 +6,7 @@ This is a from-scratch rewrite. `old/` holds the previous app: read it for refer
 
 ## Docs
 - Design spec: `docs/superpowers/specs/2026-10-04-footycoach-rewrite-design.md`
+- Spec addendum (model selection, input to phase 2): `docs/superpowers/specs/2026-10-04-addendum-model-selection.md`
 - Current plan: `docs/superpowers/plans/2026-10-04-phase1-foundations.md`
 
 ## Stack
