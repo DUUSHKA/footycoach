@@ -1,22 +1,29 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { getStore, type ProfileInput, type Store } from "./store";
+import type { ProfileInput, Store } from "./store";
 import type { AnalysisRecord, Profile } from "./types";
+import { useStoreP } from "./useStoreP";
 
-type StoreSource = Promise<Store>;
+export { STORAGE_UNAVAILABLE, useStoreP } from "./useStoreP";
 
-export function useProfile(storeP: StoreSource = getStore()) {
+// Every hook takes an optional store promise (tests inject one). When omitted, the store is
+// opened after mount via useStoreP, so nothing touches IndexedDB during server rendering.
+// "No store yet" counts as loading; `failed` is true when the store cannot be opened.
+
+export function useProfile(injected?: Promise<Store>) {
+  const { storeP, failed } = useStoreP(injected);
   const [profile, setProfile] = useState<Profile | undefined>();
-  const [loading, setLoading] = useState(true);
+  const [done, setDone] = useState(false);
 
   useEffect(() => {
+    if (!storeP) return;
     let live = true;
     storeP
       .then((s) => s.profile.get())
       .then((p) => live && setProfile(p))
       .catch(() => undefined)
-      .finally(() => live && setLoading(false));
+      .finally(() => live && setDone(true));
     return () => {
       live = false;
     };
@@ -24,50 +31,55 @@ export function useProfile(storeP: StoreSource = getStore()) {
 
   const save = useCallback(
     async (p: ProfileInput) => {
+      if (!storeP) throw new Error("Store is not ready");
       const saved = await (await storeP).profile.set(p);
       setProfile(saved);
     },
     [storeP],
   );
 
-  return { profile, loading, save };
+  return { profile, loading: !failed && !done, failed, save };
 }
 
-export function useHistory(techniqueId?: string, storeP: StoreSource = getStore()) {
+export function useHistory(techniqueId?: string, injected?: Promise<Store>) {
+  const { storeP, failed } = useStoreP(injected);
   const [items, setItems] = useState<AnalysisRecord[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState<string | undefined>();
+  const key = techniqueId ?? "";
 
   useEffect(() => {
+    if (!storeP) return;
     let live = true;
-    setLoading(true);
     storeP
       .then((s) => s.analyses.list({ techniqueId }))
       .then((r) => live && setItems(r))
       .catch(() => undefined)
-      .finally(() => live && setLoading(false));
+      .finally(() => live && setLoadedKey(key));
     return () => {
       live = false;
     };
-  }, [storeP, techniqueId]);
+  }, [storeP, techniqueId, key]);
 
-  return { items, loading };
+  return { items, loading: !failed && loadedKey !== key, failed };
 }
 
-export function useStorageUsage(storeP: StoreSource = getStore()) {
+export function useStorageUsage(injected?: Promise<Store>) {
+  const { storeP, failed } = useStoreP(injected);
   const [usage, setUsage] = useState({ bytes: 0, count: 0 });
-  const [loading, setLoading] = useState(true);
+  const [done, setDone] = useState(false);
 
   useEffect(() => {
+    if (!storeP) return;
     let live = true;
     storeP
       .then((s) => s.videos.usage())
       .then((u) => live && setUsage(u))
       .catch(() => undefined)
-      .finally(() => live && setLoading(false));
+      .finally(() => live && setDone(true));
     return () => {
       live = false;
     };
   }, [storeP]);
 
-  return { ...usage, loading };
+  return { ...usage, loading: !failed && !done, failed };
 }

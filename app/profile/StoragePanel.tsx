@@ -7,7 +7,7 @@ import { useStorageUsage } from "@/lib/store/hooks";
 import { importLegacy } from "@/lib/store/legacy";
 import type { Store } from "@/lib/store/store";
 import { requestPersistence, VIDEO_CAP_BYTES } from "@/lib/store/videos";
-import { STORAGE_UNAVAILABLE, useStoreP } from "./useStoreP";
+import { STORAGE_UNAVAILABLE, useStoreP } from "@/lib/store/useStoreP";
 import styles from "./profile.module.css";
 
 const NOT_A_BACKUP = "That file isn't a FootyCoach backup.";

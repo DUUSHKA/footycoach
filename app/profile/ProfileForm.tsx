@@ -6,7 +6,7 @@ import { useProfile } from "@/lib/store/hooks";
 import type { ProfileInput, Store } from "@/lib/store/store";
 import type { Profile } from "@/lib/store/types";
 import { cmToFtIn, ftInToCm, kgToLbs, lbsToKg } from "./units";
-import { STORAGE_UNAVAILABLE, useStoreP } from "./useStoreP";
+import { STORAGE_UNAVAILABLE, useStoreP } from "@/lib/store/useStoreP";
 import styles from "./profile.module.css";
 
 const LEVELS = [

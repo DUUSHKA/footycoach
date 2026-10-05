@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getStore, type Store } from "@/lib/store/store";
+import { getStore, type Store } from "./store";
 
 /**
  * Resolves the store promise after mount, so getStore() never runs during server rendering.
