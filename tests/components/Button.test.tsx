@@ -1,0 +1,28 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { Button, Card } from "@/components/ui";
+
+describe("Button", () => {
+  it("renders a link when href is given", () => {
+    render(<Button href="/profile">Profile</Button>);
+    expect(screen.getByRole("link", { name: "Profile" })).toHaveAttribute("href", "/profile");
+  });
+  it("renders a button that defaults to type button and fires onClick", () => {
+    const onClick = vi.fn();
+    render(<Button onClick={onClick}>Go</Button>);
+    const b = screen.getByRole("button", { name: "Go" });
+    expect(b).toHaveAttribute("type", "button");
+    fireEvent.click(b);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+  it("supports submit type", () => {
+    render(<Button type="submit" variant="secondary">Save</Button>);
+    expect(screen.getByRole("button", { name: "Save" })).toHaveAttribute("type", "submit");
+  });
+});
+
+describe("Card", () => {
+  it("renders children", () => {
+    render(<Card>Inside</Card>);
+    expect(screen.getByText("Inside")).toBeInTheDocument();
+  });
+});

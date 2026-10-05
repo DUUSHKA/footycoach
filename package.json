@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "eslint",
     "check-content": "tsx scripts/check-content.ts",
-    "prebuild": "npm run check-content",
+    "check-styles": "tsx scripts/check-styles.ts",
+    "prebuild": "npm run check-content && npm run check-styles",
     "test": "vitest run"
   },
   "dependencies": {
