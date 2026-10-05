@@ -6,7 +6,7 @@ import { useProfile } from "@/lib/store/hooks";
 import type { ProfileInput, Store } from "@/lib/store/store";
 import type { Profile } from "@/lib/store/types";
 import { cmToFtIn, ftInToCm, kgToLbs, lbsToKg } from "./units";
-import { useStoreP } from "./useStoreP";
+import { STORAGE_UNAVAILABLE, useStoreP } from "./useStoreP";
 import styles from "./profile.module.css";
 
 const LEVELS = [
@@ -121,8 +121,13 @@ function Fields({ initial, save }: { initial: Profile | undefined; save: (p: Pro
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    await save(toInput(s));
-    setStatus("Profile saved");
+    try {
+      await save(toInput(s));
+      setStatus("Profile saved");
+    } catch (err) {
+      console.error(err);
+      setStatus("Couldn't save your profile.");
+    }
   };
 
   return (
@@ -217,7 +222,8 @@ function Fields({ initial, save }: { initial: Profile | undefined; save: (p: Pro
 }
 
 export function ProfileForm({ storeP }: { storeP?: Promise<Store> }) {
-  const resolved = useStoreP(storeP);
+  const { storeP: resolved, failed } = useStoreP(storeP);
+  if (failed) return <p role="alert">{STORAGE_UNAVAILABLE}</p>;
   if (!resolved) return null;
   return <Loaded storeP={resolved} />;
 }

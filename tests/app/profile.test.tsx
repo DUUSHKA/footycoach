@@ -67,3 +67,21 @@ it("rejects an invalid import file", async () => {
   fireEvent.change(await screen.findByLabelText("Import backup"), { target: { files: [file] } });
   expect(await screen.findByText("That file isn't a FootyCoach backup.")).toBeInTheDocument();
 });
+
+it("shows a message when storage cannot be opened", async () => {
+  const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  render(<ProfileForm storeP={Promise.reject(new Error("no idb"))} />);
+  expect(await screen.findByText("Storage isn't available in this browser.")).toBeInTheDocument();
+  spy.mockRestore();
+});
+
+it("shows a message when saving fails", async () => {
+  const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  await store.profile.set(base);
+  vi.spyOn(store.profile, "set").mockRejectedValue(new Error("disk full"));
+  render(<ProfileForm storeP={storeP} />);
+  await screen.findByLabelText("Name");
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText("Couldn't save your profile.")).toBeInTheDocument();
+  spy.mockRestore();
+});

@@ -7,7 +7,7 @@ import { useStorageUsage } from "@/lib/store/hooks";
 import { importLegacy } from "@/lib/store/legacy";
 import type { Store } from "@/lib/store/store";
 import { requestPersistence, VIDEO_CAP_BYTES } from "@/lib/store/videos";
-import { useStoreP } from "./useStoreP";
+import { STORAGE_UNAVAILABLE, useStoreP } from "./useStoreP";
 import styles from "./profile.module.css";
 
 const NOT_A_BACKUP = "That file isn't a FootyCoach backup.";
@@ -41,28 +41,39 @@ function Panel({ storeP }: { storeP: Promise<Store> }) {
   }, []);
 
   const onExport = async () => {
-    const data = await exportAll(await storeP);
-    download(`footycoach-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2));
+    try {
+      const data = await exportAll(await storeP);
+      download(`footycoach-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2));
+      setMessage("");
+    } catch (err) {
+      console.error(err);
+      setMessage("Couldn't create the backup.");
+    }
   };
 
   const onImport = async (e: ChangeEvent<HTMLInputElement>) => {
     const input = e.target;
     const file = input.files?.[0];
     if (!file) return;
-    let parsed: unknown;
     try {
-      parsed = JSON.parse(await file.text());
-    } catch {
-      setMessage(NOT_A_BACKUP);
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(await file.text());
+      } catch {
+        setMessage(NOT_A_BACKUP);
+        return;
+      }
+      const store = await storeP;
+      const res = isLegacyDump(parsed)
+        ? await importLegacy(store, parsed as Record<string, string>)
+        : await importAll(store, parsed);
+      setMessage(describe(res));
+    } catch (err) {
+      console.error(err);
+      setMessage("Couldn't import the file.");
+    } finally {
       input.value = "";
-      return;
     }
-    const store = await storeP;
-    const res = isLegacyDump(parsed)
-      ? await importLegacy(store, parsed as Record<string, string>)
-      : await importAll(store, parsed);
-    setMessage(describe(res));
-    input.value = "";
   };
 
   return (
@@ -91,7 +102,8 @@ function Panel({ storeP }: { storeP: Promise<Store> }) {
 }
 
 export function StoragePanel({ storeP }: { storeP?: Promise<Store> }) {
-  const resolved = useStoreP(storeP);
+  const { storeP: resolved, failed } = useStoreP(storeP);
+  if (failed) return <p role="alert">{STORAGE_UNAVAILABLE}</p>;
   if (!resolved) return null;
   return <Panel storeP={resolved} />;
 }
