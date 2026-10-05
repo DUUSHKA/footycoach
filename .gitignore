@@ -1,0 +1,4 @@
+old/
+eval/clips/**/*.mp4
+.open-next/
+.env*
