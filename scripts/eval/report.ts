@@ -1,22 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
-import { ENGINE_CONFIG } from "@/lib/engine/config/models";
+import { ENGINE_CONFIG, EXTRA_MODEL_PRICES } from "@/lib/engine/config/models";
 import type { EvalConfig } from "./args";
 import type { Status } from "./score";
-
-/**
- * USD per 1M tokens, standard paid tier. Checked 2026-10-08 at
- * https://ai.google.dev/gemini-api/docs/pricing.
- * gemini-3.8-flash doubles on 2027-01-01 (1.50 / 7.50). gemini-3.1-pro-preview
- * is the <=200k-token prompt tier ($4 / $18 above that; clips are far below it).
- * priceFor prefers ENGINE_CONFIG's prices for the models it has; this table covers
- * the rest (gemini-3.1-pro-preview). Tokens are priced per model actually called.
- */
-export const PRICES: Record<string, { in: number; out: number }> = {
-  "gemini-3.8-flash": { in: 0.75, out: 3.75 },
-  "gemini-3.5-flash-lite": { in: 0.3, out: 2.5 },
-  "gemini-3.1-pro-preview": { in: 2, out: 12 },
-};
 
 export interface ClipRow {
   name: string;
@@ -62,11 +48,13 @@ export interface Summary {
 
 const ratio = (hit: number, total: number) => (total ? `${hit}/${total}` : "n/a");
 
+/** USD per 1M tokens for a model: ENGINE_CONFIG first, then the eval-only price table. */
 export function priceFor(model: string): { in: number; out: number } | undefined {
   for (const m of [ENGINE_CONFIG.main, ENGINE_CONFIG.precheck]) {
     if (m.id === model) return { in: m.costPerMTokIn, out: m.costPerMTokOut };
   }
-  return PRICES[model];
+  const extra = EXTRA_MODEL_PRICES[model];
+  return extra ? { in: extra.costPerMTokIn, out: extra.costPerMTokOut } : undefined;
 }
 
 /** USD for the tokens, each model at its own rate; null when any model's price is unknown. */

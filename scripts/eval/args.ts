@@ -1,9 +1,11 @@
-import { ENGINE_CONFIG, type VideoProcessing } from "@/lib/engine/config/models";
+import {
+  ENGINE_CONFIG,
+  EVAL_COMPARE_CONFIGS,
+  type EvalCompareConfig,
+  type VideoProcessing,
+} from "@/lib/engine/config/models";
 
-export interface EvalConfig {
-  mainModel: string;
-  videoProcessing: VideoProcessing;
-}
+export type EvalConfig = EvalCompareConfig;
 
 export interface EvalArgs {
   configs: EvalConfig[];
@@ -12,12 +14,8 @@ export interface EvalArgs {
   only?: string[];
 }
 
-/** Addendum configs A, B, C. */
-export const COMPARE_CONFIGS: EvalConfig[] = [
-  { mainModel: "gemini-3.8-flash", videoProcessing: "fixedFps" },
-  { mainModel: "gemini-3.8-flash", videoProcessing: "agentic" },
-  { mainModel: "gemini-3.1-pro-preview", videoProcessing: "fixedFps" },
-];
+/** Addendum configs A, B, C (kept in the model config file). */
+export const COMPARE_CONFIGS: readonly EvalConfig[] = EVAL_COMPARE_CONFIGS;
 
 export function configLabel(c: EvalConfig, index?: number): string {
   const letter = index === undefined ? "" : `${String.fromCharCode(65 + index)}-`;

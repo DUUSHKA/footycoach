@@ -5,6 +5,7 @@ import "server-only";
 //  - https://ai.google.dev/gemini-api/docs/pricing (USD per 1M tokens, standard paid tier)
 //      gemini-3.8-flash:      in $0.75 / out $3.75 through 2026-12-31; $1.50 / $7.50 from 2027-01-01
 //      gemini-3.5-flash-lite: in $0.30 / out $2.50
+//      gemini-3.1-pro-preview: in $2 / out $12 (<=200k-token prompt tier; $4 / $18 above, clips are far below)
 //  - https://ai.google.dev/gemini-api/docs/video-understanding (agentic processing)
 // The 3.8 Flash price doubles on 2027-01-01: costs below are the current ones, so
 // update them at the 2027-01-08 review (or earlier).
@@ -43,6 +44,24 @@ export const ENGINE_CONFIG: EngineConfig = {
  * Agentic mode cannot be combined with fps or clipping (static mode only).
  */
 export const AGENTIC_VIDEO_PART: Record<string, unknown> = { mediaProcessing: "AGENTIC" };
+
+/** Main model + video processing for one eval configuration. */
+export interface EvalCompareConfig {
+  mainModel: string;
+  videoProcessing: VideoProcessing;
+}
+
+/** Addendum configs A, B, C for `npm run eval -- --compare`. Review with ENGINE_CONFIG. */
+export const EVAL_COMPARE_CONFIGS: readonly EvalCompareConfig[] = [
+  { mainModel: "gemini-3.8-flash", videoProcessing: "fixedFps" },
+  { mainModel: "gemini-3.8-flash", videoProcessing: "agentic" },
+  { mainModel: "gemini-3.1-pro-preview", videoProcessing: "fixedFps" },
+];
+
+/** Prices (USD per 1M tokens) for eval-only models that ENGINE_CONFIG doesn't use. */
+export const EXTRA_MODEL_PRICES: Record<string, Omit<ModelConfig, "id">> = {
+  "gemini-3.1-pro-preview": { reviewBy: "2027-01-08", costPerMTokIn: 2, costPerMTokOut: 12 },
+};
 
 /** Copy of the config with eval overrides applied. Never mutates ENGINE_CONFIG. */
 export function withOverrides(o: { mainModel?: string; videoProcessing?: VideoProcessing }): EngineConfig {
