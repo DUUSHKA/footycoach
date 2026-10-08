@@ -104,6 +104,13 @@ export function getStore(): Promise<Store> {
   if (typeof indexedDB === "undefined") {
     return Promise.reject(new Error("IndexedDB is not available in this environment"));
   }
-  singleton ??= openDb().then(createStore);
+  if (!singleton) {
+    const attempt = openDb().then(createStore);
+    singleton = attempt;
+    // Reset on failure so a later call retries instead of caching the rejection.
+    attempt.catch(() => {
+      if (singleton === attempt) singleton = undefined;
+    });
+  }
   return singleton;
 }
