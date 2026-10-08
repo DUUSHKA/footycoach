@@ -1,5 +1,6 @@
 import type { ClipManifest } from "@/eval/manifest.schema";
 import type { AnalysisOutcome } from "@/lib/engine/result";
+import { parseTimestamp } from "@/lib/time";
 
 export type Status = AnalysisOutcome["status"];
 
@@ -31,13 +32,6 @@ export function majorityStatus(outcomes: AnalysisOutcome[]): Status | null {
   if (!ranked.length) return null;
   if (ranked.length > 1 && ranked[0][1] === ranked[1][1]) return null;
   return ranked[0][0];
-}
-
-/** "m:ss", "m:ss.s" or plain seconds. NaN when unparseable. */
-export function parseTimestamp(t: string): number {
-  const m = /^\s*(?:(\d+):)?(\d+(?:\.\d+)?)\s*$/.exec(t);
-  if (!m) return NaN;
-  return (m[1] ? Number(m[1]) * 60 : 0) + Number(m[2]);
 }
 
 type Scored = Extract<AnalysisOutcome, { status: "ok" }>;
@@ -99,7 +93,7 @@ export function clipPasses(
   let contactHit: boolean | undefined;
   if (expected.contactAt !== undefined) {
     const got = parseTimestamp(medianRun.result.contactAt);
-    contactHit = Math.abs(got - expected.contactAt) <= CONTACT_TOLERANCE_SEC;
+    contactHit = got !== null && Math.abs(got - expected.contactAt) <= CONTACT_TOLERANCE_SEC;
   }
   return verdict({ medianScore, ...(contactHit === undefined ? {} : { contactHit }) });
 }

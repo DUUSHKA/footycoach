@@ -13,7 +13,7 @@ export const SingleResultSchema = z.object({
   confidenceReason: z.string(),
   overallScore: score,
   phaseScores: z.record(z.string(), score),
-  // "m:ss" strings; format deliberately not enforced (model may return junk, UI skips bad ones).
+  // "m:ss.s" strings; format deliberately not enforced (model may return junk, UI skips bad ones).
   contactAt: z.string(),
   timingAnalysis: z.object({ observation: z.string(), score, tip: z.string() }),
   ballContact: z.object({

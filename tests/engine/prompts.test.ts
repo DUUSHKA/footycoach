@@ -178,6 +178,15 @@ describe("required fields and confidence", () => {
     expect(text).toContain("timestamp");
     expect(text).toContain("m:ss");
   });
+  it("asks for decisecond timestamps on contactAt, improvements and replayCues", () => {
+    const text = requiredSection(ctx());
+    const line = (field: string) => text.split("\n").find((l) => l.startsWith(`- ${field}`)) ?? "";
+    expect(line("contactAt")).toContain('"m:ss.s", e.g. "0:02.4"');
+    expect(line("improvements")).toContain('"m:ss.s"');
+    expect(line("replayCues")).toContain('"m:ss.s"');
+    expect(text).not.toMatch(/"m:ss"/);
+    expect(timestampSection(ctx())).toContain('"at 0:02.4"');
+  });
   it("carries the confidence rubric", () => {
     const text = requiredSection(ctx());
     expect(text).toContain("80-100 = clear view of body AND ball");

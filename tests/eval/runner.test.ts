@@ -6,7 +6,7 @@ import { ClipManifestSchema, type ClipManifest } from "@/eval/manifest.schema";
 import type { AnalysisOutcome } from "@/lib/engine/result";
 import { COMPARE_CONFIGS, configLabel, parseArgs } from "@/scripts/eval/args";
 import { estimateCost, renderMarkdown, summarize, writeReport, type ClipRow, type ConfigRun } from "@/scripts/eval/report";
-import { baselineMedian, clipPasses, parseTimestamp } from "@/scripts/eval/score";
+import { baselineMedian, clipPasses } from "@/scripts/eval/score";
 import { ensureUpload, needsUpload } from "@/scripts/eval/uploads";
 
 const manifest = (over: Record<string, unknown>): ClipManifest =>
@@ -113,8 +113,13 @@ describe("clipPasses", () => {
     expect(clipPasses(m, [ok(50, "", "0:02")]).contactHit).toBe(true);
     expect(clipPasses(m, [ok(50, "", "0:03")]).contactHit).toBe(false);
     expect(clipPasses(manifest({}), [ok(50)]).contactHit).toBeUndefined();
-    expect(parseTimestamp("1:05")).toBe(65);
-    expect(parseTimestamp("junk")).toBeNaN();
+  });
+  it("reads decisecond contact timestamps and counts an unparseable one as a miss", () => {
+    const m = manifest({ expected: { status: "ok", scoreRange: [0, 100], contactAt: 2.2 } });
+    expect(clipPasses(m, [ok(50, "", "0:02.4")]).contactHit).toBe(true);
+    expect(clipPasses(m, [ok(50, "", "0:02.6")]).contactHit).toBe(false);
+    expect(clipPasses(m, [ok(50, "", "junk")]).contactHit).toBe(false);
+    expect(clipPasses(m, [ok(50, "", "0:02.45")]).contactHit).toBe(false);
   });
 });
 
