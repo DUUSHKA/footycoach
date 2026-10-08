@@ -11,7 +11,8 @@
     "check-content": "tsx scripts/check-content.ts",
     "check-styles": "tsx scripts/check-styles.ts",
     "prebuild": "npm run check-content && npm run check-styles",
-    "test": "vitest run"
+    "test": "vitest run",
+    "eval": "tsx --conditions=react-server scripts/eval/run.ts"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "0.10.14",

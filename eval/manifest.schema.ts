@@ -36,7 +36,11 @@ export const ClipManifestSchema = z
       mustMention: z.array(z.string().min(1)).optional(),
       reps: z.number().int().positive().optional(),
       slowMotion: z.boolean().optional(),
+      /** Seconds into the clip where ball contact happens (clear-contact clips only). */
+      contactAt: z.number().min(0).optional(),
     }),
+    /** Clip length in seconds; feeds the fps choice. Without it the eval passes null. */
+    durationSec: z.number().positive().optional(),
     baseline: z
       .object({
         runs: z.array(

@@ -15,3 +15,22 @@ Each filmed clip lives in its own folder under `eval/clips/<name>/`.
    - `scoreRange` values are integers from 0 to 100, min not above max
 5. After running the old app, add `baseline.runs` and `baseline.recordedAt`.
 6. Run `npm test` to validate every manifest. A folder without `manifest.json` fails the test (hidden entries and `.gitkeep` are ignored).
+
+## Running the eval
+
+`npm run eval` needs `GEMINI_API_KEY` (read from `.env.local` if present) and at least one clip folder with `manifest.json` and `clip.mp4`. It exits with code 1 and a one-line message otherwise.
+
+- `npm run eval`: the default engine config (`lib/engine/config/models.ts`), 3 runs per clip.
+- `--model <id> --video <fixedFps|agentic>`: one config. `--model` alone keeps the default video mode.
+- `--compare`: configs A (`gemini-3.8-flash` fixedFps), B (`gemini-3.8-flash` agentic), C (`gemini-3.1-pro-preview` fixedFps). Not combinable with `--model` or `--video`.
+- `--runs N`: analyses per clip (default 3). `--only a,b`: only those clip names.
+
+Pass rules: the majority status over the runs must equal `expected.status` (a tie is "no majority status" and fails); `scoreRange` is checked on the median `overallScore`; `mustMention` terms must appear (case-insensitive) in the improvements of the median run; `slow_motion` clips need the slow-motion pre-check to fire in most runs. `consistency` clips are skipped (counted as neither pass nor fail) until phase 3.
+
+Optional manifest fields:
+- `expected.contactAt` (seconds): a "contact hit" is a median-run `contactAt` within 0.3 s of it. It is reported, not part of pass/fail.
+- `durationSec` (top level, number > 0): the clip length, used for the fps choice. Without it the eval passes `null` (no ffprobe is used).
+
+Uploads are cached in `eval/.cache/uploads.json` (gitignored) per clip name and reused until 47 h old or until the file size changes.
+
+Reports go to `eval/runs/<ISO timestamp, colons as dashes>--<config label>.json` and `.md`. With `--compare` one pair labelled `compare` holds all three configs plus a comparison table. Cost prices every token of an analysis (pre-checks included) at the main model's rates, from `PRICES` in `scripts/eval/report.ts`; an unknown model shows `n/a`.
