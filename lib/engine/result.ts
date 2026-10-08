@@ -1,0 +1,94 @@
+import "server-only";
+import { z } from "zod";
+import type { Measurements } from "@/lib/measure/types";
+
+const score = z.number().int().min(0).max(100);
+
+export const SingleResultSchema = z.object({
+  wrongTechniqueDetected: z.boolean(),
+  wrongTechniqueReason: z.string(),
+  insufficientEvidence: z.boolean(),
+  checklistItemsVisible: z.number().int().min(0),
+  confidenceScore: score,
+  confidenceReason: z.string(),
+  overallScore: score,
+  phaseScores: z.record(z.string(), score),
+  // "m:ss" strings; format deliberately not enforced (model may return junk, UI skips bad ones).
+  contactAt: z.string(),
+  timingAnalysis: z.object({ observation: z.string(), score, tip: z.string() }),
+  ballContact: z.object({
+    zone: z.string(),
+    surface: z.string(),
+    quality: z.enum(["clean", "glancing", "mishit", "excellent"]),
+    score,
+    feedback: z.string(),
+  }),
+  summary: z.string(),
+  strengths: z.array(z.string()),
+  proSimilarities: z.array(z.string()),
+  improvements: z.array(
+    z.object({
+      phase: z.string(),
+      issue: z.string(),
+      fix: z.string(),
+      proComparison: z.string(),
+      timestamp: z.string(),
+    }),
+  ),
+  bodyMechanics: z.object({
+    bodyLean: z.string(),
+    hipRotation: z.string(),
+    armPosition: z.string(),
+    headPosition: z.string(),
+  }),
+  keyDeltas: z.array(z.string()),
+  spaceAwareness: z
+    .object({
+      headPosition: z.enum(["up", "down", "mixed"]),
+      score,
+      observation: z.string(),
+      tip: z.string(),
+    })
+    .optional(),
+  replayCues: z.array(
+    z.object({ timestamp: z.string(), label: z.string(), observation: z.string(), tip: z.string() }),
+  ),
+  whatWouldMake90: z.string(),
+  focusDrill: z.object({ name: z.string(), description: z.string(), reps: z.string() }),
+  personalizedTip: z.string(),
+  nextStep: z.string(),
+});
+
+export type SingleResult = z.infer<typeof SingleResultSchema>;
+
+export type AnalysisOutcome =
+  | {
+      status: "ok";
+      result: SingleResult & {
+        proScores?: Record<string, number>;
+        matchedProId?: string;
+        measurements?: Measurements;
+      };
+    }
+  | { status: "refilm"; reason: string; filmingTips: string[]; result: SingleResult }
+  | { status: "wrongTechnique"; detected: string; reason: string; confidence: number }
+  | { status: "error"; message: string };
+
+const REJECTED_KEYS = new Set(["$schema", "additionalProperties"]);
+
+function strip(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(strip);
+  if (node && typeof node === "object") {
+    return Object.fromEntries(
+      Object.entries(node)
+        .filter(([k]) => !REJECTED_KEYS.has(k))
+        .map(([k, v]) => [k, strip(v)]),
+    );
+  }
+  return node;
+}
+
+/** JSON Schema for Gemini's responseJsonSchema, minus keywords it rejects. */
+export function toResponseJsonSchema(schema: z.ZodType): object {
+  return strip(z.toJSONSchema(schema)) as object;
+}
