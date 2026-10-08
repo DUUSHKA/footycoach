@@ -42,6 +42,11 @@ type FormState = {
   position: string;
   units: Profile["units"];
   proGender: Profile["proGender"];
+  // Last exact metric values. Used while the matching field is unedited, so unit toggles never drift them.
+  baseHeightCm: number | undefined;
+  baseWeightKg: number | undefined;
+  heightEdited: boolean;
+  weightEdited: boolean;
 };
 
 const str = (n: number | undefined) => (n === undefined ? "" : String(n));
@@ -65,10 +70,15 @@ function toState(p: Profile | undefined): FormState {
     position: p?.position ?? "",
     units: p?.units ?? "metric",
     proGender: p?.proGender ?? "all",
+    baseHeightCm: p?.heightCm,
+    baseWeightKg: p?.weightKg,
+    heightEdited: false,
+    weightEdited: false,
   };
 }
 
 function heightCm(s: FormState): number | undefined {
+  if (!s.heightEdited) return s.baseHeightCm;
   if (s.units === "metric") return num(s.height);
   const ft = num(s.feet);
   const inch = num(s.inches);
@@ -77,6 +87,7 @@ function heightCm(s: FormState): number | undefined {
 }
 
 function weightKg(s: FormState): number | undefined {
+  if (!s.weightEdited) return s.baseWeightKg;
   const w = num(s.weight);
   if (w === undefined) return undefined;
   return s.units === "imperial" ? lbsToKg(w) : w;
@@ -107,6 +118,11 @@ function Fields({ initial, save }: { initial: Profile | undefined; save: (p: Pro
     setStatus("");
   };
 
+  const setMany = (patch: Partial<FormState>) => {
+    setS((prev) => ({ ...prev, ...patch }));
+    setStatus("");
+  };
+
   const changeUnits = (units: Profile["units"]) => {
     // Convert what is on screen so the person's values carry over.
     const h = heightCm(s);
@@ -115,6 +131,11 @@ function Fields({ initial, save }: { initial: Profile | undefined; save: (p: Pro
     setS({
       ...s,
       units,
+      // What is on screen becomes the new exact baseline; unedited fields round-trip untouched.
+      baseHeightCm: h,
+      baseWeightKg: w,
+      heightEdited: false,
+      weightEdited: false,
       height: units === "metric" ? str(h) : "",
       feet: units === "imperial" ? str(ftIn?.ft) : "",
       inches: units === "imperial" ? str(ftIn?.inch) : "",
@@ -156,24 +177,24 @@ function Fields({ initial, save }: { initial: Profile | undefined; save: (p: Pro
           {s.units === "metric" ? (
             <div className={styles.field}>
               <label htmlFor="pf-height">Height</label>
-              <input id="pf-height" type="number" inputMode="decimal" min={0} step="any" value={s.height} onChange={(e) => set("height", e.target.value)} />
+              <input id="pf-height" type="number" inputMode="decimal" min={0} step="any" value={s.height} onChange={(e) => setMany({ height: e.target.value, heightEdited: true })} />
               <span className={styles.unit}>cm</span>
             </div>
           ) : (
             <div className={styles.pair}>
               <div className={styles.field}>
                 <label htmlFor="pf-feet">Height (ft)</label>
-                <input id="pf-feet" type="number" inputMode="numeric" min={0} value={s.feet} onChange={(e) => set("feet", e.target.value)} />
+                <input id="pf-feet" type="number" inputMode="numeric" min={0} value={s.feet} onChange={(e) => setMany({ feet: e.target.value, heightEdited: true })} />
               </div>
               <div className={styles.field}>
                 <label htmlFor="pf-inches">Height (in)</label>
-                <input id="pf-inches" type="number" inputMode="decimal" min={0} step="any" value={s.inches} onChange={(e) => set("inches", e.target.value)} />
+                <input id="pf-inches" type="number" inputMode="decimal" min={0} step="any" value={s.inches} onChange={(e) => setMany({ inches: e.target.value, heightEdited: true })} />
               </div>
             </div>
           )}
           <div className={styles.field}>
             <label htmlFor="pf-weight">{s.units === "metric" ? "Weight" : "Weight (lbs)"}</label>
-            <input id="pf-weight" type="number" inputMode="decimal" min={0} step="any" value={s.weight} onChange={(e) => set("weight", e.target.value)} />
+            <input id="pf-weight" type="number" inputMode="decimal" min={0} step="any" value={s.weight} onChange={(e) => setMany({ weight: e.target.value, weightEdited: true })} />
             {s.units === "metric" ? <span className={styles.unit}>kg</span> : null}
           </div>
           <div className={styles.field}>

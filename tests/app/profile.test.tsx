@@ -131,3 +131,30 @@ it("imports an old-app export", async () => {
   fireEvent.change(await screen.findByLabelText("Import backup"), { target: { files: [file] } });
   expect(await screen.findByText("Imported 1 analysis, 0 drills, 0 badges.")).toBeInTheDocument();
 });
+
+it("keeps exact metric values through a metric, imperial, metric toggle", async () => {
+  await store.profile.set({ ...base, heightCm: 180, weightKg: 75 });
+  render(<ProfileForm storeP={storeP} />);
+  const units = await screen.findByLabelText("Units");
+  fireEvent.change(units, { target: { value: "imperial" } });
+  fireEvent.change(screen.getByLabelText("Units"), { target: { value: "metric" } });
+  expect(screen.getByLabelText("Height")).toHaveValue(180);
+  expect(screen.getByLabelText("Weight")).toHaveValue(75);
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await screen.findByText("Profile saved");
+  const saved = await store.profile.get();
+  expect(saved?.heightCm).toBe(180);
+  expect(saved?.weightKg).toBe(75);
+});
+
+it("saves a profile left in imperial without drifting the stored metric values", async () => {
+  await store.profile.set({ ...base, heightCm: 180, weightKg: 75 });
+  render(<ProfileForm storeP={storeP} />);
+  fireEvent.change(await screen.findByLabelText("Units"), { target: { value: "imperial" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await screen.findByText("Profile saved");
+  const saved = await store.profile.get();
+  expect(saved?.units).toBe("imperial");
+  expect(saved?.heightCm).toBe(180);
+  expect(saved?.weightKg).toBe(75);
+});
