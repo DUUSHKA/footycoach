@@ -4,7 +4,17 @@ import { LevelSchema } from "@/content/schema";
 export const EvalStatusSchema = z.enum(["ok", "refilm", "wrongTechnique"]);
 export type EvalStatus = z.infer<typeof EvalStatusSchema>;
 
-const ScoreRangeSchema = z.tuple([z.number(), z.number()]);
+const ScoreSchema = z.number().int().min(0).max(100);
+const ScoreRangeSchema = z.tuple([ScoreSchema, ScoreSchema]);
+
+const STATUS_BY_CASE = {
+  clean: "ok",
+  fault: "ok",
+  slow_motion: "ok",
+  consistency: "ok",
+  wrong_technique: "wrongTechnique",
+  poor_filming: "refilm",
+} as const;
 
 export const ClipManifestSchema = z
   .object({
@@ -57,6 +67,35 @@ export const ClipManifestSchema = z
         code: "custom",
         path: ["expected", "reps"],
         message: "A consistency clip needs expected.reps",
+      });
+    }
+    if (m.case === "consistency" && m.mode !== "consistency") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["mode"],
+        message: 'A consistency case needs mode "consistency"',
+      });
+    }
+    if (m.mode === "consistency" && m.case !== "consistency") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["case"],
+        message: 'Mode "consistency" needs case "consistency"',
+      });
+    }
+    const wanted = STATUS_BY_CASE[m.case];
+    if (m.expected.status !== wanted) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["expected", "status"],
+        message: `A ${m.case} clip must expect status "${wanted}"`,
+      });
+    }
+    if (m.case === "slow_motion" && m.expected.slowMotion !== true) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["expected", "slowMotion"],
+        message: "A slow_motion clip needs expected.slowMotion to be true",
       });
     }
     if (scoreRange && scoreRange[0] > scoreRange[1]) {

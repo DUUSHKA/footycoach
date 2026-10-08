@@ -72,4 +72,50 @@ describe("ClipManifestSchema", () => {
     });
     expect(r.success).toBe(true);
   });
+
+  it("rejects non-integer or out-of-range scoreRange values", () => {
+    expect(messages({ ...base, expected: { status: "ok", scoreRange: [60.5, 80] } }).length).toBeGreaterThan(0);
+    expect(messages({ ...base, expected: { status: "ok", scoreRange: [-1, 80] } }).length).toBeGreaterThan(0);
+    expect(messages({ ...base, expected: { status: "ok", scoreRange: [60, 101] } }).length).toBeGreaterThan(0);
+    expect(ClipManifestSchema.safeParse({ ...base, expected: { status: "ok", scoreRange: [0, 100] } }).success).toBe(true);
+  });
+
+  it("requires the consistency case and consistency mode together", () => {
+    const a = messages({
+      ...base,
+      mode: "single",
+      case: "consistency",
+      expected: { status: "ok", reps: 5 },
+    });
+    expect(a).toContain("mode: A consistency case needs mode \"consistency\"");
+    const b = messages({ ...base, mode: "consistency" });
+    expect(b).toContain("case: Mode \"consistency\" needs case \"consistency\"");
+  });
+
+  it("ties case to expected status", () => {
+    expect(
+      messages({ ...base, case: "wrong_technique", expected: { status: "ok" } }),
+    ).toContain('expected.status: A wrong_technique clip must expect status "wrongTechnique"');
+    expect(
+      messages({ ...base, case: "poor_filming", expected: { status: "ok" } }),
+    ).toContain('expected.status: A poor_filming clip must expect status "refilm"');
+    expect(
+      messages({ ...base, expected: { status: "refilm", scoreRange: [60, 80] } }),
+    ).toContain('expected.status: A clean clip must expect status "ok"');
+    expect(
+      ClipManifestSchema.safeParse({ ...base, case: "wrong_technique", expected: { status: "wrongTechnique" } }).success,
+    ).toBe(true);
+    expect(
+      ClipManifestSchema.safeParse({ ...base, case: "poor_filming", expected: { status: "refilm" } }).success,
+    ).toBe(true);
+  });
+
+  it("requires slowMotion true for a slow_motion case", () => {
+    expect(
+      messages({ ...base, case: "slow_motion", expected: { status: "ok" } }),
+    ).toContain("expected.slowMotion: A slow_motion clip needs expected.slowMotion to be true");
+    expect(
+      ClipManifestSchema.safeParse({ ...base, case: "slow_motion", expected: { status: "ok", slowMotion: true } }).success,
+    ).toBe(true);
+  });
 });
