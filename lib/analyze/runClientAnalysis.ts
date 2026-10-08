@@ -1,0 +1,165 @@
+// Browser-side single-rep flow: validate, measure + upload, analyse, then save. Nothing is written
+// until the outcome arrives, so a dropped connection or closed tab leaves no record and no orphan clip.
+import type { AnalysisOutcome } from "@/lib/engine/result";
+import type { measureClip } from "@/lib/measure/measureClip";
+import type { Measurements } from "@/lib/measure/types";
+import type { Store } from "@/lib/store/store";
+import type { AnalysisRecord, Profile } from "@/lib/store/types";
+import { clipDuration } from "./clipDuration";
+
+export type Stage = "measuring" | "uploading" | "analysing" | "saving";
+
+export type ClientAnalysisResult =
+  | { ok: true; analysisId: string }
+  | { ok: false; message: string; outcome?: AnalysisOutcome };
+
+export interface ClientAnalysisDeps {
+  store: Store;
+  measure: typeof measureClip;
+  fetchImpl?: typeof fetch;
+  duration?: (file: Blob) => Promise<number | null>;
+  onStage(s: Stage): void;
+}
+
+const MAX_BYTES = 200_000_000;
+const MAX_SECONDS = 60;
+const TOO_LARGE = "That clip is too large. Trim it under 60 seconds.";
+const TOO_LONG = "That clip is too long. Trim it under 60 seconds.";
+const CONNECTION_LOST = "Connection lost. Try again.";
+const GENERIC = "Something went wrong. Try again.";
+const SAVE_FAILED = "Couldn't save the analysis. Try again.";
+
+type Reply = { ok: true; body: Record<string, unknown> } | { ok: false; message: string };
+
+async function call(fetchImpl: typeof fetch, url: string, init: RequestInit): Promise<Reply> {
+  let res: Response;
+  try {
+    res = await fetchImpl(url, init);
+  } catch {
+    return { ok: false, message: CONNECTION_LOST };
+  }
+  let body: unknown;
+  try {
+    body = await res.json();
+  } catch {
+    return { ok: false, message: GENERIC };
+  }
+  const obj = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+  if (!res.ok) return { ok: false, message: typeof obj.message === "string" ? obj.message : GENERIC };
+  return { ok: true, body: obj };
+}
+
+type Previous = { score: number; createdAt: string; nextStep?: string; count: number };
+
+function previousOf(items: AnalysisRecord[]): Previous | undefined {
+  const last = items[0];
+  if (!last) return undefined;
+  const r = last.result as { score?: unknown; result?: { overallScore?: unknown; nextStep?: unknown } } | null;
+  const score = last.legacy ? r?.score : r?.result?.overallScore;
+  if (typeof score !== "number") return undefined;
+  const nextStep = last.legacy ? undefined : r?.result?.nextStep;
+  return {
+    score,
+    createdAt: last.createdAt,
+    ...(typeof nextStep === "string" ? { nextStep } : {}),
+    count: items.length,
+  };
+}
+
+async function save(
+  store: Store,
+  file: File,
+  durationSec: number | null,
+  techniqueId: string,
+  level: Profile["level"],
+  outcome: AnalysisOutcome,
+): Promise<ClientAnalysisResult> {
+  let videoId: string | undefined;
+  try {
+    const v = await store.videos.save(file, { durationSec: durationSec ?? 0 });
+    if (v.ok) videoId = v.id;
+  } catch (err) {
+    // The analysis matters more than the clip: keep going without a video.
+    console.error("Saving the clip failed", err);
+  }
+  try {
+    const rec = await store.analyses.put({
+      mode: "single",
+      techniqueId,
+      level,
+      result: outcome,
+      ...(videoId ? { videoId } : {}),
+    });
+    return { ok: true, analysisId: rec.id };
+  } catch (err) {
+    console.error("Saving the analysis failed", err);
+    if (videoId) await store.videos.remove(videoId).catch(() => undefined);
+    return { ok: false, message: SAVE_FAILED };
+  }
+}
+
+export async function runClientAnalysis(
+  file: File,
+  techniqueId: string,
+  deps: ClientAnalysisDeps,
+): Promise<ClientAnalysisResult> {
+  const fetchImpl = deps.fetchImpl ?? fetch;
+  if (file.size > MAX_BYTES) return { ok: false, message: TOO_LARGE };
+  const durationSec = await (deps.duration ?? clipDuration)(file);
+  if (durationSec !== null && durationSec > MAX_SECONDS) return { ok: false, message: TOO_LONG };
+
+  const [profile, history] = await Promise.all([
+    deps.store.profile.get().catch(() => undefined),
+    deps.store.analyses.list({ techniqueId }).catch(() => []),
+  ]);
+
+  deps.onStage("measuring");
+  const measuring: Promise<Measurements | null> = deps.measure(file).catch(() => null);
+  deps.onStage("uploading");
+  const uploading = call(fetchImpl, "/api/upload", {
+    method: "POST",
+    body: file,
+    headers: { "Content-Type": file.type || "video/mp4" },
+  });
+  const [measurements, upload] = await Promise.all([measuring, uploading]);
+  if (!upload.ok) return upload;
+  const { fileUri, mimeType } = upload.body;
+  if (typeof fileUri !== "string" || typeof mimeType !== "string") return { ok: false, message: GENERIC };
+
+  deps.onStage("analysing");
+  const previous = previousOf(history);
+  const analysed = await call(fetchImpl, "/api/analyze", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      mode: "single",
+      techniqueId,
+      fileUri,
+      mimeType,
+      durationSec,
+      measurements,
+      ...(profile ? { profile } : {}),
+      ...(previous ? { previous } : {}),
+    }),
+  });
+  if (!analysed.ok) return analysed;
+  const outcome = analysed.body.outcome as AnalysisOutcome | undefined;
+  if (!outcome || typeof outcome !== "object") return { ok: false, message: GENERIC };
+
+  switch (outcome.status) {
+    case "wrongTechnique":
+      return {
+        ok: false,
+        message: `This looks like ${outcome.detected || "a different technique"}. Pick the right technique or film again.`,
+        outcome,
+      };
+    case "error":
+      return { ok: false, message: outcome.message || GENERIC, outcome };
+    case "ok":
+    case "refilm":
+      deps.onStage("saving");
+      return save(deps.store, file, durationSec, techniqueId, profile?.level ?? "intermediate", outcome);
+    default:
+      return { ok: false, message: GENERIC };
+  }
+}

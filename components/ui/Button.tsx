@@ -6,10 +6,11 @@ type ButtonProps = {
   href?: string;
   type?: "button" | "submit";
   onClick?: () => void;
+  disabled?: boolean;
   children: React.ReactNode;
 };
 
-export function Button({ variant = "primary", href, type, onClick, children }: ButtonProps) {
+export function Button({ variant = "primary", href, type, onClick, disabled, children }: ButtonProps) {
   const className = `${styles.button} ${styles[variant]}`;
   if (href) {
     return (
@@ -19,7 +20,7 @@ export function Button({ variant = "primary", href, type, onClick, children }: B
     );
   }
   return (
-    <button type={type ?? "button"} className={className} onClick={onClick}>
+    <button type={type ?? "button"} className={className} onClick={onClick} disabled={disabled}>
       {children}
     </button>
   );

@@ -1,0 +1,125 @@
+import "fake-indexeddb/auto";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
+import { AnalyzeFlow } from "@/app/analyze/AnalyzeFlow";
+import { techniqueIndex } from "@/content/client";
+import type { ClientAnalysisDeps, ClientAnalysisResult, Stage } from "@/lib/analyze/runClientAnalysis";
+import { createStore, openDb, type Store } from "@/lib/store/store";
+import { STORAGE_UNAVAILABLE } from "@/lib/store/useStoreP";
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+
+let n = 0;
+let storeP: Promise<Store>;
+
+beforeEach(async () => {
+  push.mockReset();
+  storeP = Promise.resolve(createStore(await openDb(`analyze-screen-${n++}`)));
+});
+
+const shot = techniqueIndex.find((t) => t.category === "shooting")!;
+const touch = techniqueIndex.find((t) => t.category === "first_touch")!;
+const clip = () => new File([new Uint8Array(10)], "clip.mp4", { type: "video/mp4" });
+
+type Run = (f: File, id: string, d: ClientAnalysisDeps) => Promise<ClientAnalysisResult>;
+
+function deferred<T>() {
+  let resolve!: (v: T) => void;
+  const promise = new Promise<T>((r) => (resolve = r));
+  return { promise, resolve };
+}
+
+async function choose(file = clip()) {
+  fireEvent.change(await screen.findByLabelText("Choose from library"), { target: { files: [file] } });
+}
+
+it("groups techniques by category and preselects the query technique", async () => {
+  render(<AnalyzeFlow initialTechnique={touch.id} deps={{ storeP }} />);
+  const select = await screen.findByLabelText("Technique");
+  expect(select).toHaveValue(touch.id);
+  expect(within(select).getByRole("group", { name: "Shooting" })).toBeInTheDocument();
+  expect(within(select).getByRole("group", { name: "First touch" })).toBeInTheDocument();
+  expect(within(select).getByRole("group", { name: "Set pieces" })).toBeInTheDocument();
+  expect(screen.getByLabelText("Film a clip")).toHaveAttribute("capture", "environment");
+  expect(screen.getByLabelText("Film a clip")).toHaveAttribute("accept", "video/*");
+  expect(screen.getByLabelText("Choose from library")).not.toHaveAttribute("capture");
+});
+
+it("keeps Analyse disabled until a technique and a file are chosen", async () => {
+  render(<AnalyzeFlow deps={{ storeP }} />);
+  const button = await screen.findByRole("button", { name: "Analyse" });
+  expect(button).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("Technique"), { target: { value: shot.id } });
+  expect(button).toBeDisabled();
+  await choose();
+  expect(button).toBeEnabled();
+  expect(screen.getByText("clip.mp4")).toBeInTheDocument();
+});
+
+it("shows stages, warns before leaving while busy, and opens the result", async () => {
+  const gate = deferred<ClientAnalysisResult>();
+  const run = vi.fn<Run>(async (_f, _id, d) => {
+    d.onStage("measuring");
+    d.onStage("uploading");
+    return gate.promise;
+  });
+  render(<AnalyzeFlow initialTechnique={shot.id} deps={{ storeP, run }} />);
+  await choose();
+  fireEvent.click(screen.getByRole("button", { name: "Analyse" }));
+  expect(await screen.findByText("Uploading the clip…")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Analyse" })).toBeDisabled();
+  expect(run.mock.calls[0][1]).toBe(shot.id);
+
+  const ev = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(ev);
+  expect(ev.defaultPrevented).toBe(true);
+
+  await act(async () => gate.resolve({ ok: true, analysisId: "a1" }));
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/results/a1"));
+});
+
+it("shows the error and keeps the selection so Analyse retries", async () => {
+  const run = vi
+    .fn<Run>()
+    .mockResolvedValueOnce({ ok: false, message: "Connection lost. Try again." })
+    .mockResolvedValueOnce({ ok: true, analysisId: "a2" });
+  render(<AnalyzeFlow initialTechnique={shot.id} deps={{ storeP, run }} />);
+  await choose();
+  fireEvent.click(screen.getByRole("button", { name: "Analyse" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Connection lost. Try again.");
+  expect(screen.getByLabelText("Technique")).toHaveValue(shot.id);
+
+  const ev = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(ev);
+  expect(ev.defaultPrevented).toBe(false);
+
+  fireEvent.click(screen.getByRole("button", { name: "Analyse" }));
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/results/a2"));
+  expect(run).toHaveBeenCalledTimes(2);
+});
+
+it("shows the storage message when the store cannot open", async () => {
+  const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  render(<AnalyzeFlow deps={{ storeP: Promise.reject(new Error("no idb")) }} />);
+  expect(await screen.findByRole("alert")).toHaveTextContent(STORAGE_UNAVAILABLE);
+  spy.mockRestore();
+});
+
+it("labels every stage", async () => {
+  const stages: Stage[] = ["measuring", "uploading", "analysing", "saving"];
+  const texts = ["Measuring your movement…", "Uploading the clip…", "Analysing…", "Saving…"];
+  for (const [i, stage] of stages.entries()) {
+    const gate = deferred<ClientAnalysisResult>();
+    const run = vi.fn<Run>(async (_f, _id, d) => {
+      d.onStage(stage);
+      return gate.promise;
+    });
+    const { unmount } = render(<AnalyzeFlow initialTechnique={shot.id} deps={{ storeP, run }} />);
+    await choose();
+    fireEvent.click(screen.getByRole("button", { name: "Analyse" }));
+    expect(await screen.findByText(texts[i])).toBeInTheDocument();
+    await act(async () => gate.resolve({ ok: false, message: "x" }));
+    unmount();
+  }
+});

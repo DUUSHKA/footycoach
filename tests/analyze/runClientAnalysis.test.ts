@@ -1,0 +1,244 @@
+import "fake-indexeddb/auto";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { runClientAnalysis, type Stage } from "@/lib/analyze/runClientAnalysis";
+import { clipDuration } from "@/lib/analyze/clipDuration";
+import type { AnalysisOutcome } from "@/lib/engine/result";
+import type { Measurements } from "@/lib/measure/types";
+import { createStore, openDb, type Store } from "@/lib/store/store";
+
+let n = 0;
+let store: Store;
+
+beforeEach(async () => {
+  store = createStore(await openDb(`analyze-test-${n++}`));
+});
+
+const clip = (size = 100) => new File([new Uint8Array(size)], "clip.mp4", { type: "video/mp4" });
+
+const measurements: Measurements = {
+  actionTimeSec: 1.2,
+  torsoLeanSetup: 10,
+  torsoLeanAction: 12,
+  torsoLeanFollow: null,
+  leftKneeAction: 140,
+  rightKneeAction: null,
+  twistAction: null,
+  armSpreadAction: null,
+  headTiltAction: null,
+  framesTracked: 10,
+  framesTotal: 12,
+};
+
+const result = { overallScore: 72, nextStep: "Lock the ankle" } as unknown as Extract<
+  AnalysisOutcome,
+  { status: "ok" }
+>["result"];
+const okOutcome: AnalysisOutcome = { status: "ok", result };
+const wrong: AnalysisOutcome = { status: "wrongTechnique", detected: "a volley", reason: "r", confidence: 90 };
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+const uploadBody = { fileUri: "https://files.example/abc", mimeType: "video/mp4", expiresAt: "2026-10-10T00:00:00Z" };
+
+function fakeFetch(analyze: () => Promise<Response> | Response) {
+  return vi.fn(async (url: RequestInfo | URL) => {
+    if (String(url) === "/api/upload") return json(uploadBody);
+    if (String(url) === "/api/analyze") return analyze();
+    throw new Error(`unexpected ${String(url)}`);
+  });
+}
+
+function deps(fetchImpl: ReturnType<typeof fakeFetch>, extra: Partial<Parameters<typeof runClientAnalysis>[2]> = {}) {
+  const stages: Stage[] = [];
+  return {
+    stages,
+    d: {
+      store,
+      measure: vi.fn(async () => measurements),
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      duration: vi.fn(async () => 8),
+      onStage: (s: Stage) => stages.push(s),
+      ...extra,
+    },
+  };
+}
+
+const counts = async () => ({
+  analyses: (await store.analyses.list()).length,
+  videos: (await store.videos.usage()).count,
+});
+
+const analyzeBody = (f: ReturnType<typeof fakeFetch>) => {
+  const call = f.mock.calls.find(([u]) => String(u) === "/api/analyze") as unknown as [string, RequestInit];
+  return JSON.parse(String(call[1].body));
+};
+
+describe("runClientAnalysis", () => {
+  it("saves one video and one analysis and returns its id, reporting stages in order", async () => {
+    const f = fakeFetch(() => json({ outcome: okOutcome }));
+    const { d, stages } = deps(f);
+    const r = await runClientAnalysis(clip(), "curl", d);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const saved = await store.analyses.get(r.analysisId);
+    expect(saved).toMatchObject({ mode: "single", techniqueId: "curl", level: "intermediate", result: okOutcome });
+    expect(saved?.videoId).toEqual(expect.any(String));
+    expect(await counts()).toEqual({ analyses: 1, videos: 1 });
+    expect(stages).toEqual(["measuring", "uploading", "analysing", "saving"]);
+
+    const uploadInit = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(uploadInit[0]).toBe("/api/upload");
+    expect(uploadInit[1].method).toBe("POST");
+    expect((uploadInit[1].headers as Record<string, string>)["Content-Type"]).toBe("video/mp4");
+    expect(analyzeBody(f)).toEqual({
+      mode: "single",
+      techniqueId: "curl",
+      fileUri: uploadBody.fileUri,
+      mimeType: "video/mp4",
+      durationSec: 8,
+      measurements,
+    });
+  });
+
+  it("sends the profile and the previous attempt, and stores the profile level", async () => {
+    await store.profile.set({ name: "K", foot: "right", level: "advanced", units: "metric", proGender: "all" });
+    await store.analyses.put({ mode: "single", techniqueId: "curl", level: "advanced", result: { score: 40 }, legacy: true });
+    await new Promise((r) => setTimeout(r, 5));
+    await store.analyses.put({ mode: "single", techniqueId: "curl", level: "advanced", result: okOutcome });
+    const latest = (await store.analyses.list({ techniqueId: "curl" }))[0];
+    const f = fakeFetch(() => json({ outcome: okOutcome }));
+    const { d } = deps(f);
+    const r = await runClientAnalysis(clip(), "curl", d);
+    if (!r.ok) throw new Error("expected ok");
+    const body = analyzeBody(f);
+    expect(body.profile).toMatchObject({ name: "K", level: "advanced" });
+    expect(body.previous).toEqual({ score: 72, createdAt: latest.createdAt, nextStep: "Lock the ankle", count: 2 });
+    expect((await store.analyses.get(r.analysisId))?.level).toBe("advanced");
+  });
+
+  it("reads a legacy previous score", async () => {
+    await store.analyses.put({ mode: "single", techniqueId: "curl", level: "beginner", result: { score: 40 }, legacy: true });
+    const f = fakeFetch(() => json({ outcome: okOutcome }));
+    await runClientAnalysis(clip(), "curl", deps(f).d);
+    expect(analyzeBody(f).previous).toMatchObject({ score: 40, count: 1 });
+    expect(analyzeBody(f).previous.nextStep).toBeUndefined();
+  });
+
+  it("saves a refilm outcome", async () => {
+    const refilm: AnalysisOutcome = { status: "refilm", reason: "dark", filmingTips: ["Use light"], result };
+    const r = await runClientAnalysis(clip(), "curl", deps(fakeFetch(() => json({ outcome: refilm }))).d);
+    expect(r.ok).toBe(true);
+    expect(await counts()).toEqual({ analyses: 1, videos: 1 });
+  });
+
+  it("saves nothing for wrongTechnique and returns the outcome", async () => {
+    const r = await runClientAnalysis(clip(), "curl", deps(fakeFetch(() => json({ outcome: wrong }))).d);
+    expect(r).toEqual({
+      ok: false,
+      message: "This looks like a volley. Pick the right technique or film again.",
+      outcome: wrong,
+    });
+    expect(await counts()).toEqual({ analyses: 0, videos: 0 });
+  });
+
+  it("returns an error outcome's message and saves nothing", async () => {
+    const err: AnalysisOutcome = { status: "error", message: "Couldn't read the clip. Try again." };
+    const r = await runClientAnalysis(clip(), "curl", deps(fakeFetch(() => json({ outcome: err }))).d);
+    expect(r).toMatchObject({ ok: false, message: "Couldn't read the clip. Try again." });
+    expect(await counts()).toEqual({ analyses: 0, videos: 0 });
+  });
+
+  it("saves nothing when fetch rejects mid-analysis", async () => {
+    const f = fakeFetch(() => Promise.reject(new TypeError("Failed to fetch")));
+    const r = await runClientAnalysis(clip(), "curl", deps(f).d);
+    expect(r).toEqual({ ok: false, message: "Connection lost. Try again." });
+    expect(await counts()).toEqual({ analyses: 0, videos: 0 });
+  });
+
+  it("passes an API error message through", async () => {
+    const f = vi.fn(async () => json({ message: "That file isn't a video." }, 415));
+    const r = await runClientAnalysis(clip(), "curl", deps(f).d);
+    expect(r).toEqual({ ok: false, message: "That file isn't a video." });
+    const f2 = fakeFetch(() => new Response("oops", { status: 500 }));
+    expect(await runClientAnalysis(clip(), "curl", deps(f2).d)).toEqual({
+      ok: false,
+      message: "Something went wrong. Try again.",
+    });
+  });
+
+  it("rejects a 201 MB file before any fetch", async () => {
+    const big = clip();
+    Object.defineProperty(big, "size", { value: 201_000_000 });
+    const f = fakeFetch(() => json({ outcome: okOutcome }));
+    const { d } = deps(f);
+    const r = await runClientAnalysis(big, "curl", d);
+    expect(r).toEqual({ ok: false, message: "That clip is too large. Trim it under 60 seconds." });
+    expect(f).not.toHaveBeenCalled();
+    expect(d.measure).not.toHaveBeenCalled();
+  });
+
+  it("rejects a clip longer than 60 s before any fetch", async () => {
+    const f = fakeFetch(() => json({ outcome: okOutcome }));
+    const { d } = deps(f, { duration: async () => 61 });
+    const r = await runClientAnalysis(clip(), "curl", d);
+    expect(r).toEqual({ ok: false, message: "That clip is too long. Trim it under 60 seconds." });
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it("sends null duration and null measurements when both are unavailable", async () => {
+    const f = fakeFetch(() => json({ outcome: okOutcome }));
+    const { d } = deps(f, { duration: async () => null, measure: vi.fn(async () => Promise.reject(new Error("gpu"))) });
+    const r = await runClientAnalysis(clip(), "curl", d);
+    expect(r.ok).toBe(true);
+    expect(analyzeBody(f)).toMatchObject({ durationSec: null, measurements: null });
+  });
+
+  it("still saves the analysis without videoId when the video store is full", async () => {
+    vi.spyOn(store.videos, "save").mockResolvedValue({ ok: false, reason: "quota" });
+    const r = await runClientAnalysis(clip(), "curl", deps(fakeFetch(() => json({ outcome: okOutcome }))).d);
+    if (!r.ok) throw new Error("expected ok");
+    const saved = await store.analyses.get(r.analysisId);
+    expect(saved).toBeDefined();
+    expect(saved?.videoId).toBeUndefined();
+  });
+
+  it("deletes the saved video when the analysis cannot be saved", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(store.analyses, "put").mockRejectedValue(new Error("disk"));
+    const r = await runClientAnalysis(clip(), "curl", deps(fakeFetch(() => json({ outcome: okOutcome }))).d);
+    expect(r).toEqual({ ok: false, message: "Couldn't save the analysis. Try again." });
+    expect(await counts()).toEqual({ analyses: 0, videos: 0 });
+    spy.mockRestore();
+  });
+});
+
+describe("clipDuration", () => {
+  beforeEach(() => {
+    Object.assign(URL, { createObjectURL: vi.fn(() => "blob:clip"), revokeObjectURL: vi.fn() });
+  });
+
+  it("returns the duration once metadata loads", async () => {
+    const real = document.createElement.bind(document);
+    let video: HTMLVideoElement | undefined;
+    const spy = vi.spyOn(document, "createElement").mockImplementation((tag: string) => {
+      const el = real(tag);
+      if (tag === "video") video = el as HTMLVideoElement;
+      return el;
+    });
+    const p = clipDuration(clip());
+    Object.defineProperty(video!, "duration", { value: 9.5 });
+    video!.dispatchEvent(new Event("loadedmetadata"));
+    await expect(p).resolves.toBe(9.5);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:clip");
+    spy.mockRestore();
+  });
+
+  it("returns null when metadata never loads", async () => {
+    vi.useFakeTimers();
+    const p = clipDuration(clip());
+    await vi.advanceTimersByTimeAsync(5000);
+    await expect(p).resolves.toBeNull();
+    vi.useRealTimers();
+  });
+});

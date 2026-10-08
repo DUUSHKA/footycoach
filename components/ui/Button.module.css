@@ -18,6 +18,11 @@
   outline-offset: 2px;
 }
 
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .primary {
   background: var(--color-accent);
   color: var(--color-on-accent);

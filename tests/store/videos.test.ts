@@ -153,6 +153,17 @@ describe("videos", () => {
     spy.mockRestore();
   });
 
+  it("removes a clip by id", async () => {
+    const v = createVideos(db);
+    const a = await saveId(v);
+    const b = await saveId(v);
+    await v.remove(a);
+    await v.remove("missing");
+    expect(await v.get(a)).toBeUndefined();
+    expect(await v.get(b)).toBeDefined();
+    expect(await v.usage()).toEqual({ bytes: 100, count: 1 });
+  });
+
   it("keeps an analysis listed after its clip is evicted", async () => {
     const store = createStore(db);
     const id = await saveId(store.videos);

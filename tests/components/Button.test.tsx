@@ -14,6 +14,14 @@ describe("Button", () => {
     fireEvent.click(b);
     expect(onClick).toHaveBeenCalledOnce();
   });
+  it("can be disabled", () => {
+    const onClick = vi.fn();
+    render(<Button disabled onClick={onClick}>Go</Button>);
+    const b = screen.getByRole("button", { name: "Go" });
+    expect(b).toBeDisabled();
+    fireEvent.click(b);
+    expect(onClick).not.toHaveBeenCalled();
+  });
   it("supports submit type", () => {
     render(<Button type="submit" variant="secondary">Save</Button>);
     expect(screen.getByRole("button", { name: "Save" })).toHaveAttribute("type", "submit");

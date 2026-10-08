@@ -10,6 +10,7 @@ export interface Videos {
   save(blob: Blob, meta: { durationSec: number }): Promise<SaveResult>;
   get(id: string): Promise<Blob | undefined>;
   setPinned(id: string, pinned: boolean): Promise<void>;
+  remove(id: string): Promise<void>;
   usage(): Promise<{ bytes: number; count: number }>;
   evict(capBytes?: number, keepId?: string): Promise<string[]>;
 }
@@ -84,6 +85,9 @@ export function createVideos(db: FootyDb, opts: VideoOptions = {}): Videos {
       const rec = await tx.store.get(id);
       if (rec) await tx.store.put({ ...rec, pinned });
       await tx.done;
+    },
+    async remove(id) {
+      await db.delete("videos", id);
     },
     async usage() {
       const all = await db.getAll("videos");
