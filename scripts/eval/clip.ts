@@ -133,6 +133,7 @@ export async function evalClip(
   const runDeps: RunDeps = { generate, config: withOverrides(config), content: deps.content };
   const outcomes: AnalysisOutcome[] = [];
   const signals: { slowMoFactor: number | null }[] = [];
+  const diagnostics = new Set<string>();
   let crashed = 0;
   for (let i = 0; i < runs; i++) {
     try {
@@ -150,6 +151,7 @@ export async function evalClip(
       );
       outcomes.push(r.outcome);
       signals.push(r.signals);
+      for (const d of r.diagnostics) diagnostics.add(d);
     } catch (e) {
       // One broken analysis must not stop the eval.
       crashed++;
@@ -159,7 +161,9 @@ export async function evalClip(
   }
   const v = clipPasses(manifest, outcomes, signals);
   const errors = outcomes.flatMap((o) => (o.status === "error" ? [o.message] : []));
-  const reasons = errors.length && !v.pass ? [...v.reasons, `errors: ${[...new Set(errors)].join("; ")}`] : v.reasons;
+  const reasons = errors.length && !v.pass ? [...v.reasons, `errors: ${[...new Set(errors)].join("; ")}`] : [...v.reasons];
+  // Raw failure text (e.g. an API rejecting the agentic field) so the saved report shows the cause.
+  if (diagnostics.size) reasons.push(`diagnostics: ${[...diagnostics].join("; ")}`);
   const tokens = Object.values(byModel);
   return {
     ...base,

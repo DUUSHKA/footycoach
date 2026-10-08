@@ -27,10 +27,18 @@ describe("POST /api/analyze", () => {
 
   it("passes a valid body to runAnalysis and returns the outcome", async () => {
     const outcome = { status: "error", message: "Unknown technique." };
-    runAnalysis.mockResolvedValue({ outcome, usage: { inputTokens: 1, outputTokens: 1 }, calls: 1, signals: {} });
+    runAnalysis.mockResolvedValue({
+      outcome,
+      usage: { inputTokens: 1, outputTokens: 1 },
+      calls: 1,
+      signals: {},
+      diagnostics: ["slowMo: http RAW_DIAGNOSTIC"],
+    });
     const res = await post(valid);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ outcome });
+    const text = await res.text();
+    expect(JSON.parse(text)).toEqual({ outcome });
+    expect(text).not.toContain("RAW_DIAGNOSTIC");
     expect(runAnalysis.mock.calls[0][0]).toMatchObject({ techniqueId: "curl" });
     expect(runAnalysis.mock.calls[0][1]).toHaveProperty("generate");
   });

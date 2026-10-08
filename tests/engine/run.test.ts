@@ -149,7 +149,8 @@ describe("runAnalysis", () => {
     expect(out.calls).toBe(3);
   });
 
-  it("still returns ok when a pre-check fails", async () => {
+  it("still returns ok when a pre-check fails, logging and returning each failure as a diagnostic", async () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
     const { deps, mainCall } = setup({
       slowMo: { ok: false, kind: "http", message: "boom" },
       wrongTechnique: { ok: false, kind: "schema", message: "bad" },
@@ -158,6 +159,16 @@ describe("runAnalysis", () => {
     expect(out.outcome.status).toBe("ok");
     expect(mainCall()).toBeDefined();
     expect(out.signals.slowMoFactor).toBeNull();
+    expect(out.diagnostics).toEqual(["slowMo: http boom", "wrongTechnique: schema bad"]);
+    const logged = err.mock.calls.map((c) => c.join(" "));
+    expect(logged.some((l) => l.includes("slowMo") && l.includes("http") && l.includes("boom"))).toBe(true);
+    expect(logged.some((l) => l.includes("wrongTechnique") && l.includes("schema") && l.includes("bad"))).toBe(true);
+    err.mockRestore();
+  });
+
+  it("returns no diagnostics when every call succeeds", async () => {
+    const { deps } = setup();
+    expect((await runAnalysis(input(), deps)).diagnostics).toEqual([]);
   });
 
   it("uses fps 3 on a 12 s clip in 4x slow motion and reports signals", async () => {
@@ -187,6 +198,7 @@ describe("runAnalysis", () => {
     if (out.outcome.status !== "error") throw new Error("unreachable");
     expect(out.outcome.message).toBe("The analysis came back incomplete. Try again.");
     expect(out.outcome.message).not.toContain("SECRET_MODEL_TEXT");
+    expect(out.diagnostics).toEqual(["schema Gemini response failed validation: overallScore SECRET_MODEL_TEXT"]);
     err.mockRestore();
   });
 

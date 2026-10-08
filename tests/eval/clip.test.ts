@@ -38,7 +38,7 @@ describe("evalClip", () => {
     const run: EvalClipDeps["runAnalysis"] = async (_input, d) => {
       await d.generate({ model: d.config.precheck.id } as never);
       await d.generate({ model: d.config.main.id } as never);
-      return { outcome: okOutcome(70), usage: { inputTokens: 2000, outputTokens: 200 }, calls: 2, signals };
+      return { outcome: okOutcome(70), usage: { inputTokens: 2000, outputTokens: 200 }, calls: 2, signals, diagnostics: [] };
     };
     const row = await evalClip(manifest(), upload, config, 2, deps(run));
     expect(row.byModel).toEqual({
@@ -56,7 +56,7 @@ describe("evalClip", () => {
     let n = 0;
     const run: EvalClipDeps["runAnalysis"] = async () => {
       if (n++ === 0) throw new Error("kaboom");
-      return { outcome: okOutcome(70), usage: { inputTokens: 0, outputTokens: 0 }, calls: 1, signals };
+      return { outcome: okOutcome(70), usage: { inputTokens: 0, outputTokens: 0 }, calls: 1, signals, diagnostics: [] };
     };
     const row = await evalClip(manifest(), upload, config, 3, deps(run));
     expect(n).toBe(3);
@@ -72,6 +72,19 @@ describe("evalClip", () => {
     );
     expect(allCrash.pass).toBe(false);
     expect(allCrash.reasons.join(" ")).toContain("errors: x");
+  });
+
+  it("appends run diagnostics to the row's reasons", async () => {
+    const agentic = "http Gemini request failed (400): Unknown name \"mediaProcessing\"";
+    const run: EvalClipDeps["runAnalysis"] = async () => ({
+      outcome: { status: "error", message: "The analysis service had a problem. Try again." },
+      usage: { inputTokens: 0, outputTokens: 0 },
+      calls: 4,
+      signals,
+      diagnostics: ["slowMo: http boom", agentic],
+    });
+    const row = await evalClip(manifest(), upload, config, 2, deps(run));
+    expect(row.reasons).toContain(`diagnostics: slowMo: http boom; ${agentic}`);
   });
 
   it("returns a skipped row for consistency clips without analysing", async () => {

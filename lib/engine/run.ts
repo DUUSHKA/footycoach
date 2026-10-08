@@ -41,6 +41,8 @@ export interface RunOutput {
   usage: Usage;
   calls: number;
   signals: { slowMoFactor: number | null; fps: number | null };
+  /** Raw technical failure text for logs and the eval report; never shown to users. */
+  diagnostics: string[];
 }
 
 const FAILURE_MESSAGES: Record<"http" | "empty" | "schema" | "timeout", string> = {
@@ -55,7 +57,8 @@ export async function runAnalysis(input: AnalyzeInput, deps: RunDeps): Promise<R
   const usage: Usage = { inputTokens: 0, outputTokens: 0 };
   let calls = 0;
   const signals: RunOutput["signals"] = { slowMoFactor: null, fps: null };
-  const done = (outcome: AnalysisOutcome): RunOutput => ({ outcome, usage, calls, signals });
+  const diagnostics: string[] = [];
+  const done = (outcome: AnalysisOutcome): RunOutput => ({ outcome, usage, calls, signals, diagnostics });
 
   async function call<T>(args: GenerateArgs<T>): Promise<GenerateResult<T>> {
     calls++;
@@ -96,10 +99,15 @@ export async function runAnalysis(input: AnalyzeInput, deps: RunDeps): Promise<R
         videoProcessing: "fixedFps",
         schema: c.schema,
       });
-      return [c.id, r.ok ? r.value : null] as const;
+      if (!r.ok) {
+        console.error(`[engine] pre-check ${c.id} failed (${r.kind}): ${r.message}`);
+        return [c.id, null, `${c.id}: ${r.kind} ${r.message}`] as const;
+      }
+      return [c.id, r.value, null] as const;
     }),
   );
-  const pre = Object.fromEntries(settled);
+  for (const [, , problem] of settled) if (problem) diagnostics.push(problem);
+  const pre = Object.fromEntries(settled.map(([id, value]) => [id, value]));
   const slowMo = (pre.slowMo ?? null) as SlowMoResult | null;
   const wrong = (pre.wrongTechnique ?? null) as WrongTechniqueResult | null;
   const proScores = (pre.proScores ?? null) as ProScoresResult | null;
@@ -138,6 +146,7 @@ export async function runAnalysis(input: AnalyzeInput, deps: RunDeps): Promise<R
   });
   if (!main.ok) {
     console.error(`[engine] main call failed (${main.kind}): ${main.message}`);
+    diagnostics.push(`${main.kind} ${main.message}`);
     return done({ status: "error", message: FAILURE_MESSAGES[main.kind] });
   }
 
