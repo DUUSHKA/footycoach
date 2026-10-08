@@ -7,7 +7,7 @@ export type StyleViolation = {
 
 const HEX_COLOUR =
   /(?<![\w&])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})(?![\w-])/g;
-const STYLE_OPEN = /\bstyle=\{\{/g;
+const STYLE_OPEN = /\bstyle\s*=\s*\{/g;
 
 function lineOf(text: string, index: number): number {
   let line = 1;
@@ -59,8 +59,11 @@ export function findStyleViolations(files: StyleFile[]): StyleViolation[] {
   for (const { path, text } of files) {
     if (path.endsWith(".tsx")) {
       for (const m of text.matchAll(STYLE_OPEN)) {
-        const entries = readEntries(text, m.index + m[0].length);
-        if (!entries.every(isCustomPropertyEntry)) {
+        // Only a literal object whose entries are all quoted custom properties is allowed.
+        const afterBrace = m.index + m[0].length;
+        const inner = text.slice(afterBrace).match(/^\s*\{/);
+        const entries = inner ? readEntries(text, afterBrace + inner[0].length) : null;
+        if (!entries || !entries.every(isCustomPropertyEntry)) {
           violations.push({ path, line: lineOf(text, m.index), rule: "inline-style" });
         }
       }

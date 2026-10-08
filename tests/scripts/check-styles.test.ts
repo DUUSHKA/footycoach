@@ -15,6 +15,22 @@ describe("findStyleViolations", () => {
     const text = `a\n<div style={{ "--v": "1", width: 3 }} />`;
     expect(f("a.tsx", text)).toEqual([{ path: "a.tsx", line: 2, rule: "inline-style" }]);
   });
+  it.each([
+    ["a variable", `<div style={someVar} />`],
+    ["a function call", `<div style={fn()} />`],
+    ["spaces around =", `<div style = {{ color: "red" }} />`],
+    ["a space inside the braces", `<div style={ { color: "red" } } />`],
+    ["a spread", `<div style={{ ...rest }} />`],
+    ["an unquoted custom-looking key", `<div style={{ width: "--x" }} />`],
+  ])("flags %s", (_n, text) => {
+    expect(f("a.tsx", text)).toEqual([{ path: "a.tsx", line: 1, rule: "inline-style" }]);
+  });
+  it("allows an empty style object and spaced custom properties", () => {
+    expect(f("a.tsx", `<div style={{}} />`)).toEqual([]);
+    expect(f("a.tsx", `<div style={ { "--v": "1" } } />`)).toEqual([]);
+    expect(f("a.tsx", `<div style = {{ "--v": "1" }} />`)).toEqual([]);
+    expect(f("a.tsx", `<div style={{ "--v": "1" } as React.CSSProperties} />`)).toEqual([]);
+  });
   it("flags hex colours in css", () => {
     expect(f("a.module.css", `.a {\n  color: #fff;\n}`)).toEqual([
       { path: "a.module.css", line: 2, rule: "hex-colour" },
