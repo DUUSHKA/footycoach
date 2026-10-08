@@ -1,0 +1,26 @@
+.page {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-2) var(--space-6);
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.missing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.missing p {
+  margin: 0;
+}

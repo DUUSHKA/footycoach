@@ -51,4 +51,13 @@ describe("VideoPlayer", () => {
     expect(screen.getByRole("button", { name: "Contact" })).toHaveStyle("--pos: 20%");
     expect(screen.queryByRole("button", { name: "Past the end" })).toBeNull();
   });
+
+  it("reports the metadata duration through onDuration", () => {
+    const onDuration = vi.fn();
+    const { container } = render(<VideoPlayer src="/clip.mp4" markers={markers} onDuration={onDuration} />);
+    const video = getVideo(container);
+    Object.defineProperty(video, "duration", { value: 9, configurable: true });
+    fireEvent.loadedMetadata(video);
+    expect(onDuration).toHaveBeenCalledWith(9);
+  });
 });

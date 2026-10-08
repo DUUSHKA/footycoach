@@ -19,9 +19,11 @@ interface VideoPlayerProps {
   markers: Marker[];
   durationSec?: number;
   ref?: Ref<VideoPlayerHandle>;
+  /** Called with the clip length once the browser has read the metadata. */
+  onDuration?: (sec: number) => void;
 }
 
-export function VideoPlayer({ src, markers, durationSec, ref }: VideoPlayerProps) {
+export function VideoPlayer({ src, markers, durationSec, ref, onDuration }: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [metaDuration, setMetaDuration] = useState<number | null>(null);
   const duration = durationSec ?? metaDuration;
@@ -45,7 +47,9 @@ export function VideoPlayer({ src, markers, durationSec, ref }: VideoPlayerProps
         playsInline
         onLoadedMetadata={(e) => {
           const d = e.currentTarget.duration;
-          if (Number.isFinite(d)) setMetaDuration(d);
+          if (!Number.isFinite(d)) return;
+          setMetaDuration(d);
+          onDuration?.(d);
         }}
       />
       {duration && duration > 0 ? (
