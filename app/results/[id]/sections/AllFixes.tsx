@@ -16,7 +16,7 @@ function List({ title, items }: { title: string; items: string[] }) {
   );
 }
 
-export function AllFixes({ view }: { view: ResultsView }) {
+export function AllFixes({ view, proName }: { view: ResultsView; proName?: string }) {
   if (view.status === "legacy") {
     if (view.strengths.length === 0) return null;
     return (
@@ -43,6 +43,7 @@ export function AllFixes({ view }: { view: ResultsView }) {
         ) : null}
         <List title="What you did well" items={view.strengths} />
         <List title="Like the pros" items={view.proSimilarities} />
+        <List title={`Differences from ${proName ?? "the pro"}`} items={view.detail?.keyDeltas ?? []} />
       </div>
     </Section>
   );

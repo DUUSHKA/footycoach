@@ -51,6 +51,14 @@ function loadMetadata(container: HTMLElement, seconds = 9) {
   return video;
 }
 
+const SECTIONS = [
+  "Replay moments",
+  "Phase scores, timing and contact",
+  "All fixes and strengths",
+  "Body mechanics",
+  "Drill and path to 90+",
+];
+
 const before = (a: Element, b: Element) =>
   expect(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
@@ -66,13 +74,10 @@ it("renders the sections in order with the extra detail collapsed", async () => 
     screen.getByText("72"),
     screen.getByRole("heading", { name: "Fix this first" }),
     closest,
-    screen.getByRole("button", { name: "Phase scores" }),
-    screen.getByRole("button", { name: "All fixes and strengths" }),
-    screen.getByRole("button", { name: "Measured body mechanics" }),
-    screen.getByRole("button", { name: "Drill and path to 90+" }),
+    ...SECTIONS.map((name) => screen.getByRole("button", { name })),
   ];
   order.slice(1).forEach((el, i) => before(order[i], el));
-  for (const name of ["Phase scores", "All fixes and strengths", "Measured body mechanics", "Drill and path to 90+"]) {
+  for (const name of SECTIONS) {
     expect(screen.getByRole("button", { name })).toHaveAttribute("aria-expanded", "false");
   }
   expect(screen.getByText("Intermediate level")).toBeInTheDocument();
@@ -123,12 +128,110 @@ it("shows the delta against the previous analysis of the same technique", async 
   expect(await screen.findByText("+6")).toBeInTheDocument();
 });
 
-it("shows no delta for the first analysis and hides measurements when absent", async () => {
+it("shows no delta for the first analysis and no measured rows when measurements are absent", async () => {
   const { id } = await saveAnalysis(okOutcome());
   render(<ResultsView id={id} storeP={storeP} />);
   await screen.findByText("72");
   expect(screen.queryByText(/^(\+|-|±)\d/)).toBeNull();
-  expect(screen.queryByRole("button", { name: "Measured body mechanics" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Body mechanics" })).toBeInTheDocument();
+  expect(screen.queryByText("Tracking")).toBeNull();
+});
+
+it("shows every analysis field once the sections are open", async () => {
+  const outcome = okOutcome(
+    {
+      summary: "Summary text here.",
+      confidenceReason: "Reason for confidence.",
+      insufficientEvidence: true,
+      checklistItemsVisible: 2,
+      timingAnalysis: { observation: "Timing observation.", score: 61, tip: "Timing tip." },
+      ballContact: { zone: "Lower half", surface: "Instep", quality: "glancing", score: 58, feedback: "Contact feedback." },
+      spaceAwareness: { headPosition: "mixed", score: 57, observation: "Space observation.", tip: "Space tip." },
+      bodyMechanics: { bodyLean: "Lean text.", hipRotation: "Hip text.", armPosition: "Arm text.", headPosition: "Head text." },
+      keyDeltas: ["Delta one."],
+      replayCues: [{ timestamp: "0:03", label: "Cue label", observation: "Cue observation.", tip: "Cue tip." }],
+    },
+    { matchedProId: "messi_curl", measurements: measurements() },
+  );
+  const { id } = await saveAnalysis(outcome, { video: true });
+  const { container } = render(<ResultsView id={id} storeP={storeP} />);
+  await screen.findByText(/Closest to Lionel Messi/);
+  for (const name of SECTIONS) fireEvent.click(screen.getByRole("button", { name }));
+  const texts = [
+    "Summary text here.",
+    "Reason for confidence.",
+    "Limited visibility: some checkpoints weren't visible.",
+    "Cue label",
+    "Cue observation.",
+    "Cue tip.",
+    "Timing observation.",
+    "Timing tip.",
+    "61",
+    "Lower half",
+    "Instep",
+    "Glancing",
+    "58",
+    "Contact feedback.",
+    "Mixed",
+    "57",
+    "Space observation.",
+    "Space tip.",
+    "Lean text.",
+    "Hip text.",
+    "Arm text.",
+    "Head text.",
+    "Differences from Messi",
+    "Delta one.",
+    "Head still like the pro",
+    "Good balance",
+    "Pro plants close",
+    "40 of 50 frames",
+    "Relax your ankle.",
+    "Film from the side.",
+    "3x10",
+  ];
+  for (const t of texts) expect(screen.getAllByText(t)[0]).toBeVisible();
+  expect(screen.getAllByText("0:03")[0]).toBeVisible();
+
+  const video = loadMetadata(container);
+  const cueButton = screen.getByRole("button", { name: "Show me 0:03" });
+  fireEvent.click(cueButton);
+  expect(video.currentTime).toBe(3);
+});
+
+it("drops the cue jump button when the cue timestamp is unusable", async () => {
+  const cue = (timestamp: string, label: string) => ({ timestamp, label, observation: "o", tip: "t" });
+  const { id } = await saveAnalysis(okOutcome({ replayCues: [cue("1:05", "Late"), cue("0:2", "Bad")] }), { video: true });
+  const { container } = render(<ResultsView id={id} storeP={storeP} />);
+  await screen.findByText("72");
+  loadMetadata(container);
+  fireEvent.click(screen.getByRole("button", { name: "Replay moments" }));
+  expect(screen.getByText("Late")).toBeVisible();
+  expect(screen.queryByRole("button", { name: /^Show me 1:05|^Show me 0:2/ })).toBeNull();
+});
+
+it("still shows the analysis when the pro or clip lookup fails", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const { id } = await saveAnalysis(full(), { video: true });
+  vi.spyOn(store.videos, "get").mockRejectedValue(new Error("read failed"));
+  const loadPros = vi.fn().mockRejectedValue(new Error("chunk failed"));
+  render(<ResultsView id={id} storeP={storeP} loadPros={loadPros} />);
+  expect(await screen.findByText("72")).toBeInTheDocument();
+  expect(loadPros).toHaveBeenCalled();
+  expect(screen.queryByText("This analysis doesn't exist.")).toBeNull();
+  expect(screen.queryByText(/Closest to/)).toBeNull();
+  expect(screen.getByText("This clip is no longer stored.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "All fixes and strengths" })).toBeInTheDocument();
+});
+
+it("reloads when the id changes", async () => {
+  const a = await saveAnalysis(okOutcome({ overallScore: 50 }));
+  const b = await saveAnalysis(okOutcome({ overallScore: 90 }));
+  const { rerender } = render(<ResultsView id={a.id} storeP={storeP} />);
+  expect(await screen.findByText("50")).toBeInTheDocument();
+  rerender(<ResultsView id={b.id} storeP={storeP} />);
+  expect(await screen.findByText("90")).toBeInTheDocument();
+  expect(screen.queryByText("50")).toBeNull();
 });
 
 it("shows the refilm card first and reveals the analysis on request", async () => {

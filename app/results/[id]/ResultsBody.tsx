@@ -6,13 +6,15 @@ import { buildMarkers, fixSeekTime } from "@/lib/results/markers";
 import type { ResultsView } from "@/lib/results/view";
 import styles from "./results.module.css";
 import { AllFixes } from "./sections/AllFixes";
+import { BodyMechanics } from "./sections/BodyMechanics";
 import { ClosestPro } from "./sections/ClosestPro";
 import { DrillPath } from "./sections/DrillPath";
 import { FixFirst } from "./sections/FixFirst";
-import { Mechanics } from "./sections/Mechanics";
-import { PhaseScores } from "./sections/PhaseScores";
+import { PhaseTiming } from "./sections/PhaseTiming";
 import { RefilmCard } from "./sections/RefilmCard";
 import { Replay } from "./sections/Replay";
+import { ReplayMoments } from "./sections/ReplayMoments";
+import { ScoreNotes } from "./sections/ScoreNotes";
 import type { ProLine } from "./useResultsData";
 
 type Props = { view: ResultsView; techniqueName: string; videoUrl?: string; pro?: ProLine };
@@ -23,8 +25,11 @@ export function ResultsBody({ view, techniqueName, videoUrl, pro }: Props) {
   const player = useRef<VideoPlayerHandle>(null);
   const legacy = view.status === "legacy";
   const hidden = view.refilm !== undefined && !showAnyway;
+  const { detail } = view;
   const first = view.fixes[0];
-  const seekSec = first && videoUrl ? fixSeekTime(first.timestamp, duration) : null;
+  // Jump buttons only when there is a clip, its length is known and the timestamp fits it.
+  const seekable = (timestamp: string) => (videoUrl ? fixSeekTime(timestamp, duration) : null);
+  const seek = (sec: number) => player.current?.seekTo(sec);
 
   return (
     <div className={styles.results}>
@@ -52,14 +57,14 @@ export function ResultsBody({ view, techniqueName, videoUrl, pro }: Props) {
             delta={view.delta}
             confidence={view.confidence}
           />
-          {first ? (
-            <FixFirst fix={first} seekSec={seekSec} onShow={(sec) => player.current?.seekTo(sec)} />
-          ) : null}
+          {detail ? <ScoreNotes detail={detail} /> : null}
+          {first ? <FixFirst fix={first} seekSec={seekable(first.timestamp)} onShow={seek} /> : null}
           {pro ? <ClosestPro pro={pro} /> : null}
           <div>
-            <PhaseScores phases={view.phases} />
-            <AllFixes view={view} />
-            {view.measurements ? <Mechanics rows={view.measurements} /> : null}
+            {detail ? <ReplayMoments cues={detail.replayCues} seekable={seekable} onSeek={seek} /> : null}
+            <PhaseTiming phases={view.phases} detail={detail} />
+            <AllFixes view={view} proName={pro?.short} />
+            {detail ? <BodyMechanics mechanics={detail.bodyMechanics} measured={view.measurements} /> : null}
             {legacy ? null : <DrillPath view={view} />}
           </div>
         </>

@@ -40,6 +40,22 @@ describe("toView", () => {
     expect(v.nextStep).toBe("Film from the side.");
     expect(v.personalizedTip).toBe("Relax your ankle.");
     expect(v.refilm).toBeUndefined();
+    expect(v.detail).toEqual({
+      summary: "Solid.",
+      confidenceReason: "Clear side-on view",
+      insufficientEvidence: false,
+      checklistItemsVisible: 5,
+      timing: { observation: "ok", score: 70, tip: "wait" },
+      ballContact: { zone: "centre", surface: "laces", quality: "clean", score: 75, feedback: "good" },
+      bodyMechanics: { bodyLean: "a", hipRotation: "b", armPosition: "c", headPosition: "d" },
+      keyDeltas: ["a"],
+      replayCues: [{ timestamp: "0:05", label: "Plant moment", observation: "Plant lands late", tip: "Plant earlier" }],
+    });
+  });
+
+  it("carries space awareness when present", () => {
+    const sa = { headPosition: "up" as const, score: 60, observation: "o", tip: "t" };
+    expect(toView(rec(okOutcome({ spaceAwareness: sa })))!.detail!.spaceAwareness).toEqual(sa);
   });
 
   it("formats measurements with units and skips missing values", () => {
@@ -81,6 +97,7 @@ describe("toView", () => {
     expect(v.fixes).toEqual([]);
     expect(v.confidence).toBeUndefined();
     expect(v.nextStep).toBeUndefined();
+    expect(v.detail).toBeUndefined();
     expect(toView(legacy(64))!.phases).toEqual([]);
   });
 

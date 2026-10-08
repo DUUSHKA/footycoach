@@ -22,7 +22,7 @@ export const single = (over: Partial<SingleResult> = {}): SingleResult => ({
   ],
   bodyMechanics: { bodyLean: "a", hipRotation: "b", armPosition: "c", headPosition: "d" },
   keyDeltas: ["a"],
-  replayCues: [],
+  replayCues: [{ timestamp: "0:05", label: "Plant moment", observation: "Plant lands late", tip: "Plant earlier" }],
   whatWouldMake90: "More hip drive.",
   focusDrill: { name: "Wall curls", description: "Curl against a wall", reps: "3x10" },
   personalizedTip: "Relax your ankle.",

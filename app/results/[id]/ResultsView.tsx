@@ -5,11 +5,13 @@ import type { Store } from "@/lib/store/store";
 import { STORAGE_UNAVAILABLE, useStoreP } from "@/lib/store/useStoreP";
 import { ResultsBody } from "./ResultsBody";
 import styles from "./results.module.css";
-import { useResultsData } from "./useResultsData";
+import { useResultsData, type LoadPros } from "./useResultsData";
 
-export function ResultsView({ id, storeP: injected }: { id: string; storeP?: Promise<Store> }) {
+type Props = { id: string; storeP?: Promise<Store>; loadPros?: LoadPros };
+
+export function ResultsView({ id, storeP: injected, loadPros }: Props) {
   const { storeP, failed } = useStoreP(injected);
-  const data = useResultsData(id, storeP);
+  const data = useResultsData(id, storeP, loadPros);
   if (failed) return <p role="alert">{STORAGE_UNAVAILABLE}</p>;
   if (data.kind === "loading") return null;
   if (data.kind === "missing") {

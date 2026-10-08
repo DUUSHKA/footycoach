@@ -7,6 +7,22 @@ import type { AnalysisRecord } from "@/lib/store/types";
 export type Fix = SingleResult["improvements"][number];
 export type Row = { label: string; value: string };
 
+export type Cue = SingleResult["replayCues"][number];
+
+/** Full-analysis fields that legacy records never had. */
+export type Detail = {
+  summary: string;
+  confidenceReason: string;
+  insufficientEvidence: boolean;
+  checklistItemsVisible: number;
+  timing: SingleResult["timingAnalysis"];
+  ballContact: SingleResult["ballContact"];
+  spaceAwareness?: NonNullable<SingleResult["spaceAwareness"]>;
+  bodyMechanics: SingleResult["bodyMechanics"];
+  keyDeltas: string[];
+  replayCues: Cue[];
+};
+
 export type ResultsView = {
   status: "ok" | "refilm" | "legacy";
   techniqueId: string;
@@ -26,6 +42,7 @@ export type ResultsView = {
   nextStep?: string;
   personalizedTip?: string;
   refilm?: { reason: string; filmingTips: string[] };
+  detail?: Detail;
 };
 
 const LEVEL_LABELS: Record<Level, string> = {
@@ -120,6 +137,18 @@ export function toView(record: AnalysisRecord, previous?: AnalysisRecord): Resul
     whatWouldMake90: r.whatWouldMake90,
     nextStep: r.nextStep,
     personalizedTip: r.personalizedTip,
+    detail: {
+      summary: r.summary,
+      confidenceReason: r.confidenceReason,
+      insufficientEvidence: r.insufficientEvidence,
+      checklistItemsVisible: r.checklistItemsVisible,
+      timing: r.timingAnalysis,
+      ballContact: r.ballContact,
+      ...(r.spaceAwareness ? { spaceAwareness: r.spaceAwareness } : {}),
+      bodyMechanics: r.bodyMechanics,
+      keyDeltas: r.keyDeltas ?? [],
+      replayCues: r.replayCues ?? [],
+    },
     ...(stored.status === "refilm"
       ? { refilm: { reason: stored.reason, filmingTips: stored.filmingTips.slice(0, 4) } }
       : {}),
