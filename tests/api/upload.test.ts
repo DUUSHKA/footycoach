@@ -53,6 +53,43 @@ describe("uploadToGemini", () => {
     expect(f.mock.calls.filter((c) => String(c[0]).includes("/v1beta/files/abc"))).toHaveLength(45);
   });
 
+  it("puts a timeout signal on the start, upload and every poll request", async () => {
+    const f = fakeFetch(["PROCESSING", "ACTIVE"]);
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    await uploadToGemini(stream(), meta, f as unknown as typeof fetch, noSleep);
+    expect(f).toHaveBeenCalledTimes(4);
+    for (const c of f.mock.calls) expect(c[1]?.signal).toBeInstanceOf(AbortSignal);
+    expect(timeout.mock.calls.map((c) => c[0])).toEqual([30_000, 180_000, 15_000, 15_000]);
+  });
+
+  it("maps a start or upload timeout to an upload failure", async () => {
+    const timedOut = () => Promise.reject(new DOMException("t", "TimeoutError"));
+    const start = vi.fn(timedOut);
+    expect(await uploadToGemini(stream(), meta, start as unknown as typeof fetch, noSleep)).toEqual({
+      ok: false,
+      message: "The upload failed. Try again.",
+    });
+    const base = fakeFetch(["ACTIVE"]);
+    const put = vi.fn(async (url: string | URL | Request, init?: RequestInit) =>
+      String(url) === "https://up.example/session" ? timedOut() : base(url, init),
+    );
+    expect(await uploadToGemini(stream(), meta, put as unknown as typeof fetch, noSleep)).toEqual({
+      ok: false,
+      message: "The upload failed. Try again.",
+    });
+  });
+
+  it("maps a poll timeout to processing took too long", async () => {
+    const base = fakeFetch(["ACTIVE"]);
+    const f = vi.fn(async (url: string | URL | Request, init?: RequestInit) =>
+      String(url).includes("/v1beta/files/abc") ? Promise.reject(new DOMException("t", "TimeoutError")) : base(url, init),
+    );
+    expect(await uploadToGemini(stream(), meta, f as unknown as typeof fetch, noSleep)).toEqual({
+      ok: false,
+      message: "Processing took too long. Try again.",
+    });
+  });
+
   it("waits 2 s between polls by default", async () => {
     vi.useFakeTimers();
     try {
@@ -74,8 +111,22 @@ describe("POST /api/upload", () => {
     const f = vi.spyOn(globalThis, "fetch");
     const res = await POST(req({ "content-type": "video/mp4", "content-length": "201000000" }));
     expect(res.status).toBe(413);
-    expect(await res.json()).toEqual({ message: "That clip is too large. Trim it under 60 seconds." });
+    expect(await res.json()).toEqual({ message: "That clip is too large. Use a shorter or lower-quality clip." });
     expect(f).not.toHaveBeenCalled();
+  });
+
+  it("returns 502 with a readable message when Google refuses the upload start", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("nope", { status: 500 }));
+    const res = await POST(req({ "content-type": "video/mp4", "content-length": "3" }));
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ message: "The upload failed. Try again." });
+  });
+
+  it("handles fetch throwing (network down) with a readable 502", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("fetch failed"));
+    const res = await POST(req({ "content-type": "video/mp4", "content-length": "3" }));
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ message: "The upload failed. Try again." });
   });
 
   it("rejects a missing content length", async () => {

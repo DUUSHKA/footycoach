@@ -87,7 +87,7 @@ describe("runClientAnalysis", () => {
     expect(saved).toMatchObject({ mode: "single", techniqueId: "curl", level: "intermediate", result: okOutcome });
     expect(saved?.videoId).toEqual(expect.any(String));
     expect(await counts()).toEqual({ analyses: 1, videos: 1 });
-    expect(stages).toEqual(["measuring", "uploading", "analysing", "saving"]);
+    expect(stages).toEqual(["checking", "measuring", "uploading", "analysing", "saving"]);
 
     const uploadInit = f.mock.calls[0] as unknown as [string, RequestInit];
     expect(uploadInit[0]).toBe("/api/upload");
@@ -198,16 +198,17 @@ describe("runClientAnalysis", () => {
     const f = fakeFetch(() => json({ outcome: okOutcome }));
     const { d } = deps(f);
     const r = await runClientAnalysis(big, "curl", d);
-    expect(r).toEqual({ ok: false, message: "That clip is too large. Trim it under 60 seconds." });
+    expect(r).toEqual({ ok: false, message: "That clip is too large. Use a shorter or lower-quality clip." });
     expect(f).not.toHaveBeenCalled();
     expect(d.measure).not.toHaveBeenCalled();
   });
 
   it("rejects a clip longer than 60 s before any fetch", async () => {
     const f = fakeFetch(() => json({ outcome: okOutcome }));
-    const { d } = deps(f, { duration: async () => 61 });
+    const { d, stages } = deps(f, { duration: async () => 61 });
     const r = await runClientAnalysis(clip(), "curl", d);
     expect(r).toEqual({ ok: false, message: "That clip is too long. Trim it under 60 seconds." });
+    expect(stages).toEqual(["checking"]);
     expect(f).not.toHaveBeenCalled();
   });
 

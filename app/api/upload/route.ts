@@ -10,7 +10,7 @@ const msg = (message: string, status: number) => Response.json({ message }, { st
 export async function POST(req: Request): Promise<Response> {
   const bytes = Number(req.headers.get("content-length"));
   if (!Number.isInteger(bytes) || bytes <= 0) return msg("Couldn't read the clip size. Try again.", 400);
-  if (bytes > MAX_BYTES) return msg("That clip is too large. Trim it under 60 seconds.", 413);
+  if (bytes > MAX_BYTES) return msg("That clip is too large. Use a shorter or lower-quality clip.", 413);
   const mimeType = req.headers.get("content-type") ?? "";
   if (!mimeType.startsWith("video/")) return msg("That file isn't a video.", 415);
   if (!req.body) return msg("Couldn't read the clip. Try again.", 400);

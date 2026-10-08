@@ -107,8 +107,8 @@ it("shows the storage message when the store cannot open", async () => {
 });
 
 it("labels every stage", async () => {
-  const stages: Stage[] = ["measuring", "uploading", "analysing", "saving"];
-  const texts = ["Measuring your movement…", "Uploading the clip…", "Analysing…", "Saving…"];
+  const stages: Stage[] = ["checking", "measuring", "uploading", "analysing", "saving"];
+  const texts = ["Checking the clip…", "Measuring your movement…", "Uploading the clip…", "Analysing…", "Saving…"];
   for (const [i, stage] of stages.entries()) {
     const gate = deferred<ClientAnalysisResult>();
     const run = vi.fn<Run>(async (_f, _id, d) => {

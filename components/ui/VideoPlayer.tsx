@@ -53,7 +53,7 @@ export function VideoPlayer({ src, markers, durationSec, ref, onDuration }: Vide
         }}
       />
       {duration && duration > 0 ? (
-        <div className={styles.track}>
+        <div className={styles.track} role="group" aria-label="Timeline markers">
           {visible.map((m) => (
             <button
               key={m.id}

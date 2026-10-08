@@ -151,7 +151,7 @@ export async function runAnalysis(input: AnalyzeInput, deps: RunDeps): Promise<R
   }
 
   const outcome = mode.postProcess(main.value, { techniqueId: input.techniqueId, level });
-  if (outcome.status === "ok") {
+  if (outcome.status === "ok" || outcome.status === "refilm") {
     if (proScores) outcome.result.proScores = proScores.scores;
     if (matchedProId) outcome.result.matchedProId = matchedProId;
     if (input.measurements) outcome.result.measurements = input.measurements;

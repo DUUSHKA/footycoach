@@ -7,7 +7,7 @@ import type { Store } from "@/lib/store/store";
 import type { AnalysisRecord, Profile } from "@/lib/store/types";
 import { clipDuration } from "./clipDuration";
 
-export type Stage = "measuring" | "uploading" | "analysing" | "saving";
+export type Stage = "checking" | "measuring" | "uploading" | "analysing" | "saving";
 
 export type ClientAnalysisResult =
   | { ok: true; analysisId: string }
@@ -23,7 +23,7 @@ export interface ClientAnalysisDeps {
 
 const MAX_BYTES = 200_000_000;
 const MAX_SECONDS = 60;
-const TOO_LARGE = "That clip is too large. Trim it under 60 seconds.";
+const TOO_LARGE = "That clip is too large. Use a shorter or lower-quality clip.";
 const TOO_LONG = "That clip is too long. Trim it under 60 seconds.";
 const CONNECTION_LOST = "Connection lost. Try again.";
 const GENERIC = "Something went wrong. Try again.";
@@ -113,6 +113,8 @@ export async function runClientAnalysis(
 ): Promise<ClientAnalysisResult> {
   const fetchImpl = deps.fetchImpl ?? fetch;
   if (file.size > MAX_BYTES) return { ok: false, message: TOO_LARGE };
+  // Reading the duration can take a few seconds on a phone; never leave the status blank.
+  deps.onStage("checking");
   const durationSec = await (deps.duration ?? clipDuration)(file);
   if (durationSec !== null && durationSec > MAX_SECONDS) return { ok: false, message: TOO_LONG };
 

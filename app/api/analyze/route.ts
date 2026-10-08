@@ -9,6 +9,8 @@ import { ProfileSchema } from "@/lib/store/schemas";
 export const runtime = "nodejs";
 export const maxDuration = 300;
 
+const GEMINI_FILES_ORIGIN = "https://generativelanguage.googleapis.com/";
+
 const num = z.number().nullable();
 const MeasurementsSchema = z.object({
   actionTimeSec: z.number(),
@@ -27,7 +29,8 @@ const MeasurementsSchema = z.object({
 const AnalyzeSchema = z.object({
   mode: z.literal("single"),
   techniqueId: z.string().min(1),
-  fileUri: z.url(),
+  // Only Gemini file URIs: the server never fetches an arbitrary URL on the client's behalf.
+  fileUri: z.url().refine((u) => u.startsWith(GEMINI_FILES_ORIGIN)),
   mimeType: z.string().startsWith("video/"),
   durationSec: z.number().nullable(),
   measurements: MeasurementsSchema.nullable(),

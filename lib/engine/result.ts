@@ -61,16 +61,16 @@ export const SingleResultSchema = z.object({
 
 export type SingleResult = z.infer<typeof SingleResultSchema>;
 
+/** The model's result plus what the server attaches after post-processing. */
+export type StoredResult = SingleResult & {
+  proScores?: Record<string, number>;
+  matchedProId?: string;
+  measurements?: Measurements;
+};
+
 export type AnalysisOutcome =
-  | {
-      status: "ok";
-      result: SingleResult & {
-        proScores?: Record<string, number>;
-        matchedProId?: string;
-        measurements?: Measurements;
-      };
-    }
-  | { status: "refilm"; reason: string; filmingTips: string[]; result: SingleResult }
+  | { status: "ok"; result: StoredResult }
+  | { status: "refilm"; reason: string; filmingTips: string[]; result: StoredResult }
   | { status: "wrongTechnique"; detected: string; reason: string; confidence: number }
   | { status: "error"; message: string };
 

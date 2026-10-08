@@ -223,6 +223,15 @@ describe("runAnalysis", () => {
     expect(out.outcome.status).toBe("refilm");
   });
 
+  it("attaches pro scores, matched pro and measurements to a refilm result too", async () => {
+    const { deps } = setup({ main: ok(mainResult({ confidenceScore: 40 })) });
+    const out = await runAnalysis(input({ measurements }), deps);
+    if (out.outcome.status !== "refilm") throw new Error("expected refilm");
+    expect(out.outcome.result.proScores).toEqual({ ronaldo_power: 80, messi_curl: 40 });
+    expect(out.outcome.result.matchedProId).toBe("messi_curl");
+    expect(out.outcome.result.measurements).toEqual(measurements);
+  });
+
   it("sums usage over all calls", async () => {
     const { deps } = setup({
       slowMo: ok({ isSlowMo: false, estimatedFactor: 1, confidence: 90, reason: "" }, { inputTokens: 1, outputTokens: 2 }),

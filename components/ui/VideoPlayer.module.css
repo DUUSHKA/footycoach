@@ -30,6 +30,18 @@
   cursor: pointer;
 }
 
+/* Invisible touch target (48 px, above the 44 px minimum) centred on the small visible dot. */
+.marker::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--space-6);
+  height: var(--space-6);
+  transform: translate(-50%, -50%);
+  background: transparent;
+}
+
 .marker:focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 2px;

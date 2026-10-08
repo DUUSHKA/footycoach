@@ -7,7 +7,7 @@ This is a from-scratch rewrite. `old/` holds the previous app: read it for refer
 ## Docs
 - Design spec: `docs/superpowers/specs/2026-10-04-footycoach-rewrite-design.md`
 - Spec addendum (model selection, input to phase 2): `docs/superpowers/specs/2026-10-04-addendum-model-selection.md`
-- Current plan: `docs/superpowers/plans/2026-10-04-phase1-foundations.md`
+- Current plan: `docs/superpowers/plans/2026-10-08-phase2-engine-single-rep.md`
 
 ## Stack
 Next.js 16.1.x (App Router), React 19, TypeScript strict, Zod, idb (IndexedDB), Vitest + jsdom + Testing Library, CSS Modules. Node 20+. Developed on Windows / PowerShell.

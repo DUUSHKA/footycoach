@@ -23,6 +23,7 @@ const CATEGORY_LABELS: Record<CategoryId, string> = {
 };
 
 const STAGE_TEXT: Record<Stage, string> = {
+  checking: "Checking the clip…",
   measuring: "Measuring your movement…",
   uploading: "Uploading the clip…",
   analysing: "Analysing…",

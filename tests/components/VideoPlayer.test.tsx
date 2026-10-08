@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { createRef } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { VideoPlayer, type VideoPlayerHandle } from "@/components/ui";
@@ -18,6 +19,22 @@ describe("VideoPlayer", () => {
     const contact = screen.getByRole("button", { name: "Contact" });
     expect(contact).toHaveStyle("--pos: 20%");
     expect(screen.getByRole("button", { name: "Plant foot too far" })).toHaveStyle("--pos: 80%");
+  });
+
+  it("groups the markers under a labelled track", () => {
+    render(<VideoPlayer src="/clip.mp4" markers={markers} durationSec={10} />);
+    const track = screen.getByRole("group", { name: "Timeline markers" });
+    expect(track.querySelectorAll("button")).toHaveLength(2);
+  });
+
+  it("gives each marker a hit area of at least 44 px while the dot stays small", () => {
+    const css = fs.readFileSync("components/ui/VideoPlayer.module.css", "utf8");
+    const hit = /\.marker::before\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(hit).toMatch(/width:\s*var\(--space-6\)/);
+    expect(hit).toMatch(/height:\s*var\(--space-6\)/);
+    expect(hit).toMatch(/content:\s*""/);
+    const dot = /\.marker\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(dot).toMatch(/width:\s*var\(--space-3\)/);
   });
 
   it("omits markers beyond the duration", () => {

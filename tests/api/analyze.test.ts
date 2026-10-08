@@ -55,6 +55,14 @@ describe("POST /api/analyze", () => {
     expect(text).not.toContain("SECRET");
   });
 
+  it("400s when the fileUri is not a Gemini file", async () => {
+    for (const fileUri of ["https://evil.example/v1beta/files/abc", "http://generativelanguage.googleapis.com/x", "https://generativelanguage.googleapis.com.evil.example/x"]) {
+      const res = await post({ ...valid, fileUri });
+      expect(res.status).toBe(400);
+    }
+    expect(runAnalysis).not.toHaveBeenCalled();
+  });
+
   it("400s on invalid JSON", async () => {
     const res = await POST(new Request("http://localhost/api/analyze", { method: "POST", body: "{" }));
     expect(res.status).toBe(400);

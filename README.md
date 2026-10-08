@@ -4,7 +4,7 @@ AI soccer-coaching web app. Film a technique, upload it and get a scored biomech
 
 ## Setup
 
-Requires Node 20 or newer.
+Requires Node 20.12 or newer (the eval script reads `.env.local` with `process.loadEnvFile`).
 
 ```
 npm install
@@ -44,5 +44,19 @@ ngrok http --url=<your-domain> 3000 --oauth google --oauth-allow-email <you>
 ```
 npm test
 npm run build
-npm run eval   # coming in task 13
 ```
+
+## Eval
+
+`npm run eval` runs the real analysis engine against the clips in `eval/clips/` (see `eval/README.md` for the manifest format) and writes a Markdown and JSON report to `eval/runs/`. It calls Gemini with `GEMINI_API_KEY` from `.env.local`, so it costs money.
+
+```
+npm run eval                                  # current engine config, 3 runs per clip
+npm run eval -- --model <model-id>            # override the main model
+npm run eval -- --video fixedFps|agentic      # override video processing
+npm run eval -- --compare                     # configs A, B and C from lib/engine/config/models.ts
+npm run eval -- --runs 5                      # runs per clip (default 3)
+npm run eval -- --only clip-a,clip-b          # only these clip folders
+```
+
+`--compare` cannot be combined with `--model` or `--video`.
