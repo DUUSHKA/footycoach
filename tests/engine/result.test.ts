@@ -30,6 +30,16 @@ const valid = () => ({
   nextStep: "next",
 });
 
+function hasBoolAdditional(node: unknown): boolean {
+  if (Array.isArray(node)) return node.some(hasBoolAdditional);
+  if (node && typeof node === "object") {
+    return Object.entries(node).some(
+      ([k, v]) => (k === "additionalProperties" && typeof v === "boolean") || hasBoolAdditional(v),
+    );
+  }
+  return false;
+}
+
 function hasKey(node: unknown, key: string): boolean {
   if (Array.isArray(node)) return node.some((n) => hasKey(n, key));
   if (node && typeof node === "object") {
@@ -66,9 +76,23 @@ describe("SingleResultSchema", () => {
 describe("toResponseJsonSchema", () => {
   const js = toResponseJsonSchema(SingleResultSchema) as { required: string[] };
 
-  it("strips $schema and additionalProperties at every depth", () => {
+  it("strips $schema, propertyNames and boolean additionalProperties at every depth", () => {
     expect(hasKey(js, "$schema")).toBe(false);
-    expect(hasKey(js, "additionalProperties")).toBe(false);
+    expect(hasKey(js, "propertyNames")).toBe(false);
+    expect(hasBoolAdditional(js)).toBe(false);
+  });
+
+  it("has no $ref or definitions", () => {
+    expect(hasKey(js, "$ref")).toBe(false);
+    expect(hasKey(js, "definitions")).toBe(false);
+    expect(hasKey(js, "$defs")).toBe(false);
+  });
+
+  it("keeps the phaseScores value schema", () => {
+    const ps = (js as any).properties.phaseScores;
+    expect(ps.additionalProperties.type).toBe("integer");
+    expect(ps.additionalProperties.minimum).toBe(0);
+    expect(ps.additionalProperties.maximum).toBe(100);
   });
 
   it("lists overallScore as required", () => {

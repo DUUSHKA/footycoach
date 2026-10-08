@@ -74,14 +74,17 @@ export type AnalysisOutcome =
   | { status: "wrongTechnique"; detected: string; reason: string; confidence: number }
   | { status: "error"; message: string };
 
-const REJECTED_KEYS = new Set(["$schema", "additionalProperties"]);
-
 function strip(node: unknown): unknown {
   if (Array.isArray(node)) return node.map(strip);
   if (node && typeof node === "object") {
     return Object.fromEntries(
       Object.entries(node)
-        .filter(([k]) => !REJECTED_KEYS.has(k))
+        .filter(([k, v]) => {
+          if (k === "$schema" || k === "propertyNames") return false;
+          // Boolean additionalProperties is rejected; a schema object (record values) is kept.
+          if (k === "additionalProperties" && typeof v === "boolean") return false;
+          return true;
+        })
         .map(([k, v]) => [k, strip(v)]),
     );
   }
