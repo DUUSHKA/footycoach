@@ -1,0 +1,68 @@
+"use client";
+
+import { useImperativeHandle, useRef, useState, type Ref } from "react";
+import styles from "./VideoPlayer.module.css";
+
+export interface Marker {
+  id: string;
+  timeSec: number;
+  label: string;
+  kind: "contact" | "fix";
+}
+
+export interface VideoPlayerHandle {
+  seekTo(sec: number): void;
+}
+
+interface VideoPlayerProps {
+  src: string;
+  markers: Marker[];
+  durationSec?: number;
+  ref?: Ref<VideoPlayerHandle>;
+}
+
+export function VideoPlayer({ src, markers, durationSec, ref }: VideoPlayerProps) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [metaDuration, setMetaDuration] = useState<number | null>(null);
+  const duration = durationSec ?? metaDuration;
+
+  function seekTo(sec: number) {
+    if (videoRef.current) videoRef.current.currentTime = sec;
+  }
+
+  useImperativeHandle(ref, () => ({ seekTo }));
+
+  const visible =
+    duration && duration > 0 ? markers.filter((m) => m.timeSec >= 0 && m.timeSec <= duration) : [];
+
+  return (
+    <div className={styles.root}>
+      <video
+        ref={videoRef}
+        className={styles.video}
+        src={src}
+        controls
+        playsInline
+        onLoadedMetadata={(e) => {
+          const d = e.currentTarget.duration;
+          if (Number.isFinite(d)) setMetaDuration(d);
+        }}
+      />
+      {duration && duration > 0 ? (
+        <div className={styles.track}>
+          {visible.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              className={`${styles.marker} ${m.kind === "fix" ? styles.fix : styles.contact}`}
+              style={{ "--pos": `${(m.timeSec / duration) * 100}%` } as React.CSSProperties}
+              aria-label={m.label}
+              title={m.label}
+              onClick={() => seekTo(m.timeSec)}
+            />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}

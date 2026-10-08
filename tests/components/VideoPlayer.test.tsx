@@ -1,0 +1,54 @@
+import { createRef } from "react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { VideoPlayer, type VideoPlayerHandle } from "@/components/ui";
+
+const markers = [
+  { id: "a", timeSec: 2, label: "Contact", kind: "contact" as const },
+  { id: "b", timeSec: 8, label: "Plant foot too far", kind: "fix" as const },
+  { id: "c", timeSec: 30, label: "Past the end", kind: "fix" as const },
+];
+
+function getVideo(container: HTMLElement) {
+  return container.querySelector("video") as HTMLVideoElement;
+}
+
+describe("VideoPlayer", () => {
+  it("renders markers as buttons named by label, positioned by --pos", () => {
+    render(<VideoPlayer src="/clip.mp4" markers={markers} durationSec={10} />);
+    const contact = screen.getByRole("button", { name: "Contact" });
+    expect(contact).toHaveStyle("--pos: 20%");
+    expect(screen.getByRole("button", { name: "Plant foot too far" })).toHaveStyle("--pos: 80%");
+  });
+
+  it("omits markers beyond the duration", () => {
+    render(<VideoPlayer src="/clip.mp4" markers={markers} durationSec={10} />);
+    expect(screen.queryByRole("button", { name: "Past the end" })).toBeNull();
+  });
+
+  it("seeks without playing when a marker is clicked", () => {
+    const { container } = render(<VideoPlayer src="/clip.mp4" markers={markers} durationSec={10} />);
+    const video = getVideo(container);
+    const play = vi.fn();
+    video.play = play;
+    fireEvent.click(screen.getByRole("button", { name: "Plant foot too far" }));
+    expect(video.currentTime).toBe(8);
+    expect(play).not.toHaveBeenCalled();
+  });
+
+  it("exposes seekTo through the ref", () => {
+    const ref = createRef<VideoPlayerHandle>();
+    const { container } = render(<VideoPlayer ref={ref} src="/clip.mp4" markers={markers} durationSec={10} />);
+    ref.current!.seekTo(3);
+    expect(getVideo(container).currentTime).toBe(3);
+  });
+
+  it("waits for loadedmetadata when no durationSec is given", () => {
+    const { container } = render(<VideoPlayer src="/clip.mp4" markers={markers} />);
+    expect(screen.queryByRole("button", { name: "Contact" })).toBeNull();
+    const video = getVideo(container);
+    Object.defineProperty(video, "duration", { value: 10, configurable: true });
+    fireEvent.loadedMetadata(video);
+    expect(screen.getByRole("button", { name: "Contact" })).toHaveStyle("--pos: 20%");
+    expect(screen.queryByRole("button", { name: "Past the end" })).toBeNull();
+  });
+});
