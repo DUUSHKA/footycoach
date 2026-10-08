@@ -69,6 +69,8 @@ const counts = async () => ({
   videos: (await store.videos.usage()).count,
 });
 
+const crashes = () => store.crashLog.list();
+
 const analyzeBody = (f: ReturnType<typeof fakeFetch>) => {
   const call = f.mock.calls.find(([u]) => String(u) === "/api/analyze") as unknown as [string, RequestInit];
   return JSON.parse(String(call[1].body));
@@ -147,6 +149,10 @@ describe("runClientAnalysis", () => {
     const r = await runClientAnalysis(clip(), "curl", deps(fakeFetch(() => json({ outcome: err }))).d);
     expect(r).toMatchObject({ ok: false, message: "Couldn't read the clip. Try again." });
     expect(await counts()).toEqual({ analyses: 0, videos: 0 });
+    const log = await crashes();
+    expect(log).toHaveLength(1);
+    expect(log[0]).toMatchObject({ context: "analyze" });
+    expect(log[0].message).toContain("Couldn't read the clip. Try again.");
   });
 
   it("saves nothing when fetch rejects mid-analysis", async () => {
@@ -154,17 +160,36 @@ describe("runClientAnalysis", () => {
     const r = await runClientAnalysis(clip(), "curl", deps(f).d);
     expect(r).toEqual({ ok: false, message: "Connection lost. Try again." });
     expect(await counts()).toEqual({ analyses: 0, videos: 0 });
+    const log = await crashes();
+    expect(log).toHaveLength(1);
+    expect(log[0].context).toBe("analyze");
+    expect(log[0].message).toContain("Connection lost. Try again.");
+    expect(log[0].message).toContain("Failed to fetch");
   });
 
   it("passes an API error message through", async () => {
     const f = vi.fn(async () => json({ message: "That file isn't a video." }, 415));
     const r = await runClientAnalysis(clip(), "curl", deps(f).d);
     expect(r).toEqual({ ok: false, message: "That file isn't a video." });
+    expect(await counts()).toEqual({ analyses: 0, videos: 0 });
+    const first = await crashes();
+    expect(first).toHaveLength(1);
+    expect(first[0].message).toContain("That file isn't a video.");
+    expect(first[0].message).toContain("415");
     const f2 = fakeFetch(() => new Response("oops", { status: 500 }));
     expect(await runClientAnalysis(clip(), "curl", deps(f2).d)).toEqual({
       ok: false,
       message: "Something went wrong. Try again.",
     });
+    expect(await counts()).toEqual({ analyses: 0, videos: 0 });
+    expect(await crashes()).toHaveLength(2);
+  });
+
+  it("still returns the failure when the crash log cannot be written", async () => {
+    vi.spyOn(store.crashLog, "add").mockRejectedValue(new Error("disk"));
+    const err: AnalysisOutcome = { status: "error", message: "Couldn't read the clip. Try again." };
+    const r = await runClientAnalysis(clip(), "curl", deps(fakeFetch(() => json({ outcome: err }))).d);
+    expect(r).toMatchObject({ ok: false, message: "Couldn't read the clip. Try again." });
   });
 
   it("rejects a 201 MB file before any fetch", async () => {

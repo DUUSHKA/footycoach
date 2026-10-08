@@ -29,24 +29,32 @@ const CONNECTION_LOST = "Connection lost. Try again.";
 const GENERIC = "Something went wrong. Try again.";
 const SAVE_FAILED = "Couldn't save the analysis. Try again.";
 
-type Reply = { ok: true; body: Record<string, unknown> } | { ok: false; message: string };
+type Reply = { ok: true; body: Record<string, unknown> } | { ok: false; message: string; detail: string };
 
 async function call(fetchImpl: typeof fetch, url: string, init: RequestInit): Promise<Reply> {
   let res: Response;
   try {
     res = await fetchImpl(url, init);
-  } catch {
-    return { ok: false, message: CONNECTION_LOST };
+  } catch (err) {
+    return { ok: false, message: CONNECTION_LOST, detail: `${url}: ${String(err)}` };
   }
   let body: unknown;
   try {
     body = await res.json();
   } catch {
-    return { ok: false, message: GENERIC };
+    return { ok: false, message: GENERIC, detail: `${url}: HTTP ${res.status}, unreadable body` };
   }
   const obj = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
-  if (!res.ok) return { ok: false, message: typeof obj.message === "string" ? obj.message : GENERIC };
+  if (!res.ok) {
+    const message = typeof obj.message === "string" ? obj.message : GENERIC;
+    return { ok: false, message, detail: `${url}: HTTP ${res.status}` };
+  }
   return { ok: true, body: obj };
+}
+
+// Failures go to the on-device crash log; a log write failure must never mask the real one.
+async function logFailure(store: Store, message: string, detail: string): Promise<void> {
+  await store.crashLog.add("analyze", `${message} (${detail})`).catch(() => {});
 }
 
 type Previous = { score: number; createdAt: string; nextStep?: string; count: number };
@@ -122,7 +130,10 @@ export async function runClientAnalysis(
     headers: { "Content-Type": file.type || "video/mp4" },
   });
   const [measurements, upload] = await Promise.all([measuring, uploading]);
-  if (!upload.ok) return upload;
+  if (!upload.ok) {
+    await logFailure(deps.store, upload.message, upload.detail);
+    return { ok: false, message: upload.message };
+  }
   const { fileUri, mimeType } = upload.body;
   if (typeof fileUri !== "string" || typeof mimeType !== "string") return { ok: false, message: GENERIC };
 
@@ -142,7 +153,10 @@ export async function runClientAnalysis(
       ...(previous ? { previous } : {}),
     }),
   });
-  if (!analysed.ok) return analysed;
+  if (!analysed.ok) {
+    await logFailure(deps.store, analysed.message, analysed.detail);
+    return { ok: false, message: analysed.message };
+  }
   const outcome = analysed.body.outcome as AnalysisOutcome | undefined;
   if (!outcome || typeof outcome !== "object") return { ok: false, message: GENERIC };
 
@@ -154,6 +168,7 @@ export async function runClientAnalysis(
         outcome,
       };
     case "error":
+      await logFailure(deps.store, outcome.message || GENERIC, "analysis error outcome");
       return { ok: false, message: outcome.message || GENERIC, outcome };
     case "ok":
     case "refilm":
