@@ -5,8 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 import { ClipManifestSchema, type ClipManifest } from "@/eval/manifest.schema";
 import type { AnalysisOutcome } from "@/lib/engine/result";
 import { COMPARE_CONFIGS, configLabel, parseArgs } from "@/scripts/eval/args";
-import { renderMarkdown, summarize, writeReport, type ClipRow, type ConfigRun } from "@/scripts/eval/report";
-import { clipPasses, parseTimestamp } from "@/scripts/eval/score";
+import { estimateCost, renderMarkdown, summarize, writeReport, type ClipRow, type ConfigRun } from "@/scripts/eval/report";
+import { baselineMedian, clipPasses, parseTimestamp } from "@/scripts/eval/score";
 import { ensureUpload, needsUpload } from "@/scripts/eval/uploads";
 
 const manifest = (over: Record<string, unknown>): ClipManifest =>
@@ -71,6 +71,12 @@ describe("clipPasses", () => {
     expect(r.pass).toBe(false);
     expect(r.reasons[0]).toMatch(/median score 90 outside 60-80/);
   });
+  it("even number of ok runs: the median run is the one nearest the median, ties to the lower score", () => {
+    const m = manifest({ case: "fault", expected: { status: "ok", mustMention: ["low"] } });
+    // scores 60 and 70 -> median 65; both equally near, so the lower (60) run is used
+    expect(clipPasses(m, [ok(70, "x"), ok(60, "low run")]).pass).toBe(true);
+    expect(clipPasses(m, [ok(70, "low run"), ok(60, "x")]).pass).toBe(false);
+  });
   it("fault: passes only when the median run mentions the term (case-insensitive)", () => {
     const m = manifest({ case: "fault", expected: { status: "ok", mustMention: ["plant foot"] } });
     expect(clipPasses(m, [ok(50, "Your PLANT FOOT is too far"), ok(55, "x"), ok(60, "x")]).pass).toBe(false);
@@ -112,6 +118,17 @@ describe("clipPasses", () => {
   });
 });
 
+describe("baselineMedian", () => {
+  const b = (runs: { status: string; score?: number }[] | undefined) =>
+    manifest(runs ? { baseline: { runs, recordedAt: "2026-10-01" } } : {});
+  it("ignores score-less runs, averages the middle pair, and is undefined without scores", () => {
+    expect(baselineMedian(b([{ status: "ok", score: 60 }, { status: "refilm" }, { status: "ok", score: 80 }]))).toBe(70);
+    expect(baselineMedian(b([{ status: "ok", score: 50 }, { status: "ok", score: 60 }, { status: "ok", score: 90 }, { status: "ok", score: 70 }]))).toBe(65);
+    expect(baselineMedian(b([{ status: "refilm" }]))).toBeUndefined();
+    expect(baselineMedian(b(undefined))).toBeUndefined();
+  });
+});
+
 describe("needsUpload", () => {
   const now = new Date("2026-10-08T12:00:00Z");
   const ago = (ms: number) => ({ uploadedAt: new Date(now.getTime() - ms).toISOString() });
@@ -121,6 +138,13 @@ describe("needsUpload", () => {
     expect(needsUpload(ago(47 * H + 60_000), now)).toBe(true);
     expect(needsUpload(ago(46 * H), now)).toBe(false);
   });
+  it("is true for a future uploadedAt and when expiresAt is within 2 h", () => {
+    expect(needsUpload(ago(-H), now)).toBe(true);
+    const at = new Date(now.getTime() - H).toISOString();
+    const exp = (ms: number) => new Date(now.getTime() + ms).toISOString();
+    expect(needsUpload({ uploadedAt: at, expiresAt: exp(H) }, now)).toBe(true);
+    expect(needsUpload({ uploadedAt: at, expiresAt: exp(3 * H) }, now)).toBe(false);
+  });
 });
 
 describe("ensureUpload", () => {
@@ -129,7 +153,7 @@ describe("ensureUpload", () => {
     const video = path.join(dir, "clip.mp4");
     const cacheFile = path.join(dir, "uploads.json");
     fs.writeFileSync(video, "12345");
-    const upload = vi.fn(async () => ({ ok: true as const, fileUri: "uri-1", mimeType: "video/mp4", expiresAt: "x" }));
+    const upload = vi.fn(async () => ({ ok: true as const, fileUri: "uri-1", mimeType: "video/mp4", expiresAt: "2026-10-10T00:00:00Z" }));
     const now = new Date("2026-10-08T12:00:00Z");
     const cache = {};
     expect(await ensureUpload("c1", video, cache, { now, upload, cacheFile })).toEqual({ fileUri: "uri-1", mimeType: "video/mp4" });
@@ -138,6 +162,21 @@ describe("ensureUpload", () => {
     expect(JSON.parse(fs.readFileSync(cacheFile, "utf8")).c1).toMatchObject({ fileUri: "uri-1", bytes: 5 });
     fs.writeFileSync(video, "1234567");
     await ensureUpload("c1", video, cache, { now, upload, cacheFile });
+    expect(upload).toHaveBeenCalledTimes(2);
+  });
+  it("re-uploads an entry older than 47 h or expiring within 2 h, and stores expiresAt", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "eval-up-"));
+    const video = path.join(dir, "clip.mp4");
+    const cacheFile = path.join(dir, "uploads.json");
+    fs.writeFileSync(video, "12345");
+    const upload = vi.fn(async () => ({ ok: true as const, fileUri: "new", mimeType: "video/mp4", expiresAt: "2026-10-10T00:00:00Z" }));
+    const now = new Date("2026-10-08T12:00:00Z");
+    const entry = (uploadedAt: string, expiresAt?: string) => ({ fileUri: "old", mimeType: "video/mp4", uploadedAt, expiresAt, bytes: 5 });
+    const old = { c: entry("2026-10-06T10:00:00Z") };
+    expect(await ensureUpload("c", video, old, { now, upload, cacheFile })).toMatchObject({ fileUri: "new" });
+    const soon = { c: entry("2026-10-08T11:00:00Z", "2026-10-08T13:00:00Z") };
+    expect(await ensureUpload("c", video, soon, { now, upload, cacheFile })).toMatchObject({ fileUri: "new" });
+    expect(soon.c.expiresAt).toBe("2026-10-10T00:00:00Z");
     expect(upload).toHaveBeenCalledTimes(2);
   });
   it("returns the error message when the upload fails", async () => {
@@ -150,7 +189,7 @@ describe("ensureUpload", () => {
 });
 
 describe("report", () => {
-  const row = (name: string, over: Partial<ClipRow> = {}): ClipRow => ({
+  const row = (name: string, over: Partial<ClipRow> = {}, model = "gemini-3.8-flash"): ClipRow => ({
     name,
     case: "clean",
     expectedStatus: "ok",
@@ -162,6 +201,7 @@ describe("report", () => {
     analyses: 3,
     inputTokens: 300_000,
     outputTokens: 30_000,
+    byModel: { [model]: { in: 300_000, out: 30_000 } },
     ...over,
   });
   const run = (label: string, mainModel: string): ConfigRun => ({
@@ -169,10 +209,10 @@ describe("report", () => {
     config: { mainModel, videoProcessing: "fixedFps" },
     runsPerClip: 3,
     clips: [
-      row("a"),
-      row("b", { case: "poor_filming", expectedStatus: "refilm", majorityStatus: "refilm", pass: true, contactHit: true }),
-      row("c", { case: "wrong_technique", pass: false, reasons: ["expected status wrongTechnique, got ok"] }),
-      row("d", { case: "consistency", pass: false, skipped: true, reasons: ["reps not evaluated until phase 3"] }),
+      row("a", {}, mainModel),
+      row("b", { case: "poor_filming", expectedStatus: "refilm", majorityStatus: "refilm", pass: true, contactHit: true }, mainModel),
+      row("c", { case: "wrong_technique", pass: false, reasons: ["expected status wrongTechnique, got ok"] }, mainModel),
+      row("d", { case: "consistency", pass: false, skipped: true, reasons: ["reps not evaluated until phase 3"] }, mainModel),
     ],
   });
   const at = new Date("2026-10-08T12:34:56.000Z");
@@ -182,6 +222,11 @@ describe("report", () => {
     expect(s).toMatchObject({ passed: 2, failed: 1, skipped: 1, refilmAccuracy: "1/1", wrongTechniqueAccuracy: "0/1", contactHits: "1/1" });
     // per analysis: (300000*0.75 + 30000*3.75)/1e6 / 3 per clip, same across clips
     expect(s.costPerAnalysis).toBeCloseTo((0.225 + 0.1125) / 3, 6);
+  });
+  it("prices pre-check and main tokens at each model's own rate", () => {
+    // 1M in / 1M out on flash-lite (0.30 / 2.50) + 1M in / 1M out on pro (2 / 12) = 16.8
+    expect(estimateCost({ "gemini-3.5-flash-lite": { in: 1e6, out: 1e6 }, "gemini-3.1-pro-preview": { in: 1e6, out: 1e6 } })).toBeCloseTo(16.8, 6);
+    expect(estimateCost({ "gemini-3.8-flash": { in: 1e6, out: 0 }, mystery: { in: 1, out: 0 } })).toBeNull();
   });
   it("markdown has one row per clip per config, a cost column and a comparison table", () => {
     const md = renderMarkdown([run("A-gemini-3.8-flash-fixedFps", "gemini-3.8-flash"), run("C-unknown", "mystery")], at);

@@ -33,4 +33,4 @@ Optional manifest fields:
 
 Uploads are cached in `eval/.cache/uploads.json` (gitignored) per clip name and reused until 47 h old or until the file size changes.
 
-Reports go to `eval/runs/<ISO timestamp, colons as dashes>--<config label>.json` and `.md`. With `--compare` one pair labelled `compare` holds all three configs plus a comparison table. Cost prices every token of an analysis (pre-checks included) at the main model's rates, from `PRICES` in `scripts/eval/report.ts`; an unknown model shows `n/a`.
+Reports go to `eval/runs/<ISO timestamp, colons as dashes>--<config label>.json` and `.md`. With `--compare` one pair labelled `compare` holds all three configs plus a comparison table. Cost prices tokens per model actually called (pre-checks at the pre-check model's rate), using `ENGINE_CONFIG` prices and `PRICES` in `scripts/eval/report.ts` for other models; an unknown model shows `n/a`. Cost per analysis divides by runs that returned an outcome; crashed runs are listed apart. `consistency` clips are skipped before upload and analysis. A bad manifest is reported and skipped (an error row).

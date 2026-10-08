@@ -7,6 +7,8 @@ export interface UploadEntry {
   fileUri: string;
   mimeType: string;
   uploadedAt: string;
+  /** From Google; needsUpload wants 2 h of headroom before it. */
+  expiresAt?: string;
   bytes: number;
 }
 export type UploadCache = Record<string, UploadEntry>;
@@ -14,11 +16,18 @@ export type UploadCache = Record<string, UploadEntry>;
 export const CACHE_FILE = "eval/.cache/uploads.json";
 const MAX_AGE_MS = 47 * 60 * 60 * 1000; // Gemini files expire after 48 h
 
-/** Missing, or uploaded more than 47 h ago. */
-export function needsUpload(entry: { uploadedAt: string } | undefined, now: Date): boolean {
+const MIN_HEADROOM_MS = 2 * 60 * 60 * 1000;
+
+/** Missing, uploaded in the future or more than 47 h ago, or expiring within 2 h. */
+export function needsUpload(entry: { uploadedAt: string; expiresAt?: string } | undefined, now: Date): boolean {
   if (!entry) return true;
   const at = Date.parse(entry.uploadedAt);
-  return Number.isNaN(at) || now.getTime() - at > MAX_AGE_MS;
+  if (Number.isNaN(at) || at > now.getTime() || now.getTime() - at > MAX_AGE_MS) return true;
+  if (entry.expiresAt !== undefined) {
+    const exp = Date.parse(entry.expiresAt);
+    if (Number.isNaN(exp) || exp - now.getTime() < MIN_HEADROOM_MS) return true;
+  }
+  return false;
 }
 
 export function readCache(file = CACHE_FILE): UploadCache {
@@ -56,7 +65,7 @@ export async function ensureUpload(
   const body = Readable.toWeb(fs.createReadStream(videoPath)) as unknown as ReadableStream<Uint8Array>;
   const r = await upload(body, { bytes, mimeType: "video/mp4" });
   if (!r.ok) return { error: r.message };
-  cache[name] = { fileUri: r.fileUri, mimeType: r.mimeType, uploadedAt: now.toISOString(), bytes };
+  cache[name] = { fileUri: r.fileUri, mimeType: r.mimeType, uploadedAt: now.toISOString(), expiresAt: r.expiresAt, bytes };
   writeCache(cache, opts.cacheFile);
   return { fileUri: r.fileUri, mimeType: r.mimeType };
 }

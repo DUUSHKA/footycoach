@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { ENGINE_CONFIG } from "@/lib/engine/config/models";
 import type { EvalConfig } from "./args";
 import type { Status } from "./score";
 
@@ -8,8 +9,8 @@ import type { Status } from "./score";
  * https://ai.google.dev/gemini-api/docs/pricing.
  * gemini-3.8-flash doubles on 2027-01-01 (1.50 / 7.50). gemini-3.1-pro-preview
  * is the <=200k-token prompt tier ($4 / $18 above that; clips are far below it).
- * The report prices ALL tokens of an analysis (pre-checks included) at the main
- * model's rates, so cost is a slight overestimate.
+ * priceFor prefers ENGINE_CONFIG's prices for the models it has; this table covers
+ * the rest (gemini-3.1-pro-preview). Tokens are priced per model actually called.
  */
 export const PRICES: Record<string, { in: number; out: number }> = {
   "gemini-3.8-flash": { in: 0.75, out: 3.75 },
@@ -28,9 +29,13 @@ export interface ClipRow {
   pass: boolean;
   skipped?: boolean;
   reasons: string[];
+  /** Runs that returned an outcome (and usage). Crashed runs are counted apart. */
   analyses: number;
+  crashed?: number;
   inputTokens: number;
   outputTokens: number;
+  /** Tokens by the model that was called (pre-check and main models differ). */
+  byModel: Record<string, { in: number; out: number }>;
 }
 
 export interface ConfigRun {
@@ -50,15 +55,39 @@ export interface Summary {
   inputTokens: number;
   outputTokens: number;
   analyses: number;
+  crashed: number;
   /** USD per analysis, or null when the model's price is unknown. */
   costPerAnalysis: number | null;
 }
 
 const ratio = (hit: number, total: number) => (total ? `${hit}/${total}` : "n/a");
 
-export function estimateCost(model: string, inTok: number, outTok: number): number | null {
-  const p = PRICES[model];
-  return p ? (inTok * p.in + outTok * p.out) / 1_000_000 : null;
+export function priceFor(model: string): { in: number; out: number } | undefined {
+  for (const m of [ENGINE_CONFIG.main, ENGINE_CONFIG.precheck]) {
+    if (m.id === model) return { in: m.costPerMTokIn, out: m.costPerMTokOut };
+  }
+  return PRICES[model];
+}
+
+/** USD for the tokens, each model at its own rate; null when any model's price is unknown. */
+export function estimateCost(byModel: Record<string, { in: number; out: number }>): number | null {
+  let total = 0;
+  for (const [model, t] of Object.entries(byModel)) {
+    const p = priceFor(model);
+    if (!p) return null;
+    total += (t.in * p.in + t.out * p.out) / 1_000_000;
+  }
+  return total;
+}
+
+function mergeModels(rows: ClipRow[]): Record<string, { in: number; out: number }> {
+  const out: Record<string, { in: number; out: number }> = {};
+  for (const r of rows) {
+    for (const [m, t] of Object.entries(r.byModel)) {
+      out[m] = { in: (out[m]?.in ?? 0) + t.in, out: (out[m]?.out ?? 0) + t.out };
+    }
+  }
+  return out;
 }
 
 export function summarize(run: ConfigRun): Summary {
@@ -71,7 +100,7 @@ export function summarize(run: ConfigRun): Summary {
   const inputTokens = rows.reduce((n, r) => n + r.inputTokens, 0);
   const outputTokens = rows.reduce((n, r) => n + r.outputTokens, 0);
   const analyses = rows.reduce((n, r) => n + r.analyses, 0);
-  const cost = estimateCost(run.config.mainModel, inputTokens, outputTokens);
+  const cost = estimateCost(mergeModels(rows));
   return {
     passed: rows.filter((r) => r.pass && !r.skipped).length,
     failed: rows.filter((r) => !r.pass && !r.skipped).length,
@@ -82,6 +111,7 @@ export function summarize(run: ConfigRun): Summary {
     inputTokens,
     outputTokens,
     analyses,
+    crashed: rows.reduce((n, r) => n + (r.crashed ?? 0), 0),
     costPerAnalysis: cost === null || !analyses ? null : cost / analyses,
   };
 }
@@ -105,7 +135,7 @@ export function renderMarkdown(runs: ConfigRun[], at: Date): string {
     out.push("| Clip | Expected | Got (majority) | Median score | Baseline median | Contact hit | Cost/analysis | Pass |");
     out.push("| --- | --- | --- | --- | --- | --- | --- | --- |");
     for (const r of run.clips) {
-      const cost = estimateCost(run.config.mainModel, r.inputTokens, r.outputTokens);
+      const cost = estimateCost(r.byModel);
       const perAnalysis = cost === null || !r.analyses ? null : cost / r.analyses;
       out.push(
         `| ${r.name} | ${r.expectedStatus} | ${r.majorityStatus ?? "none"} | ${cell(r.medianScore)} | ${cell(r.baselineMedian)} | ${contactCell(r)} | ${usd(perAnalysis)} | ${escape(verdictCell(r))} |`,
@@ -113,7 +143,7 @@ export function renderMarkdown(runs: ConfigRun[], at: Date): string {
     }
     out.push(
       "",
-      `Summary: ${s.passed} passed, ${s.failed} failed, ${s.skipped} skipped; refilm accuracy ${s.refilmAccuracy}; wrong-technique accuracy ${s.wrongTechniqueAccuracy}; contact hits ${s.contactHits}; tokens ${s.inputTokens} in / ${s.outputTokens} out; cost per analysis ${usd(s.costPerAnalysis)}.`,
+      `Summary: ${s.passed} passed, ${s.failed} failed, ${s.skipped} skipped; refilm accuracy ${s.refilmAccuracy}; wrong-technique accuracy ${s.wrongTechniqueAccuracy}; contact hits ${s.contactHits}; tokens ${s.inputTokens} in / ${s.outputTokens} out; cost per analysis ${usd(s.costPerAnalysis)} (${s.analyses} analyses${s.crashed ? `, ${s.crashed} crashed runs not counted` : ""}).`,
       "",
     );
   }

@@ -76,9 +76,14 @@ export function clipPasses(
 
   const oks = outcomes.filter((o): o is Scored => o.status === "ok");
   const medianScore = median(oks.map((o) => o.result.overallScore));
-  // The run holding the (lower) median score; its text is what mustMention checks.
-  const sorted = [...oks].sort((a, b) => a.result.overallScore - b.result.overallScore);
-  const medianRun = sorted[(sorted.length - 1) >> 1];
+  // The run whose score is nearest the reported median (tie -> lower score); its text is what
+  // mustMention and contactAt check. With an odd count this is the exact median run.
+  const target = medianScore ?? 0;
+  const medianRun = [...oks].sort(
+    (a, b) =>
+      Math.abs(a.result.overallScore - target) - Math.abs(b.result.overallScore - target) ||
+      a.result.overallScore - b.result.overallScore,
+  )[0];
 
   if (expected.scoreRange && medianScore !== undefined) {
     const [lo, hi] = expected.scoreRange;
