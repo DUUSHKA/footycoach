@@ -1,0 +1,54 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const runAnalysis = vi.fn();
+vi.mock("@/lib/engine/run", () => ({ runAnalysis: (...a: unknown[]) => runAnalysis(...a) }));
+import { POST } from "@/app/api/analyze/route";
+
+const valid = {
+  mode: "single",
+  techniqueId: "curl",
+  fileUri: "https://generativelanguage.googleapis.com/v1beta/files/abc",
+  mimeType: "video/mp4",
+  durationSec: 8,
+  measurements: null,
+};
+const post = (body: unknown) =>
+  POST(new Request("http://localhost/api/analyze", { method: "POST", body: JSON.stringify(body) }));
+
+beforeEach(() => { runAnalysis.mockReset(); });
+
+describe("POST /api/analyze", () => {
+  it("400s without a techniqueId", async () => {
+    const { techniqueId: _t, ...rest } = valid;
+    const res = await post(rest);
+    expect(res.status).toBe(400);
+    expect(runAnalysis).not.toHaveBeenCalled();
+  });
+
+  it("passes a valid body to runAnalysis and returns the outcome", async () => {
+    const outcome = { status: "error", message: "Unknown technique." };
+    runAnalysis.mockResolvedValue({ outcome, usage: { inputTokens: 1, outputTokens: 1 }, calls: 1, signals: {} });
+    const res = await post(valid);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ outcome });
+    expect(runAnalysis.mock.calls[0][0]).toMatchObject({ techniqueId: "curl" });
+    expect(runAnalysis.mock.calls[0][1]).toHaveProperty("generate");
+  });
+
+  it("returns a generic 500 that leaks nothing", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    runAnalysis.mockImplementation(() => {
+      throw new Error("SECRET PROMPT TEXT");
+    });
+    const res = await post(valid);
+    expect(res.status).toBe(500);
+    const text = await res.text();
+    expect(text).toBe(JSON.stringify({ message: "Something went wrong. Try again." }));
+    expect(text).not.toContain("SECRET");
+  });
+
+  it("400s on invalid JSON", async () => {
+    const res = await POST(new Request("http://localhost/api/analyze", { method: "POST", body: "{" }));
+    expect(res.status).toBe(400);
+  });
+});
