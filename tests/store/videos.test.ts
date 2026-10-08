@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createStore, openDb } from "@/lib/store/store";
 import type { FootyDb } from "@/lib/store/store";
 import { createVideos, requestPersistence, VIDEO_CAP_BYTES } from "@/lib/store/videos";
@@ -106,6 +106,51 @@ describe("videos", () => {
       },
     });
     await expect(v.save(clip(), { durationSec: 1 })).rejects.toThrow("boom");
+  });
+
+  it("keeps a single clip larger than the cap and evicts every other unpinned clip", async () => {
+    const v = createVideos(db, { capBytes: 300 });
+    const a = await saveId(v);
+    const b = await saveId(v);
+    const big = await v.save(clip(500), { durationSec: 5 });
+    if (!big.ok) throw new Error("expected ok");
+    expect(await v.get(a)).toBeUndefined();
+    expect(await v.get(b)).toBeUndefined();
+    expect(await v.get(big.id)).toBeDefined();
+    expect(await v.usage()).toEqual({ bytes: 500, count: 1 });
+  });
+
+  it("evicts all unpinned clips and returns quota when every write hits QuotaExceededError", async () => {
+    const v0 = createVideos(db);
+    const a = await saveId(v0);
+    const b = await saveId(v0);
+    const keep = await saveId(v0);
+    await v0.setPinned(keep, true);
+    const v = createVideos(db, {
+      write: async () => {
+        throw quotaError();
+      },
+    });
+    await expect(v.save(clip(), { durationSec: 1 })).resolves.toEqual({ ok: false, reason: "quota" });
+    expect(await v0.get(a)).toBeUndefined();
+    expect(await v0.get(b)).toBeUndefined();
+    expect(await v0.get(keep)).toBeDefined();
+  });
+
+  it("still returns ok when the post-save evict fails", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const failing = new Proxy(db, {
+      get(target, prop) {
+        if (prop === "getAllFromIndex") return () => Promise.reject(new Error("evict boom"));
+        const value = Reflect.get(target, prop, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const v = createVideos(failing);
+    const r = await v.save(clip(), { durationSec: 1 });
+    expect(r.ok).toBe(true);
+    expect(spy).toHaveBeenCalled();
+    spy.mockRestore();
   });
 
   it("keeps an analysis listed after its clip is evicted", async () => {

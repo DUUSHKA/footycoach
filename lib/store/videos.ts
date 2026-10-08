@@ -64,7 +64,12 @@ export function createVideos(db: FootyDb, opts: VideoOptions = {}): Videos {
         await db.delete("videos", oldest.id);
       }
     }
-    await evict(cap, rec.id);
+    try {
+      await evict(cap, rec.id);
+    } catch (err) {
+      // The clip is already saved; a failed cleanup must not turn that into a failed save.
+      console.error("Video eviction after save failed", err);
+    }
     return { ok: true, id: rec.id };
   }
 
