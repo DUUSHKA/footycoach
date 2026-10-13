@@ -1,0 +1,281 @@
+{
+  "generatedAt": "2026-10-13T04:25:46.287Z",
+  "runs": [
+    {
+      "label": "gemini-3.8-flash-fixedFps",
+      "config": {
+        "mainModel": "gemini-3.8-flash",
+        "videoProcessing": "fixedFps"
+      },
+      "runsPerClip": 3,
+      "clips": [
+        {
+          "name": "ifc-front-diag-low-9830",
+          "case": "clean",
+          "expectedStatus": "ok",
+          "majorityStatus": "ok",
+          "medianScore": 64,
+          "pass": true,
+          "reasons": [],
+          "analyses": 3,
+          "crashed": 0,
+          "inputTokens": 13800,
+          "outputTokens": 7731,
+          "byModel": {
+            "gemini-3.5-flash-lite": {
+              "in": 7011,
+              "out": 1119
+            },
+            "gemini-3.8-flash": {
+              "in": 6789,
+              "out": 6612
+            }
+          }
+        },
+        {
+          "name": "ifc-front-diag-low-9830-1",
+          "case": "clean",
+          "expectedStatus": "ok",
+          "majorityStatus": "ok",
+          "medianScore": 64,
+          "pass": true,
+          "reasons": [],
+          "analyses": 3,
+          "crashed": 0,
+          "inputTokens": 19683,
+          "outputTokens": 7415,
+          "byModel": {
+            "gemini-3.5-flash-lite": {
+              "in": 7083,
+              "out": 1117
+            },
+            "gemini-3.8-flash": {
+              "in": 12600,
+              "out": 6298
+            }
+          }
+        },
+        {
+          "name": "ifc-front-diag-low-9830-2",
+          "case": "clean",
+          "expectedStatus": "ok",
+          "majorityStatus": "ok",
+          "medianScore": 64,
+          "pass": true,
+          "reasons": [],
+          "analyses": 3,
+          "crashed": 0,
+          "inputTokens": 17237,
+          "outputTokens": 7846,
+          "byModel": {
+            "gemini-3.5-flash-lite": {
+              "in": 6264,
+              "out": 1113
+            },
+            "gemini-3.8-flash": {
+              "in": 10973,
+              "out": 6733
+            }
+          }
+        },
+        {
+          "name": "ifc-front-far-9828",
+          "case": "clean",
+          "expectedStatus": "ok",
+          "majorityStatus": "ok",
+          "medianScore": 64,
+          "pass": true,
+          "reasons": [],
+          "analyses": 3,
+          "crashed": 0,
+          "inputTokens": 17237,
+          "outputTokens": 7929,
+          "byModel": {
+            "gemini-3.5-flash-lite": {
+              "in": 6264,
+              "out": 1147
+            },
+            "gemini-3.8-flash": {
+              "in": 10973,
+              "out": 6782
+            }
+          }
+        },
+        {
+          "name": "ifc-front-far-9828-1",
+          "case": "clean",
+          "expectedStatus": "ok",
+          "majorityStatus": "ok",
+          "medianScore": 70,
+          "pass": true,
+          "reasons": [],
+          "analyses": 3,
+          "crashed": 0,
+          "inputTokens": 19371,
+          "outputTokens": 8011,
+          "byModel": {
+            "gemini-3.5-flash-lite": {
+              "in": 7074,
+              "out": 1148
+            },
+            "gemini-3.8-flash": {
+              "in": 12297,
+              "out": 6863
+            }
+          }
+        },
+        {
+          "name": "ifc-front-far-9828-3",
+          "case": "clean",
+          "expectedStatus": "ok",
+          "majorityStatus": "ok",
+          "medianScore": 64,
+          "pass": true,
+          "reasons": [],
+          "analyses": 3,
+          "crashed": 0,
+          "inputTokens": 19128,
+          "outputTokens": 8159,
+          "byModel": {
+            "gemini-3.5-flash-lite": {
+              "in": 7038,
+              "out": 1126
+            },
+            "gemini-3.8-flash": {
+              "in": 12090,
+              "out": 7033
+            }
+          }
+        },
+        {
+          "name": "ifc-front-mid-9829",
+          "case": "clean",
+          "expectedStatus": "ok",
+          "majorityStatus": "ok",
+          "medianScore": 65,
+          "pass": true,
+          "reasons": [],
+          "analyses": 3,
+          "crashed": 0,
+          "inputTokens": 19464,
+          "outputTokens": 7982,
+          "byModel": {
+            "gemini-3.5-flash-lite": {
+              "in": 7074,
+              "out": 1137
+            },
+            "gemini-3.8-flash": {
+              "in": 12390,
+              "out": 6845
+            }
+          }
+        },
+        {
+          "name": "ifc-front-mid-9829-1",
+          "case": "clean",
+          "expectedStatus": "ok",
+          "majorityStatus": "ok",
+          "medianScore": 63,
+          "pass": true,
+          "reasons": [],
+          "analyses": 3,
+          "crashed": 0,
+          "inputTokens": 19516,
+          "outputTokens": 7685,
+          "byModel": {
+            "gemini-3.5-flash-lite": {
+              "in": 7083,
+              "out": 1102
+            },
+            "gemini-3.8-flash": {
+              "in": 12433,
+              "out": 6583
+            }
+          }
+        },
+        {
+          "name": "ifc-side-on-9831",
+          "case": "clean",
+          "expectedStatus": "ok",
+          "majorityStatus": "ok",
+          "medianScore": 67,
+          "pass": true,
+          "reasons": [],
+          "analyses": 3,
+          "crashed": 0,
+          "inputTokens": 21609,
+          "outputTokens": 7932,
+          "byModel": {
+            "gemini-3.5-flash-lite": {
+              "in": 7830,
+              "out": 1112
+            },
+            "gemini-3.8-flash": {
+              "in": 13779,
+              "out": 6820
+            }
+          }
+        },
+        {
+          "name": "ifc-side-on-9831-1",
+          "case": "clean",
+          "expectedStatus": "ok",
+          "majorityStatus": "ok",
+          "medianScore": 71,
+          "pass": true,
+          "reasons": [],
+          "analyses": 3,
+          "crashed": 0,
+          "inputTokens": 17916,
+          "outputTokens": 8431,
+          "byModel": {
+            "gemini-3.5-flash-lite": {
+              "in": 7083,
+              "out": 1109
+            },
+            "gemini-3.8-flash": {
+              "in": 10833,
+              "out": 7322
+            }
+          }
+        },
+        {
+          "name": "ifc-side-on-9831-2",
+          "case": "clean",
+          "expectedStatus": "ok",
+          "majorityStatus": "ok",
+          "medianScore": 66,
+          "pass": true,
+          "reasons": [],
+          "analyses": 3,
+          "crashed": 0,
+          "inputTokens": 19317,
+          "outputTokens": 7706,
+          "byModel": {
+            "gemini-3.5-flash-lite": {
+              "in": 7074,
+              "out": 1131
+            },
+            "gemini-3.8-flash": {
+              "in": 12243,
+              "out": 6575
+            }
+          }
+        }
+      ],
+      "summary": {
+        "passed": 11,
+        "failed": 0,
+        "skipped": 0,
+        "refilmAccuracy": "n/a",
+        "wrongTechniqueAccuracy": "n/a",
+        "contactHits": "n/a",
+        "inputTokens": 204278,
+        "outputTokens": 86827,
+        "analyses": 33,
+        "crashed": 0,
+        "costPerAnalysis": 0.012992830303030304
+      }
+    }
+  ]
+}
