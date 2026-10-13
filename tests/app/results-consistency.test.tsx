@@ -179,3 +179,9 @@ it("leaves out the varies and solid section when both lists are empty", async ()
   expect(screen.queryByRole("button", { name: "What varies and what stays solid" })).toBeNull();
   expect(screen.getByRole("button", { name: "Drill and next step" })).toBeInTheDocument();
 });
+
+it("shows the new-badge line on a consistency result", async () => {
+  const id = await save(consistencyOk());
+  render(<ResultsView id={id} storeP={storeP} badges="finisher" />);
+  expect(await screen.findByText("New badge: Clinical finisher")).toBeInTheDocument();
+});

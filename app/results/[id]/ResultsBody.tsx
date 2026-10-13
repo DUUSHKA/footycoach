@@ -13,13 +13,14 @@ import { FixFirst } from "./sections/FixFirst";
 import { PhaseTiming } from "./sections/PhaseTiming";
 import { RefilmCard } from "./sections/RefilmCard";
 import { Replay } from "./sections/Replay";
+import { NewBadges } from "./sections/NewBadges";
 import { ReplayMoments } from "./sections/ReplayMoments";
 import { ScoreNotes } from "./sections/ScoreNotes";
 import type { ProLine } from "./useResultsData";
 
-type Props = { view: ResultsView; techniqueName: string; videoUrl?: string; pro?: ProLine };
+type Props = { view: ResultsView; techniqueName: string; videoUrl?: string; pro?: ProLine; badges?: string };
 
-export function ResultsBody({ view, techniqueName, videoUrl, pro }: Props) {
+export function ResultsBody({ view, techniqueName, videoUrl, pro, badges }: Props) {
   const [showAnyway, setShowAnyway] = useState(false);
   const [duration, setDuration] = useState<number>();
   const player = useRef<VideoPlayerHandle>(null);
@@ -57,6 +58,7 @@ export function ResultsBody({ view, techniqueName, videoUrl, pro }: Props) {
             delta={view.delta}
             confidence={view.confidence}
           />
+          <NewBadges ids={badges} />
           {detail ? <ScoreNotes detail={detail} /> : null}
           {first ? <FixFirst fix={first} seekSec={seekable(first.timestamp)} onShow={seek} /> : null}
           {pro ? <ClosestPro pro={pro} /> : null}

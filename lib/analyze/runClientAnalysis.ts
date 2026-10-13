@@ -6,6 +6,7 @@ import type { measureClip } from "@/lib/measure/measureClip";
 import type { Measurements } from "@/lib/measure/types";
 import type { Store } from "@/lib/store/store";
 import type { AnalysisRecord, Profile } from "@/lib/store/types";
+import { awardNewBadges } from "@/lib/progress/badges";
 import { isComparableConsistency } from "@/lib/results/consistencyView";
 import { clipDuration } from "./clipDuration";
 
@@ -14,7 +15,7 @@ export type AnalysisMode = "single" | "consistency";
 export type Stage = "checking" | "measuring" | "uploading" | "analysing" | "saving";
 
 export type ClientAnalysisResult =
-  | { ok: true; analysisId: string }
+  | { ok: true; analysisId: string; newBadges: string[] }
   | {
       ok: false;
       message: string;
@@ -131,11 +132,21 @@ async function save(
       result: outcome,
       ...(videoId ? { videoId } : {}),
     });
-    return { ok: true, analysisId: rec.id };
+    return { ok: true, analysisId: rec.id, newBadges: await earnBadges(store) };
   } catch (err) {
     console.error("Saving the analysis failed", err);
     if (videoId) await store.videos.remove(videoId).catch(() => undefined);
     return { ok: false, message: SAVE_FAILED };
+  }
+}
+
+// The analysis is already saved: a badge failure is logged, never surfaced as a failed analysis.
+async function earnBadges(store: Store): Promise<string[]> {
+  try {
+    return await awardNewBadges(store);
+  } catch (err) {
+    await logFailure(store, "Awarding badges failed", String(err));
+    return [];
   }
 }
 

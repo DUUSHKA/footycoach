@@ -4,6 +4,7 @@ import { runClientAnalysis, type Stage } from "@/lib/analyze/runClientAnalysis";
 import { clipDuration } from "@/lib/analyze/clipDuration";
 import type { AnalysisOutcome } from "@/lib/engine/result";
 import type { Measurements } from "@/lib/measure/types";
+import { techniqueIndex } from "@/content/client";
 import { createStore, openDb, type Store } from "@/lib/store/store";
 
 let n = 0;
@@ -89,6 +90,25 @@ const analyzeBody = (f: ReturnType<typeof fakeFetch>) => {
 };
 
 describe("runClientAnalysis", () => {
+  it("returns newly earned badges and awards them once", async () => {
+    const shooting = techniqueIndex.filter((t) => t.category === "shooting").map((t) => t.id);
+    const high = { status: "ok", result: { overallScore: 76 } } as unknown as AnalysisOutcome;
+    for (const id of shooting.slice(0, 2)) await store.analyses.put({ mode: "single", techniqueId: id, level: "intermediate", result: high });
+    const f = fakeFetch(() => json({ outcome: high }));
+    const r = await runClientAnalysis(clip(), shooting[2], deps(f).d);
+    expect(r).toMatchObject({ ok: true, newBadges: ["finisher"] });
+    const again = await runClientAnalysis(clip(), shooting[2], deps(f).d);
+    expect(again).toMatchObject({ ok: true, newBadges: [] });
+  });
+
+  it("still succeeds and logs when awarding badges fails", async () => {
+    vi.spyOn(store.badges, "list").mockRejectedValue(new Error("boom"));
+    const f = fakeFetch(() => json({ outcome: okOutcome }));
+    const r = await runClientAnalysis(clip(), "curl", deps(f).d);
+    expect(r).toMatchObject({ ok: true, newBadges: [] });
+    expect((await crashes()).some((c) => c.message.startsWith("Awarding badges failed"))).toBe(true);
+  });
+
   it("saves one video and one analysis and returns its id, reporting stages in order", async () => {
     const f = fakeFetch(() => json({ outcome: okOutcome }));
     const { d, stages } = deps(f);

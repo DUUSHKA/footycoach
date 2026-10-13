@@ -298,3 +298,16 @@ it("revokes the clip URL on unmount", async () => {
   unmount();
   await waitFor(() => expect(revokeObjectURL).toHaveBeenCalledWith("blob:clip"));
 });
+
+it("shows a quiet new-badge line under the score and ignores unknown ids", async () => {
+  const { id } = await saveAnalysis(full());
+  render(<ResultsView id={id} storeP={storeP} badges="finisher,nope,sniper" />);
+  expect(await screen.findByText("New badge: Clinical finisher, Top corner sniper")).toBeInTheDocument();
+});
+
+it("shows no badge line without or with only unknown badges", async () => {
+  const { id } = await saveAnalysis(full());
+  render(<ResultsView id={id} storeP={storeP} badges="nope" />);
+  await screen.findByRole("heading", { level: 1 });
+  expect(screen.queryByText(/New badge/)).toBeNull();
+});

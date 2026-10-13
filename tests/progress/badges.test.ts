@@ -1,0 +1,55 @@
+import "fake-indexeddb/auto";
+import { beforeEach, describe, expect, it } from "vitest";
+import { techniqueIndex } from "@/content/client";
+import { BADGES, awardNewBadges } from "@/lib/progress/badges";
+import { createStore, openDb, type Store } from "@/lib/store/store";
+import { okOutcome } from "../results/fixtures";
+
+let n = 0;
+let store: Store;
+beforeEach(async () => {
+  store = createStore(await openDb(`badges-${n++}`));
+});
+
+const shooting = techniqueIndex.filter((t) => t.category === "shooting").map((t) => t.id);
+const put = (techniqueId: string, score: number) =>
+  store.analyses.put({
+    mode: "single",
+    techniqueId,
+    level: "intermediate",
+    result: okOutcome({ overallScore: score }),
+  });
+
+describe("badge catalogue", () => {
+  it("has ten badges with sentence-case names and descriptions", () => {
+    expect(BADGES).toHaveLength(10);
+    expect(BADGES.find((b) => b.id === "finisher")).toEqual({
+      id: "finisher",
+      name: "Clinical finisher",
+      description: "Gold on 3 shooting techniques",
+    });
+  });
+});
+
+describe("awardNewBadges", () => {
+  it("awards finisher for three new-format shooting analyses at 76, then nothing new", async () => {
+    for (const id of shooting.slice(0, 3)) await put(id, 76);
+    expect(await awardNewBadges(store)).toEqual(["finisher"]);
+    expect((await store.badges.list()).map((b) => b.badgeId)).toEqual(["finisher"]);
+    await put(shooting[0], 80);
+    expect(await awardNewBadges(store)).toEqual([]);
+  });
+
+  it("keeps a badge after its sessions are deleted", async () => {
+    const recs = [];
+    for (const id of shooting.slice(0, 3)) recs.push(await put(id, 76));
+    await awardNewBadges(store);
+    for (const r of recs) await store.db.delete("analyses", r.id);
+    expect(await awardNewBadges(store)).toEqual([]);
+    expect((await store.badges.list()).map((b) => b.badgeId)).toEqual(["finisher"]);
+  });
+
+  it("awards nothing for an empty history", async () => {
+    expect(await awardNewBadges(store)).toEqual([]);
+  });
+});

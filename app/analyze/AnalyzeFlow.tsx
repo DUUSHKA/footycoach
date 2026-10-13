@@ -118,7 +118,7 @@ function Form({ storeP, initialTechnique, initialMode, deps }: Props & { storeP:
       );
       if (r.ok) {
         done = true;
-        router.push(`/results/${r.analysisId}`);
+        router.push(`/results/${r.analysisId}${r.newBadges.length ? `?badges=${r.newBadges.join(",")}` : ""}`);
       } else {
         setError(r.message);
       }

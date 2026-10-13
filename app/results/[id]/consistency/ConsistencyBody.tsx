@@ -5,6 +5,7 @@ import { Card, ScoreDisplay, type VideoPlayerHandle } from "@/components/ui";
 import type { ConsistencyView } from "@/lib/results/consistencyView";
 import { buildRepMarkers, fixSeekTime } from "@/lib/results/markers";
 import styles from "../results.module.css";
+import { NewBadges } from "../sections/NewBadges";
 import { RefilmCard } from "../sections/RefilmCard";
 import { Replay } from "../sections/Replay";
 import shared from "../sections/sections.module.css";
@@ -12,9 +13,9 @@ import own from "./consistency.module.css";
 import { DrillNext, VariesSolid } from "./ConsistencySections";
 import { RepList } from "./RepList";
 
-type Props = { view: ConsistencyView; techniqueName: string; videoUrl?: string };
+type Props = { view: ConsistencyView; techniqueName: string; videoUrl?: string; badges?: string };
 
-export function ConsistencyBody({ view, techniqueName, videoUrl }: Props) {
+export function ConsistencyBody({ view, techniqueName, videoUrl, badges }: Props) {
   const [showAnyway, setShowAnyway] = useState(false);
   const [duration, setDuration] = useState<number>();
   const player = useRef<VideoPlayerHandle>(null);
@@ -44,6 +45,7 @@ export function ConsistencyBody({ view, techniqueName, videoUrl }: Props) {
           />
           <div className={own.score}>
             <ScoreDisplay score={view.score} label={view.rating} delta={view.delta} confidence={view.confidence} />
+            <NewBadges ids={badges} />
             <p className={shared.muted}>{`${view.repsDetected} ${view.repsDetected === 1 ? "rep" : "reps"} detected`}</p>
             <p className={shared.muted}>{view.confidenceReason}</p>
           </div>

@@ -8,9 +8,9 @@ import { ResultsBody } from "./ResultsBody";
 import styles from "./results.module.css";
 import { useResultsData, type LoadPros } from "./useResultsData";
 
-type Props = { id: string; storeP?: Promise<Store>; loadPros?: LoadPros };
+type Props = { id: string; storeP?: Promise<Store>; loadPros?: LoadPros; badges?: string };
 
-export function ResultsView({ id, storeP: injected, loadPros }: Props) {
+export function ResultsView({ id, storeP: injected, loadPros, badges }: Props) {
   const { storeP, failed } = useStoreP(injected);
   const data = useResultsData(id, storeP, loadPros);
   if (failed) return <p role="alert">{STORAGE_UNAVAILABLE}</p>;
@@ -24,7 +24,7 @@ export function ResultsView({ id, storeP: injected, loadPros }: Props) {
     );
   }
   if (data.mode === "consistency") {
-    return <ConsistencyBody view={data.view} techniqueName={data.techniqueName} videoUrl={data.videoUrl} />;
+    return <ConsistencyBody view={data.view} techniqueName={data.techniqueName} videoUrl={data.videoUrl} badges={badges} />;
   }
-  return <ResultsBody view={data.view} techniqueName={data.techniqueName} videoUrl={data.videoUrl} pro={data.pro} />;
+  return <ResultsBody view={data.view} techniqueName={data.techniqueName} videoUrl={data.videoUrl} pro={data.pro} badges={badges} />;
 }

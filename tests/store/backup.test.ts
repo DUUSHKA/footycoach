@@ -34,6 +34,7 @@ async function seed(s: Store) {
 }
 
 const analysis = (techniqueId: string, score: number): AnalysisRecord => ({
+  legacy: true,
   id: techniqueId + score,
   userId: "local",
   schemaVersion: 1,
@@ -143,7 +144,7 @@ describe("deriveBadges", () => {
   });
 
   it("ignores shot analyses and applies the other rules", () => {
-    const shots = Array.from({ length: 25 }, () => ({ ...analysis("shot", 99), mode: "shot" as const }));
+    const shots = Array.from({ length: 25 }, () => ({ ...analysis("shot", 99), mode: "shot" as const, legacy: undefined }));
     expect(deriveBadges(shots)).toEqual([]);
     const sessions = Array.from({ length: 20 }, (_, i) => analysis("power", 10 + i));
     expect(deriveBadges(sessions)).toEqual(["dedicated"]);

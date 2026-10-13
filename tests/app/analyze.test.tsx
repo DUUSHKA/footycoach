@@ -84,7 +84,7 @@ it("shows stages, warns before leaving while busy, and opens the result", async 
   window.dispatchEvent(ev);
   expect(ev.defaultPrevented).toBe(true);
 
-  await act(async () => gate.resolve({ ok: true, analysisId: "a1" }));
+  await act(async () => gate.resolve({ ok: true, analysisId: "a1", newBadges: [] }));
   await waitFor(() => expect(push).toHaveBeenCalledWith("/results/a1"));
 });
 
@@ -95,7 +95,7 @@ it("shows the error and keeps the selection so Analyse retries", async () => {
       ok: false,
       message: "Connection lost. Try again.",
     })
-    .mockResolvedValueOnce({ ok: true, analysisId: "a2" });
+    .mockResolvedValueOnce({ ok: true, analysisId: "a2", newBadges: [] });
   render(<AnalyzeFlow initialTechnique={shot.id} deps={{ storeP, run }} />);
   await choose();
   fireEvent.click(screen.getByRole("button", { name: "Analyse" }));
@@ -151,11 +151,19 @@ it("preselects several reps from the initial mode", async () => {
 });
 
 it("sends the visible mode even when switched after picking a file", async () => {
-  const run = vi.fn<Run>(async () => ({ ok: true, analysisId: "a1" }));
+  const run = vi.fn<Run>(async () => ({ ok: true, analysisId: "a1", newBadges: [] }));
   render(<AnalyzeFlow initialTechnique={shot.id} deps={{ storeP, run }} />);
   await choose();
   fireEvent.click(screen.getByLabelText("Several reps"));
   fireEvent.click(screen.getByRole("button", { name: "Analyse" }));
   await waitFor(() => expect(run).toHaveBeenCalled());
   expect(run.mock.calls[0][3]).toBe("consistency");
+});
+
+it("appends the earned badge ids to the results url", async () => {
+  const run = vi.fn<Run>(async () => ({ ok: true, analysisId: "a9", newBadges: ["finisher", "sniper"] }));
+  render(<AnalyzeFlow initialTechnique={shot.id} deps={{ storeP, run }} />);
+  await choose();
+  fireEvent.click(screen.getByRole("button", { name: "Analyse" }));
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/results/a9?badges=finisher,sniper"));
 });
