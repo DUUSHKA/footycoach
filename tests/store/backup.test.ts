@@ -118,6 +118,35 @@ describe("backup", () => {
     expect(await other.profile.get()).toBeUndefined();
   });
 
+  it("round-trips the profile's level history and dismissal time", async () => {
+    const levelHistory = [{ level: "advanced" as const, at: "2026-10-13T10:00:00.000Z", note: "Moved from Intermediate" }];
+    await store.profile.set({ ...profileIn, levelHistory, levelRecDismissedAt: "2026-10-13T10:00:00.000Z" });
+    const file = JSON.parse(JSON.stringify(await exportAll(store)));
+    expect(file.profile.levelHistory).toEqual(levelHistory);
+    const other = await fresh();
+    expect((await importAll(other, file)).ok).toBe(true);
+    const got = await other.profile.get();
+    expect(got?.levelHistory).toEqual(levelHistory);
+    expect(got?.levelRecDismissedAt).toBe("2026-10-13T10:00:00.000Z");
+  });
+
+  it("imports an old backup whose profile has no level history fields", async () => {
+    const old = {
+      app: "footycoach",
+      formatVersion: 1,
+      exportedAt: "2026-10-01T00:00:00.000Z",
+      profile: { id: "profile", userId: "local", schemaVersion: 1, ...profileIn },
+      analyses: [],
+      drills: [],
+      badges: [],
+    };
+    const res = await importAll(store, old);
+    expect(res.ok && res.added.profile).toBe(true);
+    const got = await store.profile.get();
+    expect(got?.name).toBe("Kon");
+    expect(got?.levelHistory).toBeUndefined();
+  });
+
   it("rejects non-backup input without throwing", async () => {
     for (const bad of [null, "x", 5, {}, { app: "other" }]) {
       expect(await importAll(store, bad)).toEqual(NOT_BACKUP);

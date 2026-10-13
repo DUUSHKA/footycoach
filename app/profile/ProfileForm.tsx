@@ -147,7 +147,12 @@ function Fields({ initial, save }: { initial: Profile | undefined; save: (p: Pro
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     try {
-      await save(toInput(s));
+      // Fields the form doesn't edit (level history, dismissal) are carried over unchanged.
+      await save({
+        ...(initial?.levelHistory ? { levelHistory: initial.levelHistory } : {}),
+        ...(initial?.levelRecDismissedAt ? { levelRecDismissedAt: initial.levelRecDismissedAt } : {}),
+        ...toInput(s),
+      });
       setStatus("Profile saved");
     } catch (err) {
       console.error(err);

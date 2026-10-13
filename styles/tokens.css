@@ -19,6 +19,8 @@
   --space-5: 40px;
   --space-6: 48px;
 
+  --nav-height: 56px;
+
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -61,4 +63,6 @@ body {
   font-family: var(--font-sans);
   font-size: var(--text-md);
   line-height: 1.5;
+  /* Room for the fixed bottom nav, so no content hides behind it. */
+  padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
 }

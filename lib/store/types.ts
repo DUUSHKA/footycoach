@@ -36,6 +36,16 @@ export interface Profile extends BaseRecord {
   position?: string;
   units: "metric" | "imperial";
   proGender: "all" | "female" | "male";
+  /** Level moves, newest last, at most 20. */
+  levelHistory?: LevelChange[];
+  /** When the level recommendation was last dismissed; it stays hidden until a newer scored session. */
+  levelRecDismissedAt?: string;
+}
+
+export interface LevelChange {
+  level: Level;
+  at: string;
+  note: string;
 }
 
 export interface DrillCompletion extends BaseRecord {

@@ -39,6 +39,19 @@ it("persists a changed level on save", async () => {
   expect((await store.profile.get())?.level).toBe("semi_pro");
 });
 
+it("keeps the level history and dismissal time when the form saves", async () => {
+  const levelHistory = [{ level: "intermediate" as const, at: "2026-10-01T00:00:00.000Z", note: "Moved from Beginner" }];
+  await store.profile.set({ ...base, levelHistory, levelRecDismissedAt: "2026-10-02T00:00:00.000Z" });
+  render(<ProfileForm storeP={storeP} />);
+  fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Kon" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await screen.findByText("Profile saved");
+  const saved = await store.profile.get();
+  expect(saved?.name).toBe("Kon");
+  expect(saved?.levelHistory).toEqual(levelHistory);
+  expect(saved?.levelRecDismissedAt).toBe("2026-10-02T00:00:00.000Z");
+});
+
 it("stores an imperial height in centimetres", async () => {
   await store.profile.set(base);
   render(<ProfileForm storeP={storeP} />);

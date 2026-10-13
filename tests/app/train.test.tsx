@@ -1,0 +1,124 @@
+import "fake-indexeddb/auto";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, it } from "vitest";
+import { TrainHub } from "@/app/_train/TrainHub";
+import { createStore, openDb, type Store } from "@/lib/store/store";
+import type { AnalysisRecord } from "@/lib/store/types";
+import { okOutcome } from "../results/fixtures";
+
+let n = 0;
+let store: Store;
+let storeP: Promise<Store>;
+
+beforeEach(async () => {
+  store = createStore(await openDb(`train-test-${n++}`));
+  storeP = Promise.resolve(store);
+});
+
+const profileIn = { name: "Sam", foot: "right", level: "intermediate", units: "metric", proGender: "all" } as const;
+const at = (day: number) => new Date(Date.UTC(2026, 0, day)).toISOString();
+
+async function put(score: number, techniqueId: string, createdAt: string) {
+  const r: AnalysisRecord = {
+    id: `a${n}-${techniqueId}-${createdAt}`,
+    userId: "local",
+    schemaVersion: 1,
+    mode: "single",
+    techniqueId,
+    level: "intermediate",
+    result: okOutcome({ overallScore: score }),
+    createdAt,
+  };
+  await store.db.put("analyses", r);
+}
+
+async function seedHigh() {
+  const ids = ["power", "power", "power", "roulette", "roulette", "roulette"];
+  for (const [i, id] of ids.entries()) await put(85, id, at(i + 1));
+}
+
+it("shows the header line and lists a category's techniques with tiers", async () => {
+  await store.profile.set(profileIn);
+  await put(82, "power", at(1));
+  await put(70, "power", at(2));
+  render(<TrainHub storeP={storeP} />);
+  expect(await screen.findByText("Sam · Intermediate · 2 sessions")).toBeInTheDocument();
+
+  expect(screen.getByRole("tab", { name: "Shooting" })).toHaveAttribute("aria-selected", "true");
+  const panel = screen.getByRole("tabpanel");
+  const power = within(panel).getByRole("link", { name: /Power Shot/ });
+  expect(power).toHaveAttribute("href", "/technique/power");
+  expect(power).toHaveTextContent("Best 82");
+  expect(power).toHaveTextContent("Gold");
+  expect(within(panel).getByRole("link", { name: /Low Shot/ })).toHaveTextContent("Not tried yet");
+
+  fireEvent.click(screen.getByRole("tab", { name: "Dribbling" }));
+  expect(screen.getByRole("tab", { name: "Dribbling" })).toHaveAttribute("aria-selected", "true");
+  expect(within(screen.getByRole("tabpanel")).getByRole("link", { name: /Roulette/ })).toHaveAttribute(
+    "href",
+    "/technique/roulette",
+  );
+  expect(screen.queryByRole("link", { name: /Power Shot/ })).not.toBeInTheDocument();
+});
+
+it("has eight sentence-case category tabs", async () => {
+  render(<TrainHub storeP={storeP} />);
+  const tabs = await screen.findAllByRole("tab");
+  expect(tabs.map((t) => t.textContent)).toEqual([
+    "Shooting",
+    "Dribbling",
+    "Passing",
+    "First touch",
+    "Defending",
+    "Physical",
+    "Freestyle",
+    "Set pieces",
+  ]);
+});
+
+it("uses Player and Intermediate and shows no banner without a profile", async () => {
+  await seedHigh();
+  render(<TrainHub storeP={storeP} />);
+  expect(await screen.findByText("Player · Intermediate · 6 sessions")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Move to/ })).not.toBeInTheDocument();
+});
+
+it("shows no banner with fewer than 5 scores", async () => {
+  await store.profile.set(profileIn);
+  for (const d of [1, 2, 3, 4]) await put(90, "power", at(d));
+  render(<TrainHub storeP={storeP} />);
+  await screen.findByText("Sam · Intermediate · 4 sessions");
+  expect(screen.queryByRole("button", { name: /Move to/ })).not.toBeInTheDocument();
+});
+
+it("Stay hides the banner until a newer scored session", async () => {
+  await store.profile.set(profileIn);
+  await seedHigh();
+  const first = render(<TrainHub storeP={storeP} />);
+  expect(await screen.findByRole("button", { name: "Move to Advanced" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Stay at Intermediate" }));
+  await waitFor(() => expect(screen.queryByRole("button", { name: /Move to/ })).not.toBeInTheDocument());
+  expect((await store.profile.get())?.levelRecDismissedAt).toEqual(expect.any(String));
+  first.unmount();
+
+  const again = render(<TrainHub storeP={storeP} />);
+  await screen.findByText("Sam · Intermediate · 6 sessions");
+  expect(screen.queryByRole("button", { name: /Move to/ })).not.toBeInTheDocument();
+  again.unmount();
+
+  await put(85, "power", "2099-01-01T00:00:00.000Z");
+  render(<TrainHub storeP={storeP} />);
+  expect(await screen.findByRole("button", { name: "Move to Advanced" })).toBeInTheDocument();
+});
+
+it("Move updates the level and the level history", async () => {
+  await store.profile.set(profileIn);
+  await seedHigh();
+  render(<TrainHub storeP={storeP} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Move to Advanced" }));
+  expect(await screen.findByText("Sam · Advanced · 6 sessions")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Move to/ })).not.toBeInTheDocument();
+  const saved = await store.profile.get();
+  expect(saved?.level).toBe("advanced");
+  expect(saved?.levelHistory).toEqual([{ level: "advanced", at: expect.any(String), note: "Moved from Intermediate" }]);
+});

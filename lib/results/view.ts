@@ -1,7 +1,7 @@
 // Pure adapter from a stored analysis record (new outcome or legacy entry) to what the results screen shows.
-import type { Level } from "@/content/schema";
 import type { AnalysisOutcome, SingleResult } from "@/lib/engine/result";
 import type { Measurements } from "@/lib/measure/types";
+import { LEVEL_LABELS } from "@/lib/progress/labels";
 import { modeKey, scoreOf } from "@/lib/progress/score";
 import type { AnalysisRecord } from "@/lib/store/types";
 
@@ -44,15 +44,6 @@ export type ResultsView = {
   personalizedTip?: string;
   refilm?: { reason: string; filmingTips: string[] };
   detail?: Detail;
-};
-
-const LEVEL_LABELS: Record<Level, string> = {
-  beginner: "Beginner",
-  intermediate: "Intermediate",
-  advanced: "Advanced",
-  semi_pro: "Semi-pro",
-  professional: "Professional",
-  elite: "Elite",
 };
 
 type Stored = Extract<AnalysisOutcome, { status: "ok" | "refilm" }>;

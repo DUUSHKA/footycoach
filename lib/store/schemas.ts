@@ -25,6 +25,8 @@ export const ProfileSchema = z.object({
   position: z.string().optional(),
   units: z.enum(["metric", "imperial"]),
   proGender: z.enum(["all", "female", "male"]),
+  levelHistory: z.array(z.object({ level: LevelSchema, at: z.string(), note: z.string() })).optional(),
+  levelRecDismissedAt: z.string().optional(),
 });
 
 export const DrillCompletionSchema = z.object({ ...base, drillId: z.string(), completedAt: z.string() });

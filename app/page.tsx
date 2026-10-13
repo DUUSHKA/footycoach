@@ -1,12 +1,17 @@
 import Link from "next/link";
-import { Button } from "@/components/ui";
+import { TrainHub } from "./_train/TrainHub";
+import styles from "./_train/train.module.css";
 
 export default function Home() {
   return (
-    <main>
-      <h1>FootyCoach</h1>
-      <Button href="/analyze">Analyse a clip</Button>
-      <Link href="/profile">Profile</Link>
+    <main className={styles.page}>
+      <header className={styles.header}>
+        <h1 className={styles.heading}>FootyCoach</h1>
+        <Link href="/analyze" className={styles.analyse}>
+          Analyse a clip
+        </Link>
+      </header>
+      <TrainHub />
     </main>
   );
 }
