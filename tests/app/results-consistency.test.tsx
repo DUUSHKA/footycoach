@@ -157,3 +157,11 @@ it("notes an evicted clip and offers no jump buttons", async () => {
   expect(container.querySelector("video")).toBeNull();
   expect(screen.queryByRole("button", { name: /^Show me/ })).toBeNull();
 });
+
+it("leaves out the varies and solid section when both lists are empty", async () => {
+  const id = await save(consistencyOk({ whatVaries: [], whatStaysSolid: [] }));
+  render(<ResultsView id={id} storeP={storeP} />);
+  await screen.findByRole("heading", { name: "Coach's verdict" });
+  expect(screen.queryByRole("button", { name: "What varies and what stays solid" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Drill and next step" })).toBeInTheDocument();
+});

@@ -7,6 +7,7 @@ import { buildRepMarkers, fixSeekTime } from "@/lib/results/markers";
 import styles from "../results.module.css";
 import { RefilmCard } from "../sections/RefilmCard";
 import { Replay } from "../sections/Replay";
+import shared from "../sections/sections.module.css";
 import own from "./consistency.module.css";
 import { DrillNext, VariesSolid } from "./ConsistencySections";
 import { RepList } from "./RepList";
@@ -43,14 +44,14 @@ export function ConsistencyBody({ view, techniqueName, videoUrl }: Props) {
           />
           <div className={own.score}>
             <ScoreDisplay score={view.score} label={view.rating} delta={view.delta} confidence={view.confidence} />
-            <p className={own.muted}>{`${view.repsDetected} reps detected`}</p>
-            <p className={own.muted}>{view.confidenceReason}</p>
+            <p className={shared.muted}>{`${view.repsDetected} reps detected`}</p>
+            <p className={shared.muted}>{view.confidenceReason}</p>
           </div>
           <Card>
-            <div className={own.stack}>
-              <h2 className={own.title}>Coach&apos;s verdict</h2>
-              <p className={own.text}>{view.coachVerdict}</p>
-              <p className={own.text}>{view.varianceAnalysis}</p>
+            <div className={shared.stack}>
+              <h2 className={shared.title}>Coach&apos;s verdict</h2>
+              <p className={shared.text}>{view.coachVerdict}</p>
+              <p className={shared.text}>{view.varianceAnalysis}</p>
             </div>
           </Card>
           <RepList reps={view.reps} seekable={seekable} onSeek={seek} />

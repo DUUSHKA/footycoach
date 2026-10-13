@@ -1,6 +1,6 @@
 import { Section } from "@/components/ui";
 import type { ConsistencyView } from "@/lib/results/consistencyView";
-import styles from "./consistency.module.css";
+import styles from "../sections/sections.module.css";
 
 function Points({ title, items }: { title: string; items: string[] }) {
   if (items.length === 0) return null;
@@ -17,6 +17,7 @@ function Points({ title, items }: { title: string; items: string[] }) {
 }
 
 export function VariesSolid({ varies, solid }: { varies: string[]; solid: string[] }) {
+  if (varies.length === 0 && solid.length === 0) return null;
   return (
     <Section title="What varies and what stays solid">
       <div className={styles.stack}>
