@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toConsistencyView } from "@/lib/results/consistencyView";
+import { isComparableConsistency, toConsistencyView } from "@/lib/results/consistencyView";
 import { buildRepMarkers } from "@/lib/results/markers";
 import type { AnalysisRecord } from "@/lib/store/types";
 import { consistency, consistencyOk, consistencyRefilm, okOutcome } from "./fixtures";
@@ -14,6 +14,21 @@ const rec = (result: unknown, over: Partial<AnalysisRecord> = {}): AnalysisRecor
   result,
   createdAt: "2026-10-13T10:00:00.000Z",
   ...over,
+});
+
+describe("isComparableConsistency", () => {
+  const repless = { status: "refilm", reason: "r", filmingTips: [], result: consistency({ reps: [], repsDetected: 0 }) };
+  it("is false only for refilm sessions with no reps", () => {
+    expect(isComparableConsistency(rec(repless))).toBe(false);
+    expect(isComparableConsistency(rec(consistencyOk()))).toBe(true);
+    expect(isComparableConsistency(rec(consistencyRefilm()))).toBe(true);
+  });
+  it("keeps records it cannot read as comparable", () => {
+    expect(isComparableConsistency(rec({ status: "ok", result: { sessionScore: 5 } }))).toBe(true);
+  });
+  it("does not delta against a repless previous", () => {
+    expect(toConsistencyView(rec(consistencyOk()), rec(repless))!.delta).toBeUndefined();
+  });
 });
 
 describe("toConsistencyView", () => {

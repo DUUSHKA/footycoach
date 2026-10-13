@@ -127,6 +127,20 @@ it("compares with the previous consistency session, not a newer single one", asy
   expect(await screen.findByText("+8")).toBeInTheDocument();
 });
 
+it("skips a repless refilm session when comparing", async () => {
+  await save(consistencyOk({ consistencyScore: 60 }));
+  await save({ status: "refilm", reason: "r", filmingTips: ["t"], result: consistency({ reps: [], repsDetected: 0, consistencyScore: 10 }) });
+  const id = await save(consistencyOk());
+  render(<ResultsView id={id} storeP={storeP} />);
+  expect(await screen.findByText("+8")).toBeInTheDocument();
+});
+
+it("shows 1 rep detected in the singular", async () => {
+  const id = await save(consistencyOk({ reps: consistency().reps.slice(0, 1), repsDetected: 1, bestRep: 1, worstRep: 1 }));
+  render(<ResultsView id={id} storeP={storeP} />);
+  expect(await screen.findByText("1 rep detected")).toBeInTheDocument();
+});
+
 it("compares a single analysis with the previous single one, skipping consistency sessions", async () => {
   await save(okOutcome({ overallScore: 66 }), { mode: "single" });
   await save(consistencyOk({ consistencyScore: 20 }));

@@ -211,6 +211,33 @@ describe("runClientAnalysis", () => {
       });
     });
 
+    it("skips repless refilm sessions when choosing previous, and counts only comparable ones", async () => {
+      const real = { status: "ok", result: { ...cResult, reps: [{ repNumber: 1 }, { repNumber: 2 }] } } as unknown as AnalysisOutcome;
+      const repless = {
+        status: "refilm",
+        reason: "No complete reps were found. Film at least two reps.",
+        filmingTips: [],
+        result: { sessionScore: 0, consistencyScore: 10, nextStep: "x", reps: [] },
+      } as unknown as AnalysisOutcome;
+      await store.analyses.put({ mode: "consistency", techniqueId: "curl", level: "beginner", result: real });
+      await new Promise((r) => setTimeout(r, 5));
+      await store.analyses.put({ mode: "consistency", techniqueId: "curl", level: "beginner", result: repless });
+      const first = (await store.analyses.list({ techniqueId: "curl" })).find(
+        (a) => (a.result as { status: string }).status === "ok",
+      )!;
+      const f = fakeFetch(() => json({ outcome: cOutcome }));
+      await runClientAnalysis(clip(), "curl", deps(f).d, "consistency");
+      expect(analyzeBody(f).previous).toEqual({ score: 64, createdAt: first.createdAt, nextStep: "Same plant foot", count: 1 });
+    });
+
+    it("sends no previous when every consistency session was repless", async () => {
+      const repless = { status: "refilm", reason: "r", filmingTips: [], result: { sessionScore: 0, reps: [] } } as unknown as AnalysisOutcome;
+      await store.analyses.put({ mode: "consistency", techniqueId: "curl", level: "beginner", result: repless });
+      const f = fakeFetch(() => json({ outcome: cOutcome }));
+      await runClientAnalysis(clip(), "curl", deps(f).d, "consistency");
+      expect(analyzeBody(f).previous).toBeUndefined();
+    });
+
     it("single mode ignores consistency records", async () => {
       await store.analyses.put({
         mode: "consistency",

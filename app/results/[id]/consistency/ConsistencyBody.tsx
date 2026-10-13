@@ -44,7 +44,7 @@ export function ConsistencyBody({ view, techniqueName, videoUrl }: Props) {
           />
           <div className={own.score}>
             <ScoreDisplay score={view.score} label={view.rating} delta={view.delta} confidence={view.confidence} />
-            <p className={shared.muted}>{`${view.repsDetected} reps detected`}</p>
+            <p className={shared.muted}>{`${view.repsDetected} ${view.repsDetected === 1 ? "rep" : "reps"} detected`}</p>
             <p className={shared.muted}>{view.confidenceReason}</p>
           </div>
           <Card>

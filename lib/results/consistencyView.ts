@@ -46,6 +46,17 @@ function asStored(r: AnalysisRecord): Stored | null {
   return r.result as Stored;
 }
 
+/**
+ * False for a session that found no reps (a refilm with an empty rep list): its scores are
+ * placeholders, so it is not a fair "previous" session. Unreadable records stay comparable.
+ */
+export function isComparableConsistency(record: AnalysisRecord): boolean {
+  const o = record.result as { status?: unknown; result?: { reps?: unknown } } | null;
+  if (!isObj(o) || o.status !== "refilm") return true;
+  const reps = isObj(o.result) ? o.result.reps : undefined;
+  return !(Array.isArray(reps) && reps.length === 0);
+}
+
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function tagOf(n: number, r: Raw): RepView["tag"] {
@@ -58,7 +69,7 @@ export function toConsistencyView(record: AnalysisRecord, previous?: AnalysisRec
   const stored = asStored(record);
   if (!stored) return null;
   const r = stored.result;
-  const prev = previous ? asStored(previous)?.result.consistencyScore : undefined;
+  const prev = previous && isComparableConsistency(previous) ? asStored(previous)?.result.consistencyScore : undefined;
   return {
     status: stored.status,
     techniqueId: record.techniqueId,

@@ -6,6 +6,7 @@ import type { measureClip } from "@/lib/measure/measureClip";
 import type { Measurements } from "@/lib/measure/types";
 import type { Store } from "@/lib/store/store";
 import type { AnalysisRecord, Profile } from "@/lib/store/types";
+import { isComparableConsistency } from "@/lib/results/consistencyView";
 import { clipDuration } from "./clipDuration";
 
 export type AnalysisMode = "single" | "consistency";
@@ -81,7 +82,9 @@ type Previous = {
 
 function previousOf(items: AnalysisRecord[], mode: AnalysisMode): Previous | undefined {
   // Legacy records predate modes and count as single.
-  const same = items.filter((a) => (a.legacy ? "single" : a.mode) === mode);
+  const same = items.filter(
+    (a) => (a.legacy ? "single" : a.mode) === mode && (mode !== "consistency" || isComparableConsistency(a)),
+  );
   const last = same[0];
   if (!last) return undefined;
   const r = last.result as {
