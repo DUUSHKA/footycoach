@@ -282,7 +282,7 @@ it("renders a legacy record with score, phases and strengths only", async () => 
 it("says so when the analysis does not exist", async () => {
   render(<ResultsView id="nope" storeP={storeP} />);
   expect(await screen.findByText("This analysis doesn't exist.")).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Go home" })).toHaveAttribute("href", "/");
+  expect(screen.getByRole("link", { name: "Back to Train" })).toHaveAttribute("href", "/");
 });
 
 it("shows the storage message when the store cannot open", async () => {

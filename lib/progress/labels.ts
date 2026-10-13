@@ -27,3 +27,6 @@ export const TIER_LABELS: Record<NonNullable<ReturnType<typeof skillTier>>, stri
   gold: "Gold",
   elite: "Elite",
 };
+
+/** A delta with an explicit sign; zero reads as "±0". */
+export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `-${Math.abs(n)}` : "±0");

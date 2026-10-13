@@ -1,13 +1,13 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { LEVEL_LABELS } from "@/lib/progress/labels";
 import { levelBanner, moveLevel, stayLevel } from "@/lib/progress/levelRec";
 import { scored } from "@/lib/progress/score";
 import { techniqueStats } from "@/lib/progress/stats";
 import { useHistory, useProfile } from "@/lib/store/hooks";
 import type { ProfileInput, Store } from "@/lib/store/store";
-import { STORAGE_UNAVAILABLE } from "@/lib/store/useStoreP";
+import { STORAGE_UNAVAILABLE, useStoreP } from "@/lib/store/useStoreP";
 import { CategoryTabs } from "./CategoryTabs";
 import { LevelBanner } from "./LevelBanner";
 import styles from "./train.module.css";
@@ -20,8 +20,16 @@ export function TrainHub({ storeP }: { storeP?: Promise<Store> }) {
   const loading = profileLoading || historyLoading;
   const rec = loading ? null : levelBanner(items, profile);
 
+  const { storeP: readyP } = useStoreP(storeP);
+  const [saveFailed, setSaveFailed] = useState(false);
+
   const apply = (input: ProfileInput) => {
-    save(input).catch((err) => console.error(err));
+    setSaveFailed(false);
+    save(input).catch(async (err) => {
+      console.error(err);
+      setSaveFailed(true);
+      await (await readyP)?.crashLog.add("train", `Updating the level failed (${String(err)})`).catch(() => {});
+    });
   };
 
   const name = profile?.name.trim() || "Player";
@@ -35,6 +43,7 @@ export function TrainHub({ storeP }: { storeP?: Promise<Store> }) {
       {rec && profile ? (
         <LevelBanner
           current={profile.level}
+          error={saveFailed ? "Couldn't update your level." : undefined}
           rec={rec}
           onMove={() => apply(moveLevel(profile, rec.to, new Date().toISOString()))}
           onStay={() => apply(stayLevel(profile, new Date().toISOString()))}

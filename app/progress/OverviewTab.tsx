@@ -10,7 +10,11 @@ export function OverviewTab({ stats }: { stats: Map<string, TechniqueStats> }) {
   const cats = CategoryIdSchema.options;
   return (
     <div className={styles.stack}>
-      <Radar title="Category averages" axes={cats.map((c) => ({ label: CATEGORY_LABELS[c], value: scores[c].avg }))} />
+      <Radar title="Category averages" axes={cats.map((c) => ({
+          label: CATEGORY_LABELS[c],
+          value: scores[c].avg,
+          ...(scores[c].trained ? {} : { note: "not trained" }),
+        }))} />
       <table className={styles.table}>
         <thead>
           <tr>

@@ -1,6 +1,7 @@
 import styles from "./Radar.module.css";
 
-type Axis = { label: string; value: number };
+/** `note` replaces the number in the text alternative (e.g. "not trained"). */
+type Axis = { label: string; value: number; note?: string };
 
 const C = 120;
 const R = 90;
@@ -47,7 +48,7 @@ export function Radar({ title, axes }: { title: string; axes: Axis[] }) {
       </svg>
       <ul aria-label={title} className={styles.srOnly}>
         {axes.map((a) => (
-          <li key={a.label}>{`${a.label}: ${Math.round(a.value)}`}</li>
+          <li key={a.label}>{`${a.label}: ${a.note ?? Math.round(a.value)}`}</li>
         ))}
       </ul>
     </figure>

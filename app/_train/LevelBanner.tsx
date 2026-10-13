@@ -10,9 +10,10 @@ type Props = {
   rec: { direction: "up" | "down"; to: Level; avg: number; n: number };
   onMove: () => void;
   onStay: () => void;
+  error?: string;
 };
 
-export function LevelBanner({ current, rec, onMove, onStay }: Props) {
+export function LevelBanner({ current, rec, onMove, onStay, error }: Props) {
   const to = LEVEL_LABELS[rec.to];
   const text =
     rec.direction === "up"
@@ -22,6 +23,7 @@ export function LevelBanner({ current, rec, onMove, onStay }: Props) {
     <section aria-label="Level recommendation">
       <Card>
         <p className={styles.bannerText}>{text}</p>
+        {error ? <p role="status">{error}</p> : null}
         <div className={styles.bannerActions}>
           <Button onClick={onMove}>{`Move to ${to}`}</Button>
           <Button variant="secondary" onClick={onStay}>{`Stay at ${LEVEL_LABELS[current]}`}</Button>

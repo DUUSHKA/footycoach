@@ -51,7 +51,7 @@ it("shows the empty state with a link to Train when nothing is comparable", asyn
   await put("a", 1);
   view();
   expect(await screen.findByText("Compare needs at least two sessions of the same technique.")).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Train" })).toHaveAttribute("href", "/");
+  expect(screen.getByRole("link", { name: "Back to Train" })).toHaveAttribute("href", "/");
 });
 
 it("lists only eligible techniques and defaults A to the previous and B to the latest session", async () => {
@@ -146,4 +146,14 @@ it("says imported sessions have no clip", async () => {
   await put("b", 2, score(70), 3);
   view();
   expect(await screen.findByText("No clip for imported sessions.")).toBeInTheDocument();
+});
+
+it("adds the local time to session options that would read the same", async () => {
+  const when = (h: number, m: number) => new Date(2026, 9, 3, h, m).toISOString();
+  await put("a", 1, score(60));
+  await put("b", 3, { ...score(72), createdAt: when(9, 5) });
+  await put("c", 3, { ...score(72), createdAt: when(14, 5) });
+  view();
+  const options = within(await screen.findByRole("combobox", { name: "Session A" })).getAllByRole("option");
+  expect(options.map((o) => o.textContent)).toEqual(["3 Oct 2026 · 72 · 14:05", "3 Oct 2026 · 72 · 09:05", "1 Oct 2026 · 60"]);
 });

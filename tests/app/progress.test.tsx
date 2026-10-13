@@ -52,7 +52,7 @@ it("shows an empty state with a link to Train when nothing is scored", async () 
   await put("power", at(10), { legacy: true, result: { phaseScores: {} } });
   view();
   expect(await screen.findByText("No scored sessions yet. Analyse a clip to see your progress.")).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Go to Train" })).toHaveAttribute("href", "/");
+  expect(screen.getByRole("link", { name: "Back to Train" })).toHaveAttribute("href", "/");
   expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
 });
 
@@ -89,6 +89,17 @@ it("Overview draws the radar and lists trained counts and averages per category"
     within(within(panel).getByRole("row", { name })).getAllByRole("cell").map((c) => c.textContent);
   expect(cells(/^Shooting/)).toEqual([expect.stringMatching(/^2\/\d+$/), "66"]);
   expect(cells(/^Passing/)).toEqual([expect.stringMatching(/^0\/\d+$/), "–"]);
+});
+
+it("Overview text alternative says not trained for categories without sessions", async () => {
+  await seed();
+  view();
+  const panel = await openTab("Overview");
+  const items = within(within(panel).getByRole("list", { name: "Category averages" }))
+    .getAllByRole("listitem")
+    .map((li) => li.textContent);
+  expect(items).toContain("Shooting: 66");
+  expect(items).toContain("Passing: not trained");
 });
 
 it("Level shows progress bars, technique levels around the profile level, and history newest first", async () => {

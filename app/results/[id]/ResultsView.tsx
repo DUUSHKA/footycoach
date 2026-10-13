@@ -20,7 +20,7 @@ export function ResultsView({ id, storeP: injected, loadPros, badges }: Props) {
     return (
       <div className={styles.missing}>
         <p>This analysis doesn&apos;t exist.</p>
-        <Link href="/">Go home</Link>
+        <Link href="/">Back to Train</Link>
       </div>
     );
   }

@@ -101,4 +101,3 @@ export function compareDetails(a: AnalysisRecord, b: AnalysisRecord): Details {
 }
 
 /** "+4", "-4" or "±0". */
-export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `-${Math.abs(n)}` : "±0");

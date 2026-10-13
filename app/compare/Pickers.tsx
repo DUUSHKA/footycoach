@@ -5,6 +5,17 @@ import styles from "./compare.module.css";
 
 const MODE_LABELS: Record<CompareMode, string> = { single: "One rep", consistency: "Several reps" };
 
+/** "Today · 72"; when two sessions would read the same, the local time is added. */
+function sessionLabels(sessions: Selection["sessions"], now: Date): [string, string][] {
+  const base = sessions.map((s) => `${dayLabel(s.record.createdAt, now)} · ${s.score}`);
+  return sessions.map((s, i) => {
+    if (base.filter((b) => b === base[i]).length < 2) return [s.record.id, base[i]];
+    const d = new Date(s.record.createdAt);
+    const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    return [s.record.id, `${base[i]} · ${time}`];
+  });
+}
+
 export type Pick = { technique?: string; mode?: string; a?: string; b?: string };
 
 type FieldProps = { label: string; value: string; onChange: (v: string) => void; children: React.ReactNode };
@@ -22,8 +33,10 @@ function Field({ label, value, onChange, children }: FieldProps) {
 
 export function Pickers({ sel, now, onPick }: { sel: Selection; now: Date; onPick: (p: Pick) => void }) {
   const keep = { technique: sel.technique, mode: sel.mode, a: sel.a.record.id, b: sel.b.record.id };
-  const sessionOptions = sel.sessions.map((s) => (
-    <option key={s.record.id} value={s.record.id}>{`${dayLabel(s.record.createdAt, now)} · ${s.score}`}</option>
+  const sessionOptions = sessionLabels(sel.sessions, now).map(([id, label]) => (
+    <option key={id} value={id}>
+      {label}
+    </option>
   ));
   return (
     <div className={styles.pickers}>

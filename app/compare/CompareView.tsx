@@ -41,7 +41,7 @@ export function CompareView({ technique, mode, a, b, storeP: injected, now }: Pr
     return (
       <div className={styles.empty}>
         <p>Compare needs at least two sessions of the same technique.</p>
-        <Link href="/">Train</Link>
+        <Link href="/">Back to Train</Link>
       </div>
     );
   }

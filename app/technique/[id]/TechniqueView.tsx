@@ -13,7 +13,7 @@ import { physicalTechniques } from "@/content/techniques/physical";
 import { setPiecesTechniques } from "@/content/techniques/set_pieces";
 import { shootingTechniques } from "@/content/techniques/shooting";
 import { Button, Section } from "@/components/ui";
-import { TIER_LABELS } from "@/lib/progress/labels";
+import { signed, TIER_LABELS } from "@/lib/progress/labels";
 import { skillTier, techniqueStats } from "@/lib/progress/stats";
 import { useHistory } from "@/lib/store/hooks";
 import type { Store } from "@/lib/store/store";
@@ -31,7 +31,6 @@ const details: readonly Technique[] = [
   ...setPiecesTechniques,
 ];
 
-const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `-${Math.abs(n)}` : "±0");
 
 export function TechniqueView({ id, storeP, now }: { id: string; storeP?: Promise<Store>; now?: Date }) {
   const { items, loading } = useHistory(id, storeP);

@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { TrainHub } from "@/app/_train/TrainHub";
 import { createStore, openDb, type Store } from "@/lib/store/store";
 import type { AnalysisRecord } from "@/lib/store/types";
@@ -121,4 +121,17 @@ it("Move updates the level and the level history", async () => {
   const saved = await store.profile.get();
   expect(saved?.level).toBe("advanced");
   expect(saved?.levelHistory).toEqual([{ level: "advanced", at: expect.any(String), note: "Moved from Intermediate" }]);
+});
+
+it("shows a short status and logs to the crash log when the level cannot be saved", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  await store.profile.set(profileIn);
+  await seedHigh();
+  render(<TrainHub storeP={storeP} />);
+  const move = await screen.findByRole("button", { name: "Move to Advanced" });
+  vi.spyOn(store.profile, "set").mockRejectedValueOnce(new Error("disk full"));
+  fireEvent.click(move);
+  expect(await screen.findByText("Couldn't update your level.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Move to Advanced" })).toBeInTheDocument();
+  expect((await store.crashLog.list()).some((c) => c.message.includes("disk full"))).toBe(true);
 });

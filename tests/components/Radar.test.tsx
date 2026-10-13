@@ -39,6 +39,14 @@ describe("Radar", () => {
     expect(items).toHaveLength(8);
   });
 
+  it("reads a note in place of the number when an axis has one", () => {
+    const list = axes([66, 0, 0, 0, 0, 0, 0, 0]).map((a, i) => (i === 1 ? { ...a, note: "not trained" } : a));
+    render(<Radar title="Category averages" axes={list} />);
+    const items = within(screen.getByRole("list", { name: "Category averages" })).getAllByRole("listitem");
+    expect(items[1].textContent).toBe("Dribbling: not trained");
+    expect(items[0].textContent).toBe("Shooting: 66");
+  });
+
   it("uses no inline colours", () => {
     const { container } = render(<Radar title="Category averages" axes={axes([10, 20, 30, 40, 50, 60, 70, 80])} />);
     expect(container.innerHTML).not.toMatch(/#[0-9a-f]{3,6}\b/i);

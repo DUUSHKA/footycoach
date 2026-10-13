@@ -1,6 +1,5 @@
-import { CategoryIdSchema, type CategoryId, type Drill } from "@/content/schema";
+import { CategoryIdSchema, type CategoryId } from "@/content/schema";
 import type { TechniqueSummary } from "@/content/client";
-import { drills } from "@/content/drills";
 import type { AnalysisRecord } from "@/lib/store/types";
 import { modeKey, previousScored, scored } from "./score";
 
@@ -66,24 +65,6 @@ export function skillTier(best: number): "bronze" | "silver" | "gold" | "elite" 
   if (best < 75) return "silver";
   if (best < 90) return "gold";
   return "elite";
-}
-
-export function weakest(
-  stats: Map<string, TechniqueStats>,
-  index: TechniqueSummary[],
-  n = 3,
-): { techniqueId: string; best: number; drills: Drill[] }[] {
-  return index
-    .flatMap((t) => {
-      const s = stats.get(t.id);
-      return s ? [{ techniqueId: t.id, best: s.best }] : [];
-    })
-    .sort((a, b) => a.best - b.best)
-    .slice(0, n)
-    .map((w) => ({
-      ...w,
-      drills: (drills as readonly Drill[]).filter((d) => d.techniqueIds.includes(w.techniqueId)).slice(0, 2),
-    }));
 }
 
 export function untrained(stats: Map<string, TechniqueStats>, index: TechniqueSummary[], n = 3): TechniqueSummary[] {

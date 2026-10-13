@@ -1,5 +1,6 @@
 import { PhaseBar, ScoreDisplay } from "@/components/ui";
-import { signed, type Details } from "@/lib/progress/compare";
+import { type Details } from "@/lib/progress/compare";
+import { signed } from "@/lib/progress/labels";
 import styles from "./compare.module.css";
 
 const DASH = "–";

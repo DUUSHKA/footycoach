@@ -43,7 +43,7 @@ export function ProgressView({ storeP, now }: { storeP?: Promise<Store>; now?: D
       <div className={styles.empty}>
         <p>No scored sessions yet. Analyse a clip to see your progress.</p>
         <Link href="/" className={styles.link}>
-          Go to Train
+          Back to Train
         </Link>
       </div>
     );

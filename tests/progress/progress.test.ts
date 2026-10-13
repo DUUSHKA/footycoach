@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { techniqueIndex } from "@/content/client";
 import type { Level } from "@/content/schema";
 import { levelProgress, recentScores, recommendLevel, techniqueLevel } from "@/lib/progress/level";
+import { weakest } from "@/lib/progress/gaps";
 import { previousScored, scoreOf, scored } from "@/lib/progress/score";
-import { categoryScores, skillTier, techniqueStats, untrained, weakPhases, weakest } from "@/lib/progress/stats";
+import { categoryScores, skillTier, techniqueStats, untrained, weakPhases } from "@/lib/progress/stats";
 import type { AnalysisRecord } from "@/lib/store/types";
 import { consistency, okOutcome, refilmOutcome, single } from "../results/fixtures";
 

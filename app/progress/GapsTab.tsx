@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { techniqueIndex } from "@/content/client";
-import { untrained, weakest, weakPhases, type TechniqueStats } from "@/lib/progress/stats";
+import { weakest } from "@/lib/progress/gaps";
+import { untrained, weakPhases, type TechniqueStats } from "@/lib/progress/stats";
 import type { AnalysisRecord } from "@/lib/store/types";
 import { Block } from "./Block";
 import { techniqueName } from "./names";
