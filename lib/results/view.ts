@@ -2,6 +2,7 @@
 import type { Level } from "@/content/schema";
 import type { AnalysisOutcome, SingleResult } from "@/lib/engine/result";
 import type { Measurements } from "@/lib/measure/types";
+import { modeKey, scoreOf } from "@/lib/progress/score";
 import type { AnalysisRecord } from "@/lib/store/types";
 
 export type Fix = SingleResult["improvements"][number];
@@ -72,10 +73,6 @@ function asStored(r: AnalysisRecord): Stored | null {
   return r.result as Stored;
 }
 
-function scoreOf(r: AnalysisRecord): number | undefined {
-  return asLegacy(r)?.score ?? asStored(r)?.result.overallScore;
-}
-
 const phasesOf = (p: Record<string, number> | undefined) =>
   Object.entries(p ?? {}).map(([name, score]) => ({ name, score }));
 
@@ -99,7 +96,7 @@ function measurementRows(m: Measurements): Row[] {
 }
 
 export function toView(record: AnalysisRecord, previous?: AnalysisRecord): ResultsView | null {
-  const prevScore = previous ? scoreOf(previous) : undefined;
+  const prevScore = previous && modeKey(previous) === "single" ? (scoreOf(previous) ?? undefined) : undefined;
   const base = { techniqueId: record.techniqueId, levelLabel: LEVEL_LABELS[record.level] ?? "Intermediate" };
   const withDelta = (score: number) => (prevScore === undefined ? {} : { delta: score - prevScore });
 
