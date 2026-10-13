@@ -159,7 +159,10 @@ export async function runAnalysis(input: AnalyzeInput, deps: RunDeps): Promise<R
     );
   }
 
-  const outcome = mode.postProcess(main.value, { techniqueId: input.techniqueId, level });
+  // Space awareness (head up while carrying the ball) only applies to dribbling; for a
+  // strike "head down" is correct, so drop it if the model returns it anyway.
+  const raw = technique.category === "dribbling" ? main.value : { ...main.value, spaceAwareness: undefined };
+  const outcome = mode.postProcess(raw, { techniqueId: input.techniqueId, level });
   if (outcome.status === "ok" || outcome.status === "refilm") {
     if (proScores) outcome.result.proScores = proScores.scores;
     if (matchedProId) outcome.result.matchedProId = matchedProId;

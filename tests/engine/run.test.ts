@@ -150,6 +150,18 @@ describe("runAnalysis", () => {
     expect(out.calls).toBe(4);
   });
 
+  it("drops spaceAwareness for non-dribbling techniques and keeps it for dribbling", async () => {
+    const spaceAwareness = { headPosition: "down" as const, score: 70, observation: "o", tip: "t" };
+    const shot = setup({ main: ok(mainResult({ spaceAwareness })) });
+    const out = await runAnalysis(input(), shot.deps);
+    expect(out.outcome.status === "ok" && out.outcome.result.spaceAwareness).toBeFalsy();
+
+    const dribble = setup({ main: ok(mainResult({ spaceAwareness })) });
+    dribble.deps.content.getTechnique = () => ({ ...technique, category: "dribbling" });
+    const out2 = await runAnalysis(input(), dribble.deps);
+    expect(out2.outcome.status === "ok" && out2.outcome.result.spaceAwareness).toEqual(spaceAwareness);
+  });
+
   it("ignores a pre-check wrong-technique flag the main analysis overrules", async () => {
     const { deps } = setup({
       wrongTechnique: ok({ isCorrectTechnique: false, detectedTechnique: "Trivela", confidence: 80, reason: "outside foot" }),
