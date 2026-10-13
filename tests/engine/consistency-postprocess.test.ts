@@ -118,4 +118,24 @@ describe("consistencyPostProcess", () => {
     expect(o.reason).toBe("No complete reps were found. Film at least two reps.");
     expect(o.result.sessionScore).toBe(0);
   });
+
+  it("refilms a single rep with its own reason", () => {
+    const o = consistencyPostProcess(result({ reps: [rep(1, 80)], repsDetected: 1, bestRep: 1, worstRep: 1 }), ctx("elite"));
+    expect(o.status).toBe("refilm");
+    if (o.status !== "refilm") return;
+    expect(o.reason).toBe("Only one complete rep was found. Film at least two reps.");
+    expect(o.result.sessionScore).toBe(80);
+  });
+
+  it("keeps precedence: wrongTechnique, then low confidence, then rep count", () => {
+    const one = { reps: [rep(1, 80)], repsDetected: 1, bestRep: 1, worstRep: 1 };
+    expect(consistencyPostProcess(result({ ...one, wrongTechniqueDetected: true }), ctx("elite")).status).toBe("wrongTechnique");
+    const low = consistencyPostProcess(result({ ...one, confidenceScore: 20, confidenceReason: "blurry" }), ctx("elite"));
+    expect(low.status === "refilm" && low.reason).toBe("blurry");
+  });
+
+  it("accepts exactly two reps", () => {
+    const two = { reps: [rep(1, 60), rep(2, 80)], repsDetected: 2, bestRep: 2, worstRep: 1 };
+    expect(consistencyPostProcess(result(two), ctx("elite")).status).toBe("ok");
+  });
 });

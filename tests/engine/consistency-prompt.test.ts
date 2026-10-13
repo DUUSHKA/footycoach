@@ -47,6 +47,10 @@ describe("CONSISTENCY_SECTIONS", () => {
     expect(p).toMatch(/do not inflate/i);
   });
 
+  it("asks for every detected rep to be scored on the same standard and included", () => {
+    expect(prompt()).toContain("Score every rep you detect on the same standard and include every complete rep");
+  });
+
   it("includes the four consistency bands and the confidence rubric", () => {
     const p = prompt();
     expect(p).toContain("85+");

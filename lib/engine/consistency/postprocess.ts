@@ -6,6 +6,7 @@ import type { ConsistencyResult, StoredConsistencyResult } from "./result";
 
 const REFILM_BELOW = 50;
 const NO_REPS_REASON = "No complete reps were found. Film at least two reps.";
+const ONE_REP_REASON = "Only one complete rep was found. Film at least two reps.";
 
 type Rep = ConsistencyResult["reps"][number];
 
@@ -64,8 +65,9 @@ export function consistencyPostProcess(
       result,
     };
   }
-  if (normalized.reps.length === 0) {
-    return { status: "refilm", reason: NO_REPS_REASON, filmingTips: refilmTips(ctx.techniqueId), result };
+  if (normalized.reps.length < 2) {
+    const reason = normalized.reps.length === 0 ? NO_REPS_REASON : ONE_REP_REASON;
+    return { status: "refilm", reason, filmingTips: refilmTips(ctx.techniqueId), result };
   }
   return { status: "ok", result };
 }

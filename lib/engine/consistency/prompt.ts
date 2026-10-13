@@ -37,7 +37,7 @@ const confidenceSection = (): string =>
 const requiredSection = (): string => `REQUIRED FIELDS — include ALL of these. Keep every text field concise (1-2 sentences):
 - wrongTechniqueDetected (boolean) and wrongTechniqueReason.
 - confidenceScore (0-100; below 50 if reps or key moments are unclear) and confidenceReason. ${CONFIDENCE_RUBRIC}
-- repsDetected: the number of attempts found.
+- repsDetected: the number of attempts found. Score every rep you detect on the same standard and include every complete rep.
 - reps: one item per rep with repNumber (1, 2, 3, ...), startTime and endTime ("m:ss.s", e.g. "0:02.4", to the tenth of a second), score (0-100), quality ("clean", "decent", "rough" or "poor") and keyObservation (one sentence on what defined THIS rep).
 - consistencyScore (0-100, using the bands above) and consistencyRating ("very consistent", "fairly consistent", "inconsistent" or "erratic").
 - bestRep and worstRep: rep numbers.
