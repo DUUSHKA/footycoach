@@ -6,3 +6,5 @@ export { ScoreDisplay } from "./ScoreDisplay";
 export { PhaseBar } from "./PhaseBar";
 export { VideoPlayer } from "./VideoPlayer";
 export type { Marker, VideoPlayerHandle } from "./VideoPlayer";
+export { Radar } from "./Radar";
+export { Tabs } from "./Tabs";

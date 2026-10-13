@@ -1,0 +1,164 @@
+import "fake-indexeddb/auto";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, expect, it } from "vitest";
+import { ProgressView } from "@/app/progress/ProgressView";
+import { createStore, openDb, type Store } from "@/lib/store/store";
+import type { AnalysisRecord } from "@/lib/store/types";
+import { consistencyOk, okOutcome } from "../results/fixtures";
+
+let n = 0;
+let store: Store;
+let storeP: Promise<Store>;
+const now = new Date(2026, 9, 20, 12);
+const at = (day: number, h = 9) => new Date(2026, 9, day, h).toISOString();
+
+beforeEach(async () => {
+  store = createStore(await openDb(`progress-test-${n++}`));
+  storeP = Promise.resolve(store);
+});
+
+async function put(techniqueId: string, createdAt: string, over: Partial<AnalysisRecord> = {}) {
+  const r: AnalysisRecord = {
+    id: `r${n}-${techniqueId}-${createdAt}`,
+    userId: "local",
+    schemaVersion: 1,
+    mode: "single",
+    techniqueId,
+    level: "intermediate",
+    result: okOutcome(),
+    createdAt,
+    ...over,
+  };
+  await store.db.put("analyses", r);
+}
+
+// power 60 then 82 (Run-up 50 then 70), low_shot 50 then 45, roulette 90 once.
+async function seed() {
+  await put("power", at(10), { result: okOutcome({ overallScore: 60, phaseScores: { "Run-up": 50, "Plant foot": 65 } }) });
+  await put("power", at(11), { result: okOutcome({ overallScore: 82 }) });
+  await put("low_shot", at(12), { result: okOutcome({ overallScore: 50 }) });
+  await put("low_shot", at(13), { result: okOutcome({ overallScore: 45 }) });
+  await put("roulette", at(9), { result: okOutcome({ overallScore: 90 }) });
+}
+
+const view = () => render(<ProgressView storeP={storeP} now={now} />);
+const openTab = async (name: string) => {
+  fireEvent.click(await screen.findByRole("tab", { name }));
+  return screen.getByRole("tabpanel", { name });
+};
+const region = (panel: HTMLElement, name: string) => within(within(panel).getByRole("region", { name }));
+
+it("shows an empty state with a link to Train when nothing is scored", async () => {
+  await put("power", at(10), { legacy: true, result: { phaseScores: {} } });
+  view();
+  expect(await screen.findByText("No scored sessions yet. Analyse a clip to see your progress.")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Go to Train" })).toHaveAttribute("href", "/");
+  expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+});
+
+it("has five tabs, Scores first, a summary line and a compare link", async () => {
+  await seed();
+  view();
+  const tabs = await screen.findAllByRole("tab");
+  expect(tabs.map((t) => t.textContent)).toEqual(["Scores", "Overview", "Level", "Badges", "Gaps"]);
+  expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByText("5 scored sessions · 3 techniques trained")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Compare two sessions" })).toHaveAttribute("href", "/compare");
+});
+
+it("Scores lists each trained technique, newest session first, with best, latest, average, trend and count", async () => {
+  await seed();
+  await put("roulette", at(1), { mode: "consistency", result: consistencyOk({ sessionScore: 70 }) });
+  view();
+  const panel = await screen.findByRole("tabpanel", { name: "Scores" });
+  const rows = within(panel).getAllByRole("row").slice(1);
+  expect(rows.map((r) => [r.querySelector("th")?.textContent, ...within(r).getAllByRole("cell").map((c) => c.textContent)])).toEqual([
+    ["Low Shot", "50", "45", "48", "-5", "2"],
+    ["Power Shot", "82", "82", "71", "+22", "2"],
+    ["Roulette", "90", "90", "80", "–", "2"],
+  ]);
+  expect(within(rows[0]).getByRole("link", { name: "Low Shot" })).toHaveAttribute("href", "/technique/low_shot");
+});
+
+it("Overview draws the radar and lists trained counts and averages per category", async () => {
+  await seed();
+  const { container } = view();
+  const panel = await openTab("Overview");
+  expect(container.querySelectorAll("[data-axis]")).toHaveLength(8);
+  const cells = (name: RegExp) =>
+    within(within(panel).getByRole("row", { name })).getAllByRole("cell").map((c) => c.textContent);
+  expect(cells(/^Shooting/)).toEqual([expect.stringMatching(/^2\/\d+$/), "66"]);
+  expect(cells(/^Passing/)).toEqual([expect.stringMatching(/^0\/\d+$/), "–"]);
+});
+
+it("Level shows progress bars, technique levels around the profile level, and history newest first", async () => {
+  await seed();
+  await store.profile.set({
+    name: "Sam",
+    foot: "right",
+    level: "advanced",
+    units: "metric",
+    proGender: "all",
+    levelHistory: [
+      { level: "intermediate", at: at(1), note: "Moved from Beginner" },
+      { level: "advanced", at: at(5), note: "Moved from Intermediate" },
+    ],
+  });
+  view();
+  const panel = await openTab("Level");
+  const bar = (name: string) => within(panel).getByText(name).parentElement;
+  expect(bar("Average 75 or higher")).toHaveTextContent("87");
+  expect(bar("60% of sessions 78 or higher")).toHaveTextContent("67");
+  expect(bar("Overall")).toHaveTextContent("77");
+  expect(region(panel, "Above your level").getByRole("listitem")).toHaveTextContent("Power Shot · Semi-pro");
+  expect(region(panel, "Needs work for your level").getByRole("listitem")).toHaveTextContent("Low Shot · Intermediate");
+  expect(region(panel, "Level history").getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+    "Advanced · 5 Oct 2026 · Moved from Intermediate",
+    "Intermediate · 1 Oct 2026 · Moved from Beginner",
+  ]);
+});
+
+it("Level explains what is missing with few scores and no history", async () => {
+  await put("power", at(10), { result: okOutcome({ overallScore: 70 }) });
+  view();
+  const panel = await openTab("Level");
+  expect(within(panel).getByText("Score 3 sessions to see your level progress.")).toBeInTheDocument();
+  expect(within(panel).getByText("No level changes yet.")).toBeInTheDocument();
+});
+
+it("Badges shows earned badges with their date, unearned ones dimmed, and tiers per technique", async () => {
+  await seed();
+  await store.db.put("badges", { id: "badge:sniper", userId: "local", schemaVersion: 1, badgeId: "sniper", earnedAt: at(13) });
+  view();
+  const panel = await openTab("Badges");
+  const items = within(within(panel).getByRole("list", { name: "Badges" })).getAllByRole("listitem");
+  expect(items).toHaveLength(10);
+  const sniper = items.find((li) => li.textContent?.includes("Top corner sniper"));
+  expect(sniper).toHaveTextContent("Earned 13 Oct 2026");
+  expect(sniper).toHaveAttribute("data-earned", "true");
+  const finisher = items.find((li) => li.textContent?.includes("Clinical finisher"));
+  expect(finisher).toHaveTextContent("Gold on 3 shooting techniques");
+  expect(finisher).toHaveTextContent("Not earned yet");
+  expect(finisher).toHaveAttribute("data-earned", "false");
+  const tiers = within(within(panel).getByRole("list", { name: "Technique tiers" })).getAllByRole("listitem");
+  expect(tiers.map((li) => li.textContent)).toEqual(["Low Shot · Bronze", "Power Shot · Gold", "Roulette · Elite"]);
+});
+
+it("Gaps shows weakest techniques with drills, weak phases and untrained techniques", async () => {
+  await seed();
+  view();
+  const panel = await openTab("Gaps");
+  const weakest = region(panel, "Weakest techniques").getAllByRole("listitem");
+  expect(weakest.map((li) => li.querySelector("a")?.textContent)).toEqual(["Low Shot", "Power Shot", "Roulette"]);
+  expect(weakest[0]).toHaveTextContent("Best 50");
+  expect(weakest[0]).toHaveTextContent("Low Shot Finishing · Cutback Finishing Circuit");
+  const phases = region(panel, "Weakest phases").getAllByRole("listitem");
+  expect(phases[0]).toHaveTextContent("Power Shot · Run-up · 60");
+  expect(phases.length).toBeLessThanOrEqual(4);
+  const untrained = region(panel, "Not tried yet").getAllByRole("link");
+  expect(untrained.map((a) => a.getAttribute("href"))).toEqual([
+    "/technique/inside_foot_curl",
+    "/technique/driven_curl",
+    "/technique/chip",
+  ]);
+});

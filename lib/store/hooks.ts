@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { ProfileInput, Store } from "./store";
-import type { AnalysisRecord, Profile } from "./types";
+import type { AnalysisRecord, BadgeRecord, Profile } from "./types";
 import { useStoreP } from "./useStoreP";
 
 export { STORAGE_UNAVAILABLE, useStoreP } from "./useStoreP";
@@ -61,6 +61,27 @@ export function useHistory(techniqueId?: string, injected?: Promise<Store>) {
   }, [storeP, techniqueId, key]);
 
   return { items, loading: !failed && loadedKey !== key, failed };
+}
+
+export function useBadges(injected?: Promise<Store>) {
+  const { storeP, failed } = useStoreP(injected);
+  const [badges, setBadges] = useState<BadgeRecord[]>([]);
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    if (!storeP) return;
+    let live = true;
+    storeP
+      .then((s) => s.badges.list())
+      .then((b) => live && setBadges(b))
+      .catch(() => undefined)
+      .finally(() => live && setDone(true));
+    return () => {
+      live = false;
+    };
+  }, [storeP]);
+
+  return { badges, loading: !failed && !done, failed };
 }
 
 export function useStorageUsage(injected?: Promise<Store>) {
