@@ -212,8 +212,9 @@ describe("runAnalysis in consistency mode", () => {
   const wrongFlag = ok({ isCorrectTechnique: false, detectedTechnique: "Dribbling", confidence: 70, reason: "dribbling seen" });
 
   it("runs only the slow-mo and wrong-technique pre-checks, then one main call with the consistency schema", async () => {
-    const { deps, calls, mainCall } = setup({ main: ok(consistencyResult()) });
+    const { deps, calls, mainCall, getPros } = setup({ main: ok(consistencyResult()) });
     const out = await runAnalysis(input({ mode: "consistency" }), deps);
+    expect(getPros).not.toHaveBeenCalled();
     const pre = calls.filter((c) => c.model === ENGINE_CONFIG.precheck.id);
     expect(pre.map((c) => c.schema)).toEqual([slowMoCheck.schema, wrongTechniqueCheck.schema]);
     expect(calls.some((c) => c.schema === proScoresCheck.schema)).toBe(false);

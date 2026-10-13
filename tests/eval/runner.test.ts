@@ -112,6 +112,12 @@ describe("clipPasses", () => {
       expect(r).toMatchObject({ pass: false, medianReps: 3 });
       expect(r.reasons).toEqual(["median reps 3, expected 4"]);
     });
+    it("fails an even number of ok runs that gives a half-rep median", () => {
+      const error = { status: "error", message: "boom" } as unknown as AnalysisOutcome;
+      const r = clipPasses(m, [con(4), con(3), error]);
+      expect(r).toMatchObject({ pass: false, medianReps: 3.5 });
+      expect(r.reasons).toEqual(["median reps 3.5, expected 4"]);
+    });
     it("checks scoreRange on the median sessionScore", () => {
       const r = clipPasses(m, [con(4, 90), con(4, 95), con(4, 10)]);
       expect(r.pass).toBe(false);

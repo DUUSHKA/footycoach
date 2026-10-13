@@ -25,11 +25,15 @@ function pick(reps: Rep[], better: (a: number, b: number) => boolean): number {
 export function normalizeConsistency(r: ConsistencyResult): ConsistencyResult {
   const numbers = new Set(r.reps.map((x) => x.repNumber));
   const empty = r.reps.length === 0;
+  const bestRep = empty || numbers.has(r.bestRep) ? r.bestRep : pick(r.reps, (a, b) => a > b);
+  const scores = new Set(r.reps.map((x) => x.score));
+  // Equal best and worst while scores differ is model bookkeeping noise: recompute worst.
+  const worstValid = numbers.has(r.worstRep) && !(r.worstRep === bestRep && scores.size > 1);
   return {
     ...r,
     repsDetected: r.reps.length,
-    bestRep: empty || numbers.has(r.bestRep) ? r.bestRep : pick(r.reps, (a, b) => a > b),
-    worstRep: empty || numbers.has(r.worstRep) ? r.worstRep : pick(r.reps, (a, b) => a < b),
+    bestRep,
+    worstRep: empty || worstValid ? r.worstRep : pick(r.reps, (a, b) => a < b),
   };
 }
 

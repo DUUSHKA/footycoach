@@ -50,12 +50,18 @@ describe("normalizeConsistency", () => {
   });
 
   it("keeps valid best and worst, and does not mutate", () => {
-    const r = result({ repsDetected: 5, bestRep: 2, worstRep: 2 });
+    const r = result({ repsDetected: 5, bestRep: 2, worstRep: 3 });
     const n = normalizeConsistency(r);
     expect(n.bestRep).toBe(2);
-    expect(n.worstRep).toBe(2);
+    expect(n.worstRep).toBe(3);
     expect(r.repsDetected).toBe(5);
     expect(n).not.toBe(r);
+  });
+
+  it("recomputes worst when best and worst are valid but equal while scores differ", () => {
+    const n = normalizeConsistency(result({ bestRep: 2, worstRep: 2 }));
+    expect(n.bestRep).toBe(2);
+    expect(n.worstRep).toBe(1);
   });
 
   it("handles zero reps", () => {
