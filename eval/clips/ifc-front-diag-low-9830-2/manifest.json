@@ -1,0 +1,16 @@
+{
+  "name": "ifc-front-diag-low-9830-2",
+  "techniqueId": "inside_foot_curl",
+  "level": "semi_pro",
+  "mode": "single",
+  "case": "clean",
+  "durationSec": 3.33,
+  "expected": {
+    "status": "ok",
+    "scoreRange": [
+      50,
+      85
+    ]
+  },
+  "notes": "From D:/test/IMG_9830 (2).mov. Camera: diagonal_front, waist, medium. Right-footed. scoreRange provisional until an old-app baseline is recorded."
+}

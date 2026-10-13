@@ -1,0 +1,16 @@
+{
+  "name": "ifc-front-diag-low-9830-1",
+  "techniqueId": "inside_foot_curl",
+  "level": "semi_pro",
+  "mode": "single",
+  "case": "clean",
+  "durationSec": 4.09,
+  "expected": {
+    "status": "ok",
+    "scoreRange": [
+      50,
+      85
+    ]
+  },
+  "notes": "From D:/test/IMG_9830 (1).mov. Camera: front, low, medium. Right-footed. scoreRange provisional until an old-app baseline is recorded."
+}

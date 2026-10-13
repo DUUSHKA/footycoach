@@ -1,0 +1,16 @@
+{
+  "name": "ifc-side-on-9831",
+  "techniqueId": "inside_foot_curl",
+  "level": "semi_pro",
+  "mode": "single",
+  "case": "clean",
+  "durationSec": 4.66,
+  "expected": {
+    "status": "ok",
+    "scoreRange": [
+      50,
+      85
+    ]
+  },
+  "notes": "From D:/test/IMG_9831.mov. Camera: side_on_kicking_side, low, medium. Right-footed. scoreRange provisional until an old-app baseline is recorded."
+}

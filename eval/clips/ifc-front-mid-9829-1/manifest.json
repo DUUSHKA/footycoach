@@ -1,0 +1,16 @@
+{
+  "name": "ifc-front-mid-9829-1",
+  "techniqueId": "inside_foot_curl",
+  "level": "semi_pro",
+  "mode": "single",
+  "case": "clean",
+  "durationSec": 4.04,
+  "expected": {
+    "status": "ok",
+    "scoreRange": [
+      50,
+      85
+    ]
+  },
+  "notes": "From D:/test/IMG_9829 (1).mov. Camera: front, waist, medium. Right-footed. scoreRange provisional until an old-app baseline is recorded."
+}
