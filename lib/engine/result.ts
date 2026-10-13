@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import type { Measurements } from "@/lib/measure/types";
 
-const score = z.number().int().min(0).max(100);
+export const score = z.number().int().min(0).max(100);
 
 export const SingleResultSchema = z.object({
   wrongTechniqueDetected: z.boolean(),
@@ -68,9 +68,9 @@ export type StoredResult = SingleResult & {
   measurements?: Measurements;
 };
 
-export type AnalysisOutcome =
-  | { status: "ok"; result: StoredResult }
-  | { status: "refilm"; reason: string; filmingTips: string[]; result: StoredResult }
+export type AnalysisOutcome<R = StoredResult> =
+  | { status: "ok"; result: R }
+  | { status: "refilm"; reason: string; filmingTips: string[]; result: R }
   | { status: "wrongTechnique"; detected: string; reason: string; confidence: number }
   | { status: "error"; message: string };
 
