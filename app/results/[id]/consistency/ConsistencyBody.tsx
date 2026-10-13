@@ -1,0 +1,65 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { Card, ScoreDisplay, type VideoPlayerHandle } from "@/components/ui";
+import type { ConsistencyView } from "@/lib/results/consistencyView";
+import { buildRepMarkers, fixSeekTime } from "@/lib/results/markers";
+import styles from "../results.module.css";
+import { RefilmCard } from "../sections/RefilmCard";
+import { Replay } from "../sections/Replay";
+import own from "./consistency.module.css";
+import { DrillNext, VariesSolid } from "./ConsistencySections";
+import { RepList } from "./RepList";
+
+type Props = { view: ConsistencyView; techniqueName: string; videoUrl?: string };
+
+export function ConsistencyBody({ view, techniqueName, videoUrl }: Props) {
+  const [showAnyway, setShowAnyway] = useState(false);
+  const [duration, setDuration] = useState<number>();
+  const player = useRef<VideoPlayerHandle>(null);
+  const hidden = view.refilm !== undefined && !showAnyway;
+  // Jump buttons only when there is a clip, its length is known and the start time fits it.
+  const seekable = (timestamp: string) => (videoUrl ? fixSeekTime(timestamp, duration) : null);
+  const seek = (sec: number) => player.current?.seekTo(sec);
+
+  return (
+    <div className={styles.results}>
+      <h1 className={styles.heading}>{techniqueName}</h1>
+      {view.refilm ? (
+        <RefilmCard
+          techniqueId={view.techniqueId}
+          mode="consistency"
+          refilm={view.refilm}
+          onShowAnyway={showAnyway ? undefined : () => setShowAnyway(true)}
+        />
+      ) : null}
+      {hidden ? null : (
+        <>
+          <Replay
+            src={videoUrl}
+            markers={buildRepMarkers(view.reps, duration)}
+            playerRef={player}
+            onDuration={setDuration}
+          />
+          <div className={own.score}>
+            <ScoreDisplay score={view.score} label={view.rating} delta={view.delta} confidence={view.confidence} />
+            <p className={own.muted}>{`${view.repsDetected} reps detected`}</p>
+            <p className={own.muted}>{view.confidenceReason}</p>
+          </div>
+          <Card>
+            <div className={own.stack}>
+              <h2 className={own.title}>Coach&apos;s verdict</h2>
+              <p className={own.text}>{view.coachVerdict}</p>
+              <p className={own.text}>{view.varianceAnalysis}</p>
+            </div>
+          </Card>
+          <RepList reps={view.reps} seekable={seekable} onSeek={seek} />
+          <div>
+            <VariesSolid varies={view.whatVaries} solid={view.whatStaysSolid} />
+            <DrillNext drill={view.drill} nextStep={view.nextStep} />
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

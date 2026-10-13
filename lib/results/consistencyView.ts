@@ -1,0 +1,93 @@
+// Pure adapter from a stored consistency record to what the consistency results screen shows.
+import type { StoredConsistencyResult } from "@/lib/engine/consistency/result";
+import type { AnalysisOutcome } from "@/lib/engine/result";
+import type { AnalysisRecord } from "@/lib/store/types";
+
+type Raw = StoredConsistencyResult;
+
+export type RepView = {
+  number: number;
+  startTime: string;
+  endTime: string;
+  score: number;
+  quality: string;
+  keyObservation: string;
+  tag?: "Best" | "Weakest";
+};
+
+export type ConsistencyView = {
+  status: "ok" | "refilm";
+  techniqueId: string;
+  score: number;
+  rating: string;
+  delta?: number;
+  confidence: number;
+  confidenceReason: string;
+  repsDetected: number;
+  reps: RepView[];
+  whatVaries: string[];
+  whatStaysSolid: string[];
+  varianceAnalysis: string;
+  coachVerdict: string;
+  drill: Raw["focusDrill"];
+  nextStep: string;
+  refilm?: { reason: string; filmingTips: string[] };
+};
+
+type Stored = Extract<AnalysisOutcome<Raw>, { status: "ok" | "refilm" }>;
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
+
+function asStored(r: AnalysisRecord): Stored | null {
+  if (r.mode !== "consistency" || r.legacy || !isObj(r.result)) return null;
+  const o = r.result as { status?: unknown; result?: unknown };
+  if (o.status !== "ok" && o.status !== "refilm") return null;
+  if (!isObj(o.result) || typeof o.result.consistencyScore !== "number" || !Array.isArray(o.result.reps)) return null;
+  return r.result as Stored;
+}
+
+const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+function tagOf(n: number, r: Raw): RepView["tag"] {
+  if (n === r.bestRep) return "Best";
+  if (n === r.worstRep && r.reps.length > 1) return "Weakest";
+  return undefined;
+}
+
+export function toConsistencyView(record: AnalysisRecord, previous?: AnalysisRecord): ConsistencyView | null {
+  const stored = asStored(record);
+  if (!stored) return null;
+  const r = stored.result;
+  const prev = previous ? asStored(previous)?.result.consistencyScore : undefined;
+  return {
+    status: stored.status,
+    techniqueId: record.techniqueId,
+    score: r.consistencyScore,
+    rating: sentence(r.consistencyRating),
+    ...(prev === undefined ? {} : { delta: r.consistencyScore - prev }),
+    confidence: r.confidenceScore,
+    confidenceReason: r.confidenceReason,
+    repsDetected: r.repsDetected,
+    reps: r.reps.map((rep) => {
+      const tag = tagOf(rep.repNumber, r);
+      return {
+        number: rep.repNumber,
+        startTime: rep.startTime,
+        endTime: rep.endTime,
+        score: rep.score,
+        quality: sentence(rep.quality),
+        keyObservation: rep.keyObservation,
+        ...(tag ? { tag } : {}),
+      };
+    }),
+    whatVaries: r.whatVaries ?? [],
+    whatStaysSolid: r.whatStaysSolid ?? [],
+    varianceAnalysis: r.varianceAnalysis,
+    coachVerdict: r.coachVerdict,
+    drill: r.focusDrill,
+    nextStep: r.nextStep,
+    ...(stored.status === "refilm"
+      ? { refilm: { reason: stored.reason, filmingTips: stored.filmingTips.slice(0, 4) } }
+      : {}),
+  };
+}

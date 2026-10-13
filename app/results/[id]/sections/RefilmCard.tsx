@@ -3,11 +3,14 @@ import styles from "./sections.module.css";
 
 type Props = {
   techniqueId: string;
+  /** Set for a consistency record so "Film again" opens the analyse screen in that mode. */
+  mode?: "consistency";
   refilm: { reason: string; filmingTips: string[] };
   onShowAnyway?: () => void;
 };
 
-export function RefilmCard({ techniqueId, refilm, onShowAnyway }: Props) {
+export function RefilmCard({ techniqueId, mode, refilm, onShowAnyway }: Props) {
+  const href = `/analyze?technique=${encodeURIComponent(techniqueId)}${mode ? `&mode=${mode}` : ""}`;
   return (
     <Card>
       <div className={styles.stack}>
@@ -21,7 +24,7 @@ export function RefilmCard({ techniqueId, refilm, onShowAnyway }: Props) {
           </ul>
         ) : null}
         <div className={styles.actions}>
-          <Button href={`/analyze?technique=${encodeURIComponent(techniqueId)}`}>Film again</Button>
+          <Button href={href}>Film again</Button>
           {onShowAnyway ? (
             <Button variant="secondary" onClick={onShowAnyway}>
               Show the analysis anyway

@@ -1,4 +1,5 @@
 import type { AnalysisOutcome, SingleResult } from "@/lib/engine/result";
+import type { StoredConsistencyResult } from "@/lib/engine/consistency/result";
 import type { Measurements } from "@/lib/measure/types";
 
 export const single = (over: Partial<SingleResult> = {}): SingleResult => ({
@@ -54,4 +55,41 @@ export const refilmOutcome = (): AnalysisOutcome => ({
   reason: "The ball was out of frame.",
   filmingTips: ["Film from the side", "Keep the ball in frame", "Use good light", "Hold the phone still", "Fifth tip"],
   result: single({ confidenceScore: 40 }),
+});
+
+export const consistency = (over: Partial<StoredConsistencyResult> = {}): StoredConsistencyResult => ({
+  wrongTechniqueDetected: false,
+  wrongTechniqueReason: "",
+  confidenceScore: 78,
+  confidenceReason: "All reps in frame",
+  repsDetected: 3,
+  reps: [
+    { repNumber: 1, startTime: "0:01.0", endTime: "0:02.5", score: 64, quality: "decent", keyObservation: "Plant foot drifted wide" },
+    { repNumber: 2, startTime: "0:03.0", endTime: "0:04.5", score: 81, quality: "clean", keyObservation: "Locked ankle through contact" },
+    { repNumber: 3, startTime: "0:05.0", endTime: "0:06.5", score: 47, quality: "rough", keyObservation: "Leaned back on contact" },
+  ],
+  consistencyScore: 68,
+  consistencyRating: "fairly consistent",
+  bestRep: 2,
+  worstRep: 3,
+  whatVaries: ["Plant foot distance"],
+  whatStaysSolid: ["Head over the ball"],
+  varianceAnalysis: "The plant foot moves when you rush.",
+  coachVerdict: "Same shape, the plant wanders.",
+  focusDrill: { name: "Gate plants", description: "Plant between two cones", reps: "4x8" },
+  nextStep: "Slow the run-up.",
+  sessionScore: 69,
+  ...over,
+});
+
+export const consistencyOk = (over: Partial<StoredConsistencyResult> = {}): AnalysisOutcome<StoredConsistencyResult> => ({
+  status: "ok",
+  result: consistency(over),
+});
+
+export const consistencyRefilm = (): AnalysisOutcome<StoredConsistencyResult> => ({
+  status: "refilm",
+  reason: "The reps were hard to tell apart.",
+  filmingTips: ["Pause between reps"],
+  result: consistency({ confidenceScore: 42 }),
 });

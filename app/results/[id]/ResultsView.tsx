@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { Store } from "@/lib/store/store";
 import { STORAGE_UNAVAILABLE, useStoreP } from "@/lib/store/useStoreP";
+import { ConsistencyBody } from "./consistency/ConsistencyBody";
 import { ResultsBody } from "./ResultsBody";
 import styles from "./results.module.css";
 import { useResultsData, type LoadPros } from "./useResultsData";
@@ -21,6 +22,9 @@ export function ResultsView({ id, storeP: injected, loadPros }: Props) {
         <Link href="/">Go home</Link>
       </div>
     );
+  }
+  if (data.mode === "consistency") {
+    return <ConsistencyBody view={data.view} techniqueName={data.techniqueName} videoUrl={data.videoUrl} />;
   }
   return <ResultsBody view={data.view} techniqueName={data.techniqueName} videoUrl={data.videoUrl} pro={data.pro} />;
 }

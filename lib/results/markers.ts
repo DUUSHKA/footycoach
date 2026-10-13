@@ -1,6 +1,7 @@
 // Shared with the browser: type-only imports from the engine.
 import type { Marker } from "@/components/ui/VideoPlayer";
 import type { SingleResult } from "@/lib/engine/result";
+import type { RepView } from "@/lib/results/consistencyView";
 import { parseTimestamp } from "@/lib/time";
 
 type MarkerSource = Pick<SingleResult, "contactAt" | "improvements">;
@@ -28,4 +29,14 @@ export function buildMarkers(result: MarkerSource, durationSec?: number): Marker
 export function fixSeekTime(timestamp: string, durationSec: number | undefined): number | null {
   if (durationSec === undefined) return null;
   return inClip(timestamp, durationSec);
+}
+
+/** One marker per rep at its start; the weakest rep is a fix marker. Unusable start times are skipped. */
+export function buildRepMarkers(reps: RepView[], durationSec?: number): Marker[] {
+  return reps.flatMap((rep) => {
+    const t = inClip(rep.startTime, durationSec);
+    if (t === null) return [];
+    const kind: Marker["kind"] = rep.tag === "Weakest" ? "fix" : "contact";
+    return [{ id: `rep-${rep.number}`, timeSec: t, label: `Rep ${rep.number}`, kind }];
+  });
 }
