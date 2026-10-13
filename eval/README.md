@@ -25,7 +25,7 @@ Each filmed clip lives in its own folder under `eval/clips/<name>/`.
 - `--compare`: configs A (`gemini-3.8-flash` fixedFps), B (`gemini-3.8-flash` agentic), C (`gemini-3.1-pro-preview` fixedFps). Not combinable with `--model` or `--video`.
 - `--runs N`: analyses per clip (default 3). `--only a,b`: only those clip names.
 
-Pass rules: the majority status over the runs must equal `expected.status` (a tie is "no majority status" and fails); `scoreRange` is checked on the median `overallScore`; `mustMention` terms must appear (case-insensitive) in the improvements of the median run; `slow_motion` clips need the slow-motion pre-check to fire in most runs. `consistency` clips are skipped (counted as neither pass nor fail) until phase 3.
+Pass rules: the majority status over the runs must equal `expected.status` (a tie is "no majority status" and fails); `scoreRange` is checked on the median `overallScore`; `mustMention` terms must appear (case-insensitive) in the improvements of the median run; `slow_motion` clips need the slow-motion pre-check to fire in most runs. `consistency` clips run in consistency mode: the majority status must match, and the median `repsDetected` over ok runs must equal `expected.reps`; `scoreRange`, when present, is checked on the median `sessionScore`. `mustMention` is not used for them.
 
 Optional manifest fields:
 - `expected.contactAt` (seconds): a "contact hit" is a median-run `contactAt` within 0.3 s of it. It is reported, not part of pass/fail.
@@ -33,4 +33,4 @@ Optional manifest fields:
 
 Uploads are cached in `eval/.cache/uploads.json` (gitignored) per clip name and reused until 47 h old or until the file size changes.
 
-Reports go to `eval/runs/<ISO timestamp, colons as dashes>--<config label>.json` and `.md`. With `--compare` one pair labelled `compare` holds all three configs plus a comparison table. Cost prices tokens per model actually called (pre-checks at the pre-check model's rate), using `ENGINE_CONFIG` prices and `PRICES` in `scripts/eval/report.ts` for other models; an unknown model shows `n/a`. Cost per analysis divides by runs that returned an outcome; crashed runs are listed apart. `consistency` clips are skipped before upload and analysis. A bad manifest is reported and skipped (an error row).
+Reports go to `eval/runs/<ISO timestamp, colons as dashes>--<config label>.json` and `.md`. With `--compare` one pair labelled `compare` holds all three configs plus a comparison table. Cost prices tokens per model actually called (pre-checks at the pre-check model's rate), using `ENGINE_CONFIG` prices and `PRICES` in `scripts/eval/report.ts` for other models; an unknown model shows `n/a`. Cost per analysis divides by runs that returned an outcome; crashed runs are listed apart. The report has a Reps column ("expected / got", `-` for single clips). A bad manifest is reported and skipped (an error row).

@@ -87,13 +87,24 @@ describe("evalClip", () => {
     expect(row.reasons).toContain(`diagnostics: slowMo: http boom; ${agentic}`);
   });
 
-  it("returns a skipped row for consistency clips without analysing", async () => {
-    const run = vi.fn();
-    const m = manifest({ case: "consistency", mode: "consistency", expected: { status: "ok", reps: 5 } });
-    const row = await evalClip(m, upload, config, 3, deps(run as never));
-    expect(run).not.toHaveBeenCalled();
-    expect(row).toMatchObject({ skipped: true, pass: false, analyses: 0, inputTokens: 0, outputTokens: 0, byModel: {} });
-    expect(row.reasons).toEqual(["reps not evaluated until phase 3"]);
+  it("runs consistency clips in consistency mode and scores them by median reps", async () => {
+    const consistent = (reps: number, sessionScore = 70): AnalysisOutcome =>
+      ({ status: "ok", result: { repsDetected: reps, sessionScore } }) as unknown as AnalysisOutcome;
+    const m = manifest({ case: "consistency", mode: "consistency", expected: { status: "ok", reps: 4 } });
+    const seen: string[] = [];
+    const sequence = (reps: number[]): EvalClipDeps["runAnalysis"] => {
+      let n = 0;
+      return async (input) => {
+        seen.push(input.mode);
+        return { outcome: consistent(reps[n++]), usage: { inputTokens: 0, outputTokens: 0 }, calls: 1, signals, diagnostics: [] };
+      };
+    };
+    const pass = await evalClip(m, upload, config, 3, deps(sequence([4, 4, 3])));
+    expect(seen).toEqual(["consistency", "consistency", "consistency"]);
+    expect(pass).toMatchObject({ pass: true, expectedReps: 4, medianReps: 4, analyses: 3 });
+    const fail = await evalClip(m, upload, config, 3, deps(sequence([3, 3, 4])));
+    expect(fail).toMatchObject({ pass: false, expectedReps: 4, medianReps: 3 });
+    expect(fail.reasons[0]).toMatch(/median reps 3, expected 4/);
   });
 
   it("records an upload failure as a failed row", async () => {

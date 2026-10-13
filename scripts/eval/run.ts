@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { configLabel, parseArgs } from "./args";
-import { CLIPS_DIR, errorRow, evalClip, loadManifests, skippedRow } from "./clip";
+import { CLIPS_DIR, errorRow, evalClip, loadManifests } from "./clip";
 import { summarize, writeReport, type ClipRow, type ConfigRun } from "./report";
 import { ensureUpload, readCache } from "./uploads";
 
@@ -20,7 +20,6 @@ async function main(): Promise<void> {
   const cache = readCache();
   const uploads = new Map<string, { fileUri: string; mimeType: string } | { error: string }>();
   for (const { manifest, video } of clips) {
-    if (manifest.case === "consistency") continue; // skipped before any upload
     if (!fs.existsSync(video)) {
       uploads.set(manifest.name, { error: `${video} not found` });
       continue;
@@ -36,14 +35,13 @@ async function main(): Promise<void> {
     const rows: ClipRow[] = bad.map((b) => errorRow(b.name, `bad manifest: ${b.message}`));
     for (const { manifest } of clips) {
       const upload = uploads.get(manifest.name) ?? { error: "no upload" };
-      const row =
-        manifest.case === "consistency" ? skippedRow(manifest) : await evalClip(manifest, upload, config, args.runs);
-      console.log(`  ${manifest.name}: ${row.skipped ? "skipped" : row.pass ? "pass" : "FAIL"}`);
+      const row = await evalClip(manifest, upload, config, args.runs);
+      console.log(`  ${manifest.name}: ${row.pass ? "pass" : "FAIL"}`);
       rows.push(row);
     }
     const run: ConfigRun = { label, config, runsPerClip: args.runs, clips: rows };
     const s = summarize(run);
-    console.log(`  ${s.passed} passed, ${s.failed} failed, ${s.skipped} skipped`);
+    console.log(`  ${s.passed} passed, ${s.failed} failed`);
     results.push(run);
   }
   const { jsonPath, mdPath } = writeReport(results);

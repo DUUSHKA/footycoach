@@ -10,10 +10,12 @@ export interface ClipRow {
   expectedStatus: string;
   majorityStatus: Status | null;
   medianScore?: number;
+  /** Consistency clips: expected.reps and the median repsDetected over ok runs. */
+  expectedReps?: number;
+  medianReps?: number;
   baselineMedian?: number;
   contactHit?: boolean;
   pass: boolean;
-  skipped?: boolean;
   reasons: string[];
   /** Runs that returned an outcome (and usage). Crashed runs are counted apart. */
   analyses: number;
@@ -34,7 +36,6 @@ export interface ConfigRun {
 export interface Summary {
   passed: number;
   failed: number;
-  skipped: number;
   refilmAccuracy: string;
   wrongTechniqueAccuracy: string;
   contactHits: string;
@@ -90,9 +91,8 @@ export function summarize(run: ConfigRun): Summary {
   const analyses = rows.reduce((n, r) => n + r.analyses, 0);
   const cost = estimateCost(mergeModels(rows));
   return {
-    passed: rows.filter((r) => r.pass && !r.skipped).length,
-    failed: rows.filter((r) => !r.pass && !r.skipped).length,
-    skipped: rows.filter((r) => r.skipped).length,
+    passed: rows.filter((r) => r.pass).length,
+    failed: rows.filter((r) => !r.pass).length,
     refilmAccuracy: accuracy("poor_filming"),
     wrongTechniqueAccuracy: accuracy("wrong_technique"),
     contactHits: ratio(withContact.filter((r) => r.contactHit).length, withContact.length),
@@ -108,8 +108,10 @@ const usd = (n: number | null) => (n === null ? "n/a" : `$${n.toFixed(4)}`);
 const cell = (n: number | undefined) => (n === undefined ? "-" : String(Math.round(n * 10) / 10));
 const contactCell = (r: ClipRow) => (r.contactHit === undefined ? "-" : r.contactHit ? "hit" : "miss");
 
+const repsCell = (r: ClipRow) =>
+  r.expectedReps === undefined ? "-" : `${r.expectedReps} / ${r.medianReps ?? "-"}`;
+
 function verdictCell(r: ClipRow): string {
-  if (r.skipped) return `skipped (${r.reasons.join("; ")})`;
   return r.pass ? "pass" : `FAIL (${r.reasons.join("; ")})`;
 }
 
@@ -120,28 +122,28 @@ export function renderMarkdown(runs: ConfigRun[], at: Date): string {
   for (const run of runs) {
     const s = summarize(run);
     out.push(`## ${run.label}`, "", `Model ${run.config.mainModel}, video ${run.config.videoProcessing}, ${run.runsPerClip} runs per clip.`, "");
-    out.push("| Clip | Expected | Got (majority) | Median score | Baseline median | Contact hit | Cost/analysis | Pass |");
-    out.push("| --- | --- | --- | --- | --- | --- | --- | --- |");
+    out.push("| Clip | Expected | Got (majority) | Median score | Reps | Baseline median | Contact hit | Cost/analysis | Pass |");
+    out.push("| --- | --- | --- | --- | --- | --- | --- | --- | --- |");
     for (const r of run.clips) {
       const cost = estimateCost(r.byModel);
       const perAnalysis = cost === null || !r.analyses ? null : cost / r.analyses;
       out.push(
-        `| ${r.name} | ${r.expectedStatus} | ${r.majorityStatus ?? "none"} | ${cell(r.medianScore)} | ${cell(r.baselineMedian)} | ${contactCell(r)} | ${usd(perAnalysis)} | ${escape(verdictCell(r))} |`,
+        `| ${r.name} | ${r.expectedStatus} | ${r.majorityStatus ?? "none"} | ${cell(r.medianScore)} | ${repsCell(r)} | ${cell(r.baselineMedian)} | ${contactCell(r)} | ${usd(perAnalysis)} | ${escape(verdictCell(r))} |`,
       );
     }
     out.push(
       "",
-      `Summary: ${s.passed} passed, ${s.failed} failed, ${s.skipped} skipped; refilm accuracy ${s.refilmAccuracy}; wrong-technique accuracy ${s.wrongTechniqueAccuracy}; contact hits ${s.contactHits}; tokens ${s.inputTokens} in / ${s.outputTokens} out; cost per analysis ${usd(s.costPerAnalysis)} (${s.analyses} analyses${s.crashed ? `, ${s.crashed} crashed runs not counted` : ""}).`,
+      `Summary: ${s.passed} passed, ${s.failed} failed; refilm accuracy ${s.refilmAccuracy}; wrong-technique accuracy ${s.wrongTechniqueAccuracy}; contact hits ${s.contactHits}; tokens ${s.inputTokens} in / ${s.outputTokens} out; cost per analysis ${usd(s.costPerAnalysis)} (${s.analyses} analyses${s.crashed ? `, ${s.crashed} crashed runs not counted` : ""}).`,
       "",
     );
   }
   if (runs.length > 1) {
-    out.push("## Comparison", "", "| Config | Passed | Failed | Skipped | Refilm | Wrong technique | Contact | Tokens in | Tokens out | Cost/analysis |");
-    out.push("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
+    out.push("## Comparison", "", "| Config | Passed | Failed | Refilm | Wrong technique | Contact | Tokens in | Tokens out | Cost/analysis |");
+    out.push("| --- | --- | --- | --- | --- | --- | --- | --- | --- |");
     for (const run of runs) {
       const s = summarize(run);
       out.push(
-        `| ${run.label} | ${s.passed} | ${s.failed} | ${s.skipped} | ${s.refilmAccuracy} | ${s.wrongTechniqueAccuracy} | ${s.contactHits} | ${s.inputTokens} | ${s.outputTokens} | ${usd(s.costPerAnalysis)} |`,
+        `| ${run.label} | ${s.passed} | ${s.failed} | ${s.refilmAccuracy} | ${s.wrongTechniqueAccuracy} | ${s.contactHits} | ${s.inputTokens} | ${s.outputTokens} | ${usd(s.costPerAnalysis)} |`,
       );
     }
     out.push("");

@@ -4,7 +4,7 @@ import { getPlayer, getPros, getTechnique } from "@/content";
 import { ClipManifestSchema, type ClipManifest } from "@/eval/manifest.schema";
 import { withOverrides } from "@/lib/engine/config/models";
 import { generateJson } from "@/lib/engine/gemini";
-import type { AnalysisOutcome } from "@/lib/engine/result";
+import type { AnyOutcome } from "@/lib/engine/modes";
 import { runAnalysis, type RunDeps } from "@/lib/engine/run";
 import type { Profile } from "@/lib/store/types";
 import type { EvalConfig } from "./args";
@@ -71,21 +71,6 @@ export function errorRow(name: string, message: string): ClipRow {
   };
 }
 
-/** Consistency clips: not evaluated before phase 3, so no upload and no spend. */
-export function skippedRow(manifest: ClipManifest): ClipRow {
-  return {
-    ...emptyRow,
-    name: manifest.name,
-    case: manifest.case,
-    expectedStatus: manifest.expected.status,
-    majorityStatus: null,
-    baselineMedian: baselineMedian(manifest),
-    pass: false,
-    skipped: true,
-    reasons: clipPasses(manifest, []).reasons,
-  };
-}
-
 const evalProfile = (level: Profile["level"]): Profile => ({
   id: "eval",
   userId: "local",
@@ -116,12 +101,12 @@ export async function evalClip(
   runs: number,
   deps: EvalClipDeps = defaultDeps,
 ): Promise<ClipRow> {
-  if (manifest.case === "consistency") return skippedRow(manifest);
   const base = {
     name: manifest.name,
     case: manifest.case,
     expectedStatus: manifest.expected.status,
     baselineMedian: baselineMedian(manifest),
+    ...(manifest.mode === "consistency" ? { expectedReps: manifest.expected.reps } : {}),
   };
   if ("error" in upload) {
     return { ...emptyRow, ...base, majorityStatus: "error", pass: false, reasons: [`upload failed: ${upload.error}`] };
@@ -138,7 +123,7 @@ export async function evalClip(
     return r;
   };
   const runDeps: RunDeps = { generate, config: withOverrides(config), content: deps.content };
-  const outcomes: AnalysisOutcome[] = [];
+  const outcomes: AnyOutcome[] = [];
   const signals: { slowMoFactor: number | null }[] = [];
   const diagnostics = new Set<string>();
   let crashed = 0;
@@ -146,7 +131,7 @@ export async function evalClip(
     try {
       const r = await deps.runAnalysis(
         {
-          mode: "single",
+          mode: manifest.mode,
           techniqueId: manifest.techniqueId,
           fileUri: upload.fileUri,
           mimeType: upload.mimeType,
@@ -156,8 +141,7 @@ export async function evalClip(
         },
         runDeps,
       );
-      // Mode "single" above (consistency clips are skipped), so the result is single-rep.
-      outcomes.push(r.outcome as AnalysisOutcome);
+      outcomes.push(r.outcome);
       signals.push(r.signals);
       for (const d of r.diagnostics) diagnostics.add(d);
     } catch (e) {
@@ -177,9 +161,9 @@ export async function evalClip(
     ...base,
     majorityStatus: v.majorityStatus,
     medianScore: v.medianScore,
+    medianReps: v.medianReps,
     contactHit: v.contactHit,
     pass: v.pass,
-    skipped: v.skipped,
     reasons,
     analyses: outcomes.length - crashed,
     crashed,

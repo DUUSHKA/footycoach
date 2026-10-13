@@ -100,12 +100,26 @@ describe("clipPasses", () => {
     expect(clipPasses(m, outs, [{ slowMoFactor: 4 }, { slowMoFactor: 4 }, { slowMoFactor: null }]).pass).toBe(true);
     expect(clipPasses(m, outs, [{ slowMoFactor: 4 }, { slowMoFactor: null }, { slowMoFactor: null }]).pass).toBe(false);
   });
-  it("consistency is skipped, neither pass nor fail", () => {
-    const m = manifest({ case: "consistency", mode: "consistency", expected: { status: "ok", reps: 5 } });
-    expect(clipPasses(m, [ok(50)])).toMatchObject({
-      pass: false,
-      skipped: true,
-      reasons: ["reps not evaluated until phase 3"],
+  describe("consistency", () => {
+    const m = manifest({ case: "consistency", mode: "consistency", expected: { status: "ok", reps: 4, scoreRange: [60, 80] } });
+    const con = (reps: number, sessionScore = 70): AnalysisOutcome =>
+      ({ status: "ok", result: { repsDetected: reps, sessionScore } }) as unknown as AnalysisOutcome;
+    it("passes on majority status and median reps equal to expected.reps", () => {
+      expect(clipPasses(m, [con(4), con(4), con(3)])).toMatchObject({ pass: true, medianReps: 4, medianScore: 70 });
+    });
+    it("fails when the median reps differ", () => {
+      const r = clipPasses(m, [con(3), con(3), con(4)]);
+      expect(r).toMatchObject({ pass: false, medianReps: 3 });
+      expect(r.reasons).toEqual(["median reps 3, expected 4"]);
+    });
+    it("checks scoreRange on the median sessionScore", () => {
+      const r = clipPasses(m, [con(4, 90), con(4, 95), con(4, 10)]);
+      expect(r.pass).toBe(false);
+      expect(r.reasons).toEqual(["median score 90 outside 60-80"]);
+    });
+    it("uses only ok runs for the median and fails on a wrong majority status", () => {
+      expect(clipPasses(m, [con(4), con(4), err]).pass).toBe(true);
+      expect(clipPasses(m, [refilm, refilm, con(4)]).reasons[0]).toBe("expected status ok, got refilm");
     });
   });
   it("contact hit is within 0.3 s of expected.contactAt", () => {
@@ -225,14 +239,14 @@ describe("report", () => {
       row("a", {}, mainModel),
       row("b", { case: "poor_filming", expectedStatus: "refilm", majorityStatus: "refilm", pass: true, contactHit: true }, mainModel),
       row("c", { case: "wrong_technique", pass: false, reasons: ["expected status wrongTechnique, got ok"] }, mainModel),
-      row("d", { case: "consistency", pass: false, skipped: true, reasons: ["reps not evaluated until phase 3"] }, mainModel),
+      row("d", { case: "consistency", expectedReps: 4, medianReps: 4 }, mainModel),
     ],
   });
   const at = new Date("2026-10-08T12:34:56.000Z");
 
   it("summarizes counts, accuracies and cost per analysis", () => {
     const s = summarize(run("A-x", "gemini-3.8-flash"));
-    expect(s).toMatchObject({ passed: 2, failed: 1, skipped: 1, refilmAccuracy: "1/1", wrongTechniqueAccuracy: "0/1", contactHits: "1/1" });
+    expect(s).toMatchObject({ passed: 3, failed: 1, refilmAccuracy: "1/1", wrongTechniqueAccuracy: "0/1", contactHits: "1/1" });
     // per analysis: (300000*0.75 + 30000*3.75)/1e6 / 3 per clip, same across clips
     expect(s.costPerAnalysis).toBeCloseTo((0.225 + 0.1125) / 3, 6);
   });
@@ -247,14 +261,17 @@ describe("report", () => {
     expect(md).toContain("Cost/analysis");
     expect(md).toContain("## Comparison");
     expect(md).toContain("n/a"); // unknown model price
-    expect(md).toContain("Summary: 2 passed, 1 failed, 1 skipped");
+    expect(md).toContain("Summary: 3 passed, 1 failed;");
+    expect(md).toContain("| Reps |");
+    expect(md).toMatch(/^\| d \|.*\| 4 \/ 4 \|/m);
+    expect(md).toMatch(/^\| a \|.*\| - \|/m);
   });
   it("writes json and md named by timestamp and label, colons replaced", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "eval-rep-"));
     const one = writeReport([run("A-gemini-3.8-flash-fixedFps", "gemini-3.8-flash")], dir, at);
     expect(path.basename(one.jsonPath)).toBe("2026-10-08T12-34-56.000Z--A-gemini-3.8-flash-fixedFps.json");
     expect(path.basename(one.mdPath)).toBe("2026-10-08T12-34-56.000Z--A-gemini-3.8-flash-fixedFps.md");
-    expect(JSON.parse(fs.readFileSync(one.jsonPath, "utf8")).runs[0].summary.passed).toBe(2);
+    expect(JSON.parse(fs.readFileSync(one.jsonPath, "utf8")).runs[0].summary.passed).toBe(3);
     const many = writeReport([run("A", "gemini-3.8-flash"), run("B", "gemini-3.8-flash")], dir, at);
     expect(path.basename(many.mdPath)).toContain("--compare.md");
   });
