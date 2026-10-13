@@ -63,7 +63,8 @@ export async function ensureUpload(
     return { fileUri: entry.fileUri, mimeType: entry.mimeType };
   }
   const body = Readable.toWeb(fs.createReadStream(videoPath)) as unknown as ReadableStream<Uint8Array>;
-  const r = await upload(body, { bytes, mimeType: "video/mp4" });
+  const mimeType = videoPath.toLowerCase().endsWith(".mov") ? "video/quicktime" : "video/mp4";
+  const r = await upload(body, { bytes, mimeType });
   if (!r.ok) return { error: r.message };
   cache[name] = { fileUri: r.fileUri, mimeType: r.mimeType, uploadedAt: now.toISOString(), expiresAt: r.expiresAt, bytes };
   writeCache(cache, opts.cacheFile);

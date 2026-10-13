@@ -169,6 +169,14 @@ describe("ensureUpload", () => {
     await ensureUpload("c1", video, cache, { now, upload, cacheFile });
     expect(upload).toHaveBeenCalledTimes(2);
   });
+  it("uploads .mov clips as video/quicktime", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "eval-up-"));
+    const video = path.join(dir, "clip.mov");
+    fs.writeFileSync(video, "12345");
+    const upload = vi.fn(async () => ({ ok: true as const, fileUri: "u", mimeType: "video/quicktime", expiresAt: "2026-10-10T00:00:00Z" }));
+    await ensureUpload("m1", video, {}, { now: new Date("2026-10-08T12:00:00Z"), upload, cacheFile: path.join(dir, "c.json") });
+    expect(upload.mock.calls[0][1]).toEqual({ bytes: 5, mimeType: "video/quicktime" });
+  });
   it("re-uploads an entry older than 47 h or expiring within 2 h, and stores expiresAt", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "eval-up-"));
     const video = path.join(dir, "clip.mp4");

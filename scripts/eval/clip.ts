@@ -18,6 +18,13 @@ export interface LoadedClip {
   video: string;
 }
 
+/** clip.mp4, else clip.mov (iPhone), else clip.mp4 so a missing clip is reported by that name. */
+function clipVideo(clipDir: string): string {
+  const mov = path.join(clipDir, "clip.mov");
+  const mp4 = path.join(clipDir, "clip.mp4");
+  return !fs.existsSync(mp4) && fs.existsSync(mov) ? mov : mp4;
+}
+
 /** Valid manifests, plus one message per clip whose manifest could not be read. */
 export function loadManifests(
   only?: string[],
@@ -33,7 +40,7 @@ export function loadManifests(
     if (!fs.existsSync(file)) continue;
     try {
       const parsed = ClipManifestSchema.safeParse(JSON.parse(fs.readFileSync(file, "utf8")));
-      if (parsed.success) clips.push({ manifest: parsed.data, video: path.join(dir, d.name, "clip.mp4") });
+      if (parsed.success) clips.push({ manifest: parsed.data, video: clipVideo(path.join(dir, d.name)) });
       else {
         const i = parsed.error.issues[0];
         bad.push({ name: d.name, message: `${i.path.join(".") || "manifest"}: ${i.message}` });

@@ -118,4 +118,15 @@ describe("loadManifests", () => {
     expect(bad.map((b) => b.name).sort()).toEqual(["bad", "broken"]);
     expect(bad.find((b) => b.name === "bad")!.message).toBe("expected.scoreRange: A clean clip needs an expected scoreRange");
   });
+
+  it("uses clip.mov when there is no clip.mp4", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "eval-clips-"));
+    for (const [name, file] of [["mov", "clip.mov"], ["mp4", "clip.mp4"], ["none", null]] as const) {
+      fs.mkdirSync(path.join(dir, name));
+      fs.writeFileSync(path.join(dir, name, "manifest.json"), JSON.stringify({ ...manifest(), name }));
+      if (file) fs.writeFileSync(path.join(dir, name, file), "x");
+    }
+    const byName = Object.fromEntries(loadManifests(undefined, dir).clips.map((c) => [c.manifest.name, path.basename(c.video)]));
+    expect(byName).toEqual({ mov: "clip.mov", mp4: "clip.mp4", none: "clip.mp4" });
+  });
 });

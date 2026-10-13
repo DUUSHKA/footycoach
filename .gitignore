@@ -1,5 +1,6 @@
 old/
 eval/clips/**/*.mp4
+eval/clips/**/*.mov
 eval/.cache/
 .open-next/
 .env*
