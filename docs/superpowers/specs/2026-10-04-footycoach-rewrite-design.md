@@ -57,7 +57,7 @@ interface ModeConfig<R> {
 `runAnalysis(mode, input)` steps:
 
 1. Run the mode's pre-checks in parallel; each returns null on failure.
-2. Stop early if wrong-technique detection fires above its level threshold.
+2. Note whether wrong-technique detection fires above its level threshold. (Changed Oct 13, 2026: the pre-check alone misfired on a correct side-on clip, so the clip is only rejected as `wrongTechnique` when the main analysis also detects the wrong technique; otherwise the flag is logged as a diagnostic.)
 3. Choose the fps sampling rate from the clip-length table (slow-motion capped at 2–3 fps).
 4. Assemble the prompt from the mode's sections.
 5. Call the capable-tier model with structured output (`responseSchema`).

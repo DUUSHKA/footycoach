@@ -134,9 +134,10 @@ describe("runAnalysis", () => {
     expect(mainCall()?.fps).toBe(4);
   });
 
-  it("returns wrongTechnique without a main call when the pre-check is above threshold", async () => {
+  it("returns wrongTechnique when the pre-check and the main analysis both say so", async () => {
     const { deps, mainCall } = setup({
       wrongTechnique: ok({ isCorrectTechnique: false, detectedTechnique: "Dribbling", confidence: 70, reason: "dribbling seen" }),
+      main: ok(mainResult({ wrongTechniqueDetected: true, wrongTechniqueReason: "no strike" })),
     });
     const out = await runAnalysis(input(), deps);
     expect(out.outcome).toEqual({
@@ -145,8 +146,17 @@ describe("runAnalysis", () => {
       reason: "dribbling seen",
       confidence: 70,
     });
-    expect(mainCall()).toBeUndefined();
-    expect(out.calls).toBe(3);
+    expect(mainCall()).toBeDefined();
+    expect(out.calls).toBe(4);
+  });
+
+  it("ignores a pre-check wrong-technique flag the main analysis overrules", async () => {
+    const { deps } = setup({
+      wrongTechnique: ok({ isCorrectTechnique: false, detectedTechnique: "Trivela", confidence: 80, reason: "outside foot" }),
+    });
+    const out = await runAnalysis(input(), deps);
+    expect(out.outcome.status).toBe("ok");
+    expect(out.diagnostics.some((d) => d.startsWith("wrongTechnique: overruled") && d.includes("Trivela"))).toBe(true);
   });
 
   it("still returns ok when a pre-check fails, logging and returning each failure as a diagnostic", async () => {

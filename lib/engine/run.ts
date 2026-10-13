@@ -112,14 +112,9 @@ export async function runAnalysis(input: AnalyzeInput, deps: RunDeps): Promise<R
   const wrong = (pre.wrongTechnique ?? null) as WrongTechniqueResult | null;
   const proScores = (pre.proScores ?? null) as ProScoresResult | null;
 
-  if (wrong && isWrongTechnique(wrong, level)) {
-    return done({
-      status: "wrongTechnique",
-      detected: wrong.detectedTechnique,
-      reason: wrong.reason,
-      confidence: wrong.confidence,
-    });
-  }
+  // A pre-check flag alone never rejects a clip: it misfires on correct technique
+  // (seen live on side-on clips). The main analysis must agree.
+  const preFlagged = wrong !== null && isWrongTechnique(wrong, level);
 
   signals.slowMoFactor = slowMoFactorFrom(slowMo);
   const fixedFps = deps.config.videoProcessing === "fixedFps";
@@ -148,6 +143,20 @@ export async function runAnalysis(input: AnalyzeInput, deps: RunDeps): Promise<R
     console.error(`[engine] main call failed (${main.kind}): ${main.message}`);
     diagnostics.push(`${main.kind} ${main.message}`);
     return done({ status: "error", message: FAILURE_MESSAGES[main.kind] });
+  }
+
+  if (preFlagged && wrong) {
+    if (main.value.wrongTechniqueDetected) {
+      return done({
+        status: "wrongTechnique",
+        detected: wrong.detectedTechnique,
+        reason: wrong.reason,
+        confidence: wrong.confidence,
+      });
+    }
+    diagnostics.push(
+      `wrongTechnique: overruled — pre-check saw "${wrong.detectedTechnique}" (${wrong.confidence}) but the main analysis did not`,
+    );
   }
 
   const outcome = mode.postProcess(main.value, { techniqueId: input.techniqueId, level });
