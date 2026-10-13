@@ -63,6 +63,14 @@ describe("POST /api/analyze", () => {
     expect(runAnalysis).not.toHaveBeenCalled();
   });
 
+  it("accepts mode consistency and rejects an unknown mode", async () => {
+    runAnalysis.mockResolvedValue({ outcome: { status: "error", message: "x" }, usage: {}, calls: 0, signals: {}, diagnostics: [] });
+    expect((await post({ ...valid, mode: "consistency" })).status).toBe(200);
+    expect(runAnalysis.mock.calls[0][0]).toMatchObject({ mode: "consistency" });
+    expect((await post({ ...valid, mode: "sequence" })).status).toBe(400);
+    expect(runAnalysis).toHaveBeenCalledTimes(1);
+  });
+
   it("400s on invalid JSON", async () => {
     const res = await POST(new Request("http://localhost/api/analyze", { method: "POST", body: "{" }));
     expect(res.status).toBe(400);

@@ -3,7 +3,7 @@ import type { getPlayer, getPros, getTechnique } from "@/content";
 import { fpsForClip } from "@/lib/engine/config/fps";
 import type { ENGINE_CONFIG } from "@/lib/engine/config/models";
 import type { GenerateArgs, generateJson, GenerateResult, Usage } from "@/lib/engine/gemini";
-import { SINGLE_MODE } from "@/lib/engine/modes";
+import { modeConfig, type AnyOutcome, type ModeId } from "@/lib/engine/modes";
 import {
   isWrongTechnique,
   pickPro,
@@ -15,12 +15,11 @@ import {
   type WrongTechniqueResult,
 } from "@/lib/engine/prechecks";
 import { buildPrompt, type PromptCtx } from "@/lib/engine/prompts/single";
-import type { AnalysisOutcome } from "@/lib/engine/result";
 import type { Measurements } from "@/lib/measure/types";
 import type { Profile } from "@/lib/store/types";
 
 export interface AnalyzeInput {
-  mode: "single";
+  mode: ModeId;
   techniqueId: string;
   fileUri: string;
   mimeType: string;
@@ -37,7 +36,7 @@ export interface RunDeps {
 }
 
 export interface RunOutput {
-  outcome: AnalysisOutcome;
+  outcome: AnyOutcome;
   usage: Usage;
   calls: number;
   signals: { slowMoFactor: number | null; fps: number | null };
@@ -53,12 +52,12 @@ const FAILURE_MESSAGES: Record<"http" | "empty" | "schema" | "timeout", string> 
 };
 
 export async function runAnalysis(input: AnalyzeInput, deps: RunDeps): Promise<RunOutput> {
-  const mode = SINGLE_MODE;
+  const mode = modeConfig(input.mode);
   const usage: Usage = { inputTokens: 0, outputTokens: 0 };
   let calls = 0;
   const signals: RunOutput["signals"] = { slowMoFactor: null, fps: null };
   const diagnostics: string[] = [];
-  const done = (outcome: AnalysisOutcome): RunOutput => ({ outcome, usage, calls, signals, diagnostics });
+  const done = (outcome: AnyOutcome): RunOutput => ({ outcome, usage, calls, signals, diagnostics });
 
   async function call<T>(args: GenerateArgs<T>): Promise<GenerateResult<T>> {
     calls++;
@@ -74,20 +73,21 @@ export async function runAnalysis(input: AnalyzeInput, deps: RunDeps): Promise<R
   if (!technique) return done({ status: "error", message: "Unknown technique." });
 
   const level = input.profile?.level ?? "intermediate";
-  const { pros } = deps.content.getPros(input.techniqueId, input.profile?.proGender ?? "all");
+  const { pros } = mode.usesPros
+    ? deps.content.getPros(input.techniqueId, input.profile?.proGender ?? "all")
+    : { pros: [] };
   const players = pros.flatMap((p) => deps.content.getPlayer(p.playerId) ?? []);
   const base = {
     technique,
     profile: input.profile,
     level,
     previous: input.previous,
-    measurements: input.measurements,
+    measurements: mode.usesMeasurements ? input.measurements : null,
   };
 
   // Pre-checks: parallel, precheck model, always static video, no fps. A failure counts as no signal.
   const preCtx: PrecheckCtx = { ...base, slowMoFactor: null, videoProcessing: "fixedFps", pros, players };
-  const runProScores = shouldRunProScores(pros);
-  const checks = mode.prechecks.filter((c) => c.id !== "proScores" || runProScores);
+  const checks = mode.prechecks.filter((c) => c.id !== "proScores" || shouldRunProScores(pros));
   const settled = await Promise.all(
     checks.map(async (c) => {
       const r = await call({
@@ -159,14 +159,8 @@ export async function runAnalysis(input: AnalyzeInput, deps: RunDeps): Promise<R
     );
   }
 
-  // Space awareness (head up while carrying the ball) only applies to dribbling; for a
-  // strike "head down" is correct, so drop it if the model returns it anyway.
-  const raw = technique.category === "dribbling" ? main.value : { ...main.value, spaceAwareness: undefined };
+  const raw = mode.beforePostProcess ? mode.beforePostProcess(main.value, technique) : main.value;
   const outcome = mode.postProcess(raw, { techniqueId: input.techniqueId, level });
-  if (outcome.status === "ok" || outcome.status === "refilm") {
-    if (proScores) outcome.result.proScores = proScores.scores;
-    if (matchedProId) outcome.result.matchedProId = matchedProId;
-    if (input.measurements) outcome.result.measurements = input.measurements;
-  }
+  mode.attach?.(outcome, { proScores: proScores?.scores ?? null, matchedProId, measurements: base.measurements });
   return done(outcome);
 }

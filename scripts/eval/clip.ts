@@ -156,7 +156,8 @@ export async function evalClip(
         },
         runDeps,
       );
-      outcomes.push(r.outcome);
+      // Mode "single" above (consistency clips are skipped), so the result is single-rep.
+      outcomes.push(r.outcome as AnalysisOutcome);
       signals.push(r.signals);
       for (const d of r.diagnostics) diagnostics.add(d);
     } catch (e) {

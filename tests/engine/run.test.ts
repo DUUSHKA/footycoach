@@ -1,123 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Player, Pro, Technique } from "@/content/schema";
 import { ENGINE_CONFIG, withOverrides } from "@/lib/engine/config/models";
-import type { GenerateArgs, GenerateResult } from "@/lib/engine/gemini";
+import { ConsistencyResultSchema, type StoredConsistencyResult } from "@/lib/engine/consistency/result";
 import { proScoresCheck, slowMoCheck, wrongTechniqueCheck } from "@/lib/engine/prechecks";
-import type { SingleResult } from "@/lib/engine/result";
-import { runAnalysis, type AnalyzeInput, type RunDeps } from "@/lib/engine/run";
-import type { Measurements } from "@/lib/measure/types";
-
-const technique: Technique = {
-  id: "power_shot",
-  name: "Power shot",
-  emoji: "x",
-  category: "shooting",
-  difficulty: "Intermediate",
-  phases: ["Run-up", "Plant foot"],
-  checklist: ["Plant foot beside ball?", "Locked ankle?", "Head over ball?"],
-  filmingTips: ["Side-on"],
-};
-const pro = (id: string, playerId: string): Pro => ({
-  id,
-  playerId,
-  techniqueId: "power_shot",
-  emoji: "x",
-  style: `${id} style`,
-  color: "#aabbcc",
-  description: "d",
-  cues: ["c1", "c2", "c3", "c4", "c5", "c6"],
-  mechanics: { bodyLean: "a", hipRotation: "b", armPosition: "c", headPosition: "d" },
-});
-const players: Player[] = [
-  { id: "ronaldo", name: "Cristiano Ronaldo", short: "CR7", gender: "m" },
-  { id: "messi", name: "Lionel Messi", short: "Messi", gender: "m" },
-];
-const twoPros = [pro("ronaldo_power", "ronaldo"), pro("messi_curl", "messi")];
-
-const mainResult = (over: Partial<SingleResult> = {}): SingleResult => ({
-  wrongTechniqueDetected: false,
-  wrongTechniqueReason: "",
-  insufficientEvidence: false,
-  checklistItemsVisible: 3,
-  confidenceScore: 80,
-  confidenceReason: "clear view",
-  overallScore: 60,
-  phaseScores: { "Run-up": 20, "Plant foot": 60 },
-  contactAt: "0:02",
-  timingAnalysis: { observation: "", score: 50, tip: "" },
-  ballContact: { zone: "", surface: "", quality: "clean", score: 50, feedback: "" },
-  summary: "",
-  strengths: [],
-  proSimilarities: [],
-  improvements: [],
-  bodyMechanics: { bodyLean: "", hipRotation: "", armPosition: "", headPosition: "" },
-  keyDeltas: [],
-  replayCues: [],
-  whatWouldMake90: "",
-  focusDrill: { name: "", description: "", reps: "" },
-  personalizedTip: "",
-  nextStep: "",
-  ...over,
-});
-
-const measurements: Measurements = {
-  actionTimeSec: 1.4,
-  torsoLeanSetup: 5,
-  torsoLeanAction: 12,
-  torsoLeanFollow: 8,
-  leftKneeAction: 150,
-  rightKneeAction: 160,
-  twistAction: 20,
-  armSpreadAction: 1.3,
-  headTiltAction: 10,
-  framesTracked: 40,
-  framesTotal: 45,
-};
-
-type Canned = Partial<Record<"slowMo" | "wrongTechnique" | "proScores" | "main", GenerateResult<unknown>>>;
-const usage = { inputTokens: 100, outputTokens: 10 };
-const ok = (value: unknown, u = usage): GenerateResult<unknown> => ({ ok: true, value, usage: u });
-
-const defaults: Required<Canned> = {
-  slowMo: ok({ isSlowMo: false, estimatedFactor: 1, confidence: 90, reason: "" }),
-  wrongTechnique: ok({ isCorrectTechnique: true, detectedTechnique: "Power shot", confidence: 90, reason: "" }),
-  proScores: ok({ scores: { ronaldo_power: 80, messi_curl: 40 }, matchedProId: "messi_curl", reasoning: "" }),
-  main: ok(mainResult()),
-};
-
-function setup(canned: Canned = {}, opts: { pros?: Pro[]; config?: RunDeps["config"] } = {}) {
-  const responses = { ...defaults, ...canned };
-  const calls: GenerateArgs<unknown>[] = [];
-  const generate = vi.fn(async (args: GenerateArgs<unknown>) => {
-    calls.push(args);
-    if (args.schema === slowMoCheck.schema) return responses.slowMo;
-    if (args.schema === wrongTechniqueCheck.schema) return responses.wrongTechnique;
-    if (args.schema === proScoresCheck.schema) return responses.proScores;
-    return responses.main;
-  }) as unknown as RunDeps["generate"];
-  const getPros = vi.fn(() => ({ pros: opts.pros ?? twoPros, fallback: false }));
-  const deps: RunDeps = {
-    generate,
-    config: opts.config ?? ENGINE_CONFIG,
-    content: {
-      getTechnique: (id: string) => (id === technique.id ? technique : undefined),
-      getPros,
-      getPlayer: (id: string) => players.find((p) => p.id === id),
-    },
-  };
-  const mainCall = () => calls.find((c) => c.model === deps.config.main.id);
-  return { deps, calls, mainCall, getPros };
-}
-
-const input = (over: Partial<AnalyzeInput> = {}): AnalyzeInput => ({
-  mode: "single",
-  techniqueId: "power_shot",
-  fileUri: "files/abc",
-  mimeType: "video/mp4",
-  durationSec: 12,
-  measurements: null,
-  ...over,
-});
+import type { AnalysisOutcome } from "@/lib/engine/result";
+import { runAnalysis } from "@/lib/engine/run";
+import { consistencyResult, input, mainResult, measurements, ok, setup, single, technique, twoPros } from "./run-fixtures";
 
 describe("runAnalysis", () => {
   it("runs pre-checks on the precheck model without fps, then the main call", async () => {
@@ -154,12 +41,14 @@ describe("runAnalysis", () => {
     const spaceAwareness = { headPosition: "down" as const, score: 70, observation: "o", tip: "t" };
     const shot = setup({ main: ok(mainResult({ spaceAwareness })) });
     const out = await runAnalysis(input(), shot.deps);
-    expect(out.outcome.status === "ok" && out.outcome.result.spaceAwareness).toBeFalsy();
+    const o = single(out.outcome);
+    expect(o.status === "ok" && o.result.spaceAwareness).toBeFalsy();
 
     const dribble = setup({ main: ok(mainResult({ spaceAwareness })) });
     dribble.deps.content.getTechnique = () => ({ ...technique, category: "dribbling" });
     const out2 = await runAnalysis(input(), dribble.deps);
-    expect(out2.outcome.status === "ok" && out2.outcome.result.spaceAwareness).toEqual(spaceAwareness);
+    const o2 = single(out2.outcome);
+    expect(o2.status === "ok" && o2.result.spaceAwareness).toEqual(spaceAwareness);
   });
 
   it("ignores a pre-check wrong-technique flag the main analysis overrules", async () => {
@@ -248,10 +137,11 @@ describe("runAnalysis", () => {
   it("attaches pro scores, matched pro and measurements to a refilm result too", async () => {
     const { deps } = setup({ main: ok(mainResult({ confidenceScore: 40 })) });
     const out = await runAnalysis(input({ measurements }), deps);
-    if (out.outcome.status !== "refilm") throw new Error("expected refilm");
-    expect(out.outcome.result.proScores).toEqual({ ronaldo_power: 80, messi_curl: 40 });
-    expect(out.outcome.result.matchedProId).toBe("messi_curl");
-    expect(out.outcome.result.measurements).toEqual(measurements);
+    const o = single(out.outcome);
+    if (o.status !== "refilm") throw new Error("expected refilm");
+    expect(o.result.proScores).toEqual({ ronaldo_power: 80, messi_curl: 40 });
+    expect(o.result.matchedProId).toBe("messi_curl");
+    expect(o.result.measurements).toEqual(measurements);
   });
 
   it("sums usage over all calls", async () => {
@@ -276,8 +166,9 @@ describe("runAnalysis", () => {
     const out = await runAnalysis(input(), deps);
     expect(calls.some((c) => c.schema === proScoresCheck.schema)).toBe(false);
     expect(out.calls).toBe(3);
-    if (out.outcome.status !== "ok") throw new Error("expected ok");
-    expect(out.outcome.result.proScores).toBeUndefined();
+    const o = single(out.outcome);
+    if (o.status !== "ok") throw new Error("expected ok");
+    expect(o.result.proScores).toBeUndefined();
   });
 
   it("passes previous into the prompt and attaches pro scores, matched pro and measurements", async () => {
@@ -289,12 +180,13 @@ describe("runAnalysis", () => {
     expect(getPros).toHaveBeenCalledWith("power_shot", "all");
     expect(mainCall()?.prompt).toContain("Last score was 57/100");
     expect(mainCall()?.prompt).toContain("Lionel Messi");
-    if (out.outcome.status !== "ok") throw new Error("expected ok");
-    expect(out.outcome.result.proScores).toEqual({ ronaldo_power: 80, messi_curl: 40 });
-    expect(out.outcome.result.matchedProId).toBe("messi_curl");
-    expect(out.outcome.result.measurements).toEqual(measurements);
+    const o = single(out.outcome);
+    if (o.status !== "ok") throw new Error("expected ok");
+    expect(o.result.proScores).toEqual({ ronaldo_power: 80, messi_curl: 40 });
+    expect(o.result.matchedProId).toBe("messi_curl");
+    expect(o.result.measurements).toEqual(measurements);
     // intermediate boost of 8 applied
-    expect(out.outcome.result.overallScore).toBe(68);
+    expect(o.result.overallScore).toBe(68);
   });
 
   it("uses the profile level and pro gender", async () => {
@@ -309,7 +201,70 @@ describe("runAnalysis", () => {
       deps,
     );
     expect(getPros).toHaveBeenCalledWith("power_shot", "female");
-    if (out.outcome.status !== "ok") throw new Error("expected ok");
-    expect(out.outcome.result.overallScore).toBe(75);
+    const o = single(out.outcome);
+    if (o.status !== "ok") throw new Error("expected ok");
+    expect(o.result.overallScore).toBe(75);
+  });
+});
+
+describe("runAnalysis in consistency mode", () => {
+  const consistency = (o: AnalysisOutcome<unknown>) => o as AnalysisOutcome<StoredConsistencyResult>;
+  const wrongFlag = ok({ isCorrectTechnique: false, detectedTechnique: "Dribbling", confidence: 70, reason: "dribbling seen" });
+
+  it("runs only the slow-mo and wrong-technique pre-checks, then one main call with the consistency schema", async () => {
+    const { deps, calls, mainCall } = setup({ main: ok(consistencyResult()) });
+    const out = await runAnalysis(input({ mode: "consistency" }), deps);
+    const pre = calls.filter((c) => c.model === ENGINE_CONFIG.precheck.id);
+    expect(pre.map((c) => c.schema)).toEqual([slowMoCheck.schema, wrongTechniqueCheck.schema]);
+    expect(calls.some((c) => c.schema === proScoresCheck.schema)).toBe(false);
+    expect(calls.filter((c) => c.model === ENGINE_CONFIG.main.id)).toHaveLength(1);
+    expect(mainCall()?.schema).toBe(ConsistencyResultSchema);
+    expect(mainCall()?.prompt).toContain("CONSISTENCY");
+    expect(mainCall()?.fps).toBe(4);
+    expect(out.calls).toBe(3);
+    const o = consistency(out.outcome);
+    if (o.status !== "ok") throw new Error("expected ok");
+    // intermediate boost of 8 on the rep mean of 65
+    expect(o.result.sessionScore).toBe(73);
+  });
+
+  it("applies the slow-motion factor to the fps", async () => {
+    const { deps, mainCall } = setup({
+      slowMo: ok({ isSlowMo: true, estimatedFactor: 4, confidence: 80, reason: "" }),
+      main: ok(consistencyResult()),
+    });
+    const out = await runAnalysis(input({ mode: "consistency" }), deps);
+    expect(mainCall()?.fps).toBe(3);
+    expect(out.signals).toEqual({ slowMoFactor: 4, fps: 3 });
+  });
+
+  it("ignores measurements and pros: not in the prompt, not on the result", async () => {
+    const { deps, calls, mainCall } = setup({ main: ok(consistencyResult()) });
+    const out = await runAnalysis(input({ mode: "consistency", measurements }), deps);
+    for (const c of calls) expect(c.prompt).not.toContain("Measured body mechanics");
+    expect(mainCall()?.prompt).not.toContain("Lionel Messi");
+    const o = consistency(out.outcome);
+    if (o.status !== "ok") throw new Error("expected ok");
+    expect(o.result).not.toHaveProperty("measurements");
+    expect(o.result).not.toHaveProperty("proScores");
+    expect(o.result).not.toHaveProperty("matchedProId");
+  });
+
+  it("returns wrongTechnique with the pre-check details only when the main analysis agrees", async () => {
+    const agree = setup({
+      wrongTechnique: wrongFlag,
+      main: ok(consistencyResult({ wrongTechniqueDetected: true, wrongTechniqueReason: "no strike" })),
+    });
+    expect((await runAnalysis(input({ mode: "consistency" }), agree.deps)).outcome).toEqual({
+      status: "wrongTechnique",
+      detected: "Dribbling",
+      reason: "dribbling seen",
+      confidence: 70,
+    });
+
+    const overrule = setup({ wrongTechnique: wrongFlag, main: ok(consistencyResult()) });
+    const out = await runAnalysis(input({ mode: "consistency" }), overrule.deps);
+    expect(out.outcome.status).toBe("ok");
+    expect(out.diagnostics.some((d) => d.startsWith("wrongTechnique: overruled") && d.includes("Dribbling"))).toBe(true);
   });
 });

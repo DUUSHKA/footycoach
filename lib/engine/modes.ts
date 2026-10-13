@@ -1,5 +1,6 @@
 import "server-only";
 import type { z } from "zod";
+import type { Technique } from "@/content/schema";
 import { consistencyPostProcess } from "@/lib/engine/consistency/postprocess";
 import { CONSISTENCY_SECTIONS } from "@/lib/engine/consistency/prompt";
 import {
@@ -10,7 +11,13 @@ import {
 import { applyLevel, gate } from "@/lib/engine/postprocess";
 import { SINGLE_PRECHECKS, slowMoCheck, wrongTechniqueCheck, type Precheck } from "@/lib/engine/prechecks";
 import { SINGLE_SECTIONS, type PromptSection } from "@/lib/engine/prompts/single";
-import { SingleResultSchema, type AnalysisOutcome, type SingleResult } from "@/lib/engine/result";
+import {
+  SingleResultSchema,
+  type AnalysisOutcome,
+  type SingleResult,
+  type StoredResult,
+} from "@/lib/engine/result";
+import type { Measurements } from "@/lib/measure/types";
 
 export interface RunCtx {
   techniqueId: string;
@@ -23,6 +30,20 @@ export interface ModeConfig<R, O = AnalysisOutcome> {
   sections: PromptSection[];
   schema: z.ZodType<R>;
   postProcess(raw: R, ctx: RunCtx): O;
+  /** Pros are matched, scored and described in the prompt. */
+  usesPros: boolean;
+  /** Pose measurements go into the prompt. */
+  usesMeasurements: boolean;
+  /** Adjust the model's result before post-processing. */
+  beforePostProcess?(raw: R, technique: Technique): R;
+  /** Attach what the server knows besides the model's result. Mutates the outcome's result. */
+  attach?(outcome: O, extras: RunExtras): void;
+}
+
+export interface RunExtras {
+  proScores: Record<string, number> | null;
+  matchedProId: string | undefined;
+  measurements: Measurements | null;
 }
 
 export const SINGLE_MODE: ModeConfig<SingleResult> = {
@@ -31,6 +52,18 @@ export const SINGLE_MODE: ModeConfig<SingleResult> = {
   sections: SINGLE_SECTIONS,
   schema: SingleResultSchema,
   postProcess: (raw, ctx) => gate(applyLevel(raw, ctx.level), ctx.techniqueId),
+  usesPros: true,
+  usesMeasurements: true,
+  // Space awareness (head up while carrying the ball) only applies to dribbling; for a
+  // strike "head down" is correct, so drop it if the model returns it anyway.
+  beforePostProcess: (raw, technique) =>
+    technique.category === "dribbling" ? raw : { ...raw, spaceAwareness: undefined },
+  attach(outcome, { proScores, matchedProId, measurements }) {
+    if (outcome.status !== "ok" && outcome.status !== "refilm") return;
+    if (proScores) outcome.result.proScores = proScores;
+    if (matchedProId) outcome.result.matchedProId = matchedProId;
+    if (measurements) outcome.result.measurements = measurements;
+  },
 };
 
 export const CONSISTENCY_MODE: ModeConfig<ConsistencyResult, AnalysisOutcome<StoredConsistencyResult>> = {
@@ -39,4 +72,15 @@ export const CONSISTENCY_MODE: ModeConfig<ConsistencyResult, AnalysisOutcome<Sto
   sections: CONSISTENCY_SECTIONS,
   schema: ConsistencyResultSchema,
   postProcess: consistencyPostProcess,
+  usesPros: false,
+  usesMeasurements: false,
 };
+
+export type ModeId = "single" | "consistency";
+export type AnyOutcome = AnalysisOutcome<StoredResult | StoredConsistencyResult>;
+/** A mode as runAnalysis sees it: only the wrong-technique flag of the raw result is read. */
+export type RunMode = ModeConfig<{ wrongTechniqueDetected: boolean }, AnyOutcome>;
+
+export function modeConfig(mode: ModeId): RunMode {
+  return mode === "consistency" ? CONSISTENCY_MODE : SINGLE_MODE;
+}

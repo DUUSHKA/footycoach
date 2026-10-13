@@ -27,7 +27,7 @@ const MeasurementsSchema = z.object({
 });
 
 const AnalyzeSchema = z.object({
-  mode: z.literal("single"),
+  mode: z.enum(["single", "consistency"]),
   techniqueId: z.string().min(1),
   // Only Gemini file URIs: the server never fetches an arbitrary URL on the client's behalf.
   fileUri: z.url().refine((u) => u.startsWith(GEMINI_FILES_ORIGIN)),
