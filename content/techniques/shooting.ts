@@ -26,8 +26,10 @@ export const shootingTechniques = [
       "Is the head steady at contact?"
     ],
     "filmingTips": [
-      "45° in front of shooting foot, 10–12 ft, waist height",
-      "Full plant foot, inside-foot contact, and sweeping follow-through in frame",
+      "Film from in front, 30–45° off straight-on, about 3–4 m (10–12 ft) away",
+      "Keep the camera low — between knee and waist height",
+      "Fill most of the frame: plant foot, inside-foot contact and the full follow-through sweep",
+      "Avoid side-on or far-away shots — they hide the contact point",
       "Slow-mo recommended — shows contact point and follow-through sweep clearly"
     ]
   },
