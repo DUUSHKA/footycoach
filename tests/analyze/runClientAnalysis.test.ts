@@ -29,17 +29,29 @@ const measurements: Measurements = {
   framesTotal: 12,
 };
 
-const result = { overallScore: 72, nextStep: "Lock the ankle" } as unknown as Extract<
-  AnalysisOutcome,
-  { status: "ok" }
->["result"];
+const result = {
+  overallScore: 72,
+  nextStep: "Lock the ankle",
+} as unknown as Extract<AnalysisOutcome, { status: "ok" }>["result"];
 const okOutcome: AnalysisOutcome = { status: "ok", result };
-const wrong: AnalysisOutcome = { status: "wrongTechnique", detected: "a volley", reason: "r", confidence: 90 };
+const wrong: AnalysisOutcome = {
+  status: "wrongTechnique",
+  detected: "a volley",
+  reason: "r",
+  confidence: 90,
+};
 
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
 
-const uploadBody = { fileUri: "https://files.example/abc", mimeType: "video/mp4", expiresAt: "2026-10-10T00:00:00Z" };
+const uploadBody = {
+  fileUri: "https://files.example/abc",
+  mimeType: "video/mp4",
+  expiresAt: "2026-10-10T00:00:00Z",
+};
 
 function fakeFetch(analyze: () => Promise<Response> | Response) {
   return vi.fn(async (url: RequestInfo | URL) => {
@@ -84,7 +96,12 @@ describe("runClientAnalysis", () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     const saved = await store.analyses.get(r.analysisId);
-    expect(saved).toMatchObject({ mode: "single", techniqueId: "curl", level: "intermediate", result: okOutcome });
+    expect(saved).toMatchObject({
+      mode: "single",
+      techniqueId: "curl",
+      level: "intermediate",
+      result: okOutcome,
+    });
     expect(saved?.videoId).toEqual(expect.any(String));
     expect(await counts()).toEqual({ analyses: 1, videos: 1 });
     expect(stages).toEqual(["checking", "measuring", "uploading", "analysing", "saving"]);
@@ -104,10 +121,27 @@ describe("runClientAnalysis", () => {
   });
 
   it("sends the profile and the previous attempt, and stores the profile level", async () => {
-    await store.profile.set({ name: "K", foot: "right", level: "advanced", units: "metric", proGender: "all" });
-    await store.analyses.put({ mode: "single", techniqueId: "curl", level: "advanced", result: { score: 40 }, legacy: true });
+    await store.profile.set({
+      name: "K",
+      foot: "right",
+      level: "advanced",
+      units: "metric",
+      proGender: "all",
+    });
+    await store.analyses.put({
+      mode: "single",
+      techniqueId: "curl",
+      level: "advanced",
+      result: { score: 40 },
+      legacy: true,
+    });
     await new Promise((r) => setTimeout(r, 5));
-    await store.analyses.put({ mode: "single", techniqueId: "curl", level: "advanced", result: okOutcome });
+    await store.analyses.put({
+      mode: "single",
+      techniqueId: "curl",
+      level: "advanced",
+      result: okOutcome,
+    });
     const latest = (await store.analyses.list({ techniqueId: "curl" }))[0];
     const f = fakeFetch(() => json({ outcome: okOutcome }));
     const { d } = deps(f);
@@ -115,12 +149,89 @@ describe("runClientAnalysis", () => {
     if (!r.ok) throw new Error("expected ok");
     const body = analyzeBody(f);
     expect(body.profile).toMatchObject({ name: "K", level: "advanced" });
-    expect(body.previous).toEqual({ score: 72, createdAt: latest.createdAt, nextStep: "Lock the ankle", count: 2 });
+    expect(body.previous).toEqual({
+      score: 72,
+      createdAt: latest.createdAt,
+      nextStep: "Lock the ankle",
+      count: 2,
+    });
     expect((await store.analyses.get(r.analysisId))?.level).toBe("advanced");
   });
 
+  describe("consistency mode", () => {
+    const cResult = {
+      sessionScore: 64,
+      consistencyScore: 80,
+      nextStep: "Same plant foot",
+    };
+    const cOutcome = {
+      status: "ok",
+      result: cResult,
+    } as unknown as AnalysisOutcome;
+
+    it("never measures, sends mode and null measurements, and stores mode consistency", async () => {
+      const f = fakeFetch(() => json({ outcome: cOutcome }));
+      const { d, stages } = deps(f);
+      const r = await runClientAnalysis(clip(), "curl", d, "consistency");
+      if (!r.ok) throw new Error("expected ok");
+      expect(d.measure).not.toHaveBeenCalled();
+      expect(stages).toEqual(["checking", "uploading", "analysing", "saving"]);
+      expect(analyzeBody(f)).toMatchObject({
+        mode: "consistency",
+        measurements: null,
+      });
+      expect(await store.analyses.get(r.analysisId)).toMatchObject({
+        mode: "consistency",
+        result: cOutcome,
+      });
+    });
+
+    it("takes previous from the latest consistency record, ignoring a newer single one", async () => {
+      await store.analyses.put({
+        mode: "consistency",
+        techniqueId: "curl",
+        level: "beginner",
+        result: cOutcome,
+      });
+      await new Promise((r) => setTimeout(r, 5));
+      await store.analyses.put({
+        mode: "single",
+        techniqueId: "curl",
+        level: "beginner",
+        result: okOutcome,
+      });
+      const consistency = (await store.analyses.list({ techniqueId: "curl" })).find((a) => a.mode === "consistency")!;
+      const f = fakeFetch(() => json({ outcome: cOutcome }));
+      await runClientAnalysis(clip(), "curl", deps(f).d, "consistency");
+      expect(analyzeBody(f).previous).toEqual({
+        score: 64,
+        createdAt: consistency.createdAt,
+        nextStep: "Same plant foot",
+        count: 1,
+      });
+    });
+
+    it("single mode ignores consistency records", async () => {
+      await store.analyses.put({
+        mode: "consistency",
+        techniqueId: "curl",
+        level: "beginner",
+        result: cOutcome,
+      });
+      const f = fakeFetch(() => json({ outcome: okOutcome }));
+      await runClientAnalysis(clip(), "curl", deps(f).d);
+      expect(analyzeBody(f).previous).toBeUndefined();
+    });
+  });
+
   it("reads a legacy previous score", async () => {
-    await store.analyses.put({ mode: "single", techniqueId: "curl", level: "beginner", result: { score: 40 }, legacy: true });
+    await store.analyses.put({
+      mode: "single",
+      techniqueId: "curl",
+      level: "beginner",
+      result: { score: 40 },
+      legacy: true,
+    });
     const f = fakeFetch(() => json({ outcome: okOutcome }));
     await runClientAnalysis(clip(), "curl", deps(f).d);
     expect(analyzeBody(f).previous).toMatchObject({ score: 40, count: 1 });
@@ -128,7 +239,12 @@ describe("runClientAnalysis", () => {
   });
 
   it("saves a refilm outcome", async () => {
-    const refilm: AnalysisOutcome = { status: "refilm", reason: "dark", filmingTips: ["Use light"], result };
+    const refilm: AnalysisOutcome = {
+      status: "refilm",
+      reason: "dark",
+      filmingTips: ["Use light"],
+      result,
+    };
     const r = await runClientAnalysis(clip(), "curl", deps(fakeFetch(() => json({ outcome: refilm }))).d);
     expect(r.ok).toBe(true);
     expect(await counts()).toEqual({ analyses: 1, videos: 1 });
@@ -145,9 +261,15 @@ describe("runClientAnalysis", () => {
   });
 
   it("returns an error outcome's message and saves nothing", async () => {
-    const err: AnalysisOutcome = { status: "error", message: "Couldn't read the clip. Try again." };
+    const err: AnalysisOutcome = {
+      status: "error",
+      message: "Couldn't read the clip. Try again.",
+    };
     const r = await runClientAnalysis(clip(), "curl", deps(fakeFetch(() => json({ outcome: err }))).d);
-    expect(r).toMatchObject({ ok: false, message: "Couldn't read the clip. Try again." });
+    expect(r).toMatchObject({
+      ok: false,
+      message: "Couldn't read the clip. Try again.",
+    });
     expect(await counts()).toEqual({ analyses: 0, videos: 0 });
     const log = await crashes();
     expect(log).toHaveLength(1);
@@ -187,9 +309,15 @@ describe("runClientAnalysis", () => {
 
   it("still returns the failure when the crash log cannot be written", async () => {
     vi.spyOn(store.crashLog, "add").mockRejectedValue(new Error("disk"));
-    const err: AnalysisOutcome = { status: "error", message: "Couldn't read the clip. Try again." };
+    const err: AnalysisOutcome = {
+      status: "error",
+      message: "Couldn't read the clip. Try again.",
+    };
     const r = await runClientAnalysis(clip(), "curl", deps(fakeFetch(() => json({ outcome: err }))).d);
-    expect(r).toMatchObject({ ok: false, message: "Couldn't read the clip. Try again." });
+    expect(r).toMatchObject({
+      ok: false,
+      message: "Couldn't read the clip. Try again.",
+    });
   });
 
   it("rejects a 201 MB file before any fetch", async () => {
@@ -198,7 +326,10 @@ describe("runClientAnalysis", () => {
     const f = fakeFetch(() => json({ outcome: okOutcome }));
     const { d } = deps(f);
     const r = await runClientAnalysis(big, "curl", d);
-    expect(r).toEqual({ ok: false, message: "That clip is too large. Use a shorter or lower-quality clip." });
+    expect(r).toEqual({
+      ok: false,
+      message: "That clip is too large. Use a shorter or lower-quality clip.",
+    });
     expect(f).not.toHaveBeenCalled();
     expect(d.measure).not.toHaveBeenCalled();
   });
@@ -207,21 +338,33 @@ describe("runClientAnalysis", () => {
     const f = fakeFetch(() => json({ outcome: okOutcome }));
     const { d, stages } = deps(f, { duration: async () => 61 });
     const r = await runClientAnalysis(clip(), "curl", d);
-    expect(r).toEqual({ ok: false, message: "That clip is too long. Trim it under 60 seconds." });
+    expect(r).toEqual({
+      ok: false,
+      message: "That clip is too long. Trim it under 60 seconds.",
+    });
     expect(stages).toEqual(["checking"]);
     expect(f).not.toHaveBeenCalled();
   });
 
   it("sends null duration and null measurements when both are unavailable", async () => {
     const f = fakeFetch(() => json({ outcome: okOutcome }));
-    const { d } = deps(f, { duration: async () => null, measure: vi.fn(async () => Promise.reject(new Error("gpu"))) });
+    const { d } = deps(f, {
+      duration: async () => null,
+      measure: vi.fn(async () => Promise.reject(new Error("gpu"))),
+    });
     const r = await runClientAnalysis(clip(), "curl", d);
     expect(r.ok).toBe(true);
-    expect(analyzeBody(f)).toMatchObject({ durationSec: null, measurements: null });
+    expect(analyzeBody(f)).toMatchObject({
+      durationSec: null,
+      measurements: null,
+    });
   });
 
   it("still saves the analysis without videoId when the video store is full", async () => {
-    vi.spyOn(store.videos, "save").mockResolvedValue({ ok: false, reason: "quota" });
+    vi.spyOn(store.videos, "save").mockResolvedValue({
+      ok: false,
+      reason: "quota",
+    });
     const r = await runClientAnalysis(clip(), "curl", deps(fakeFetch(() => json({ outcome: okOutcome }))).d);
     if (!r.ok) throw new Error("expected ok");
     const saved = await store.analyses.get(r.analysisId);
@@ -233,7 +376,10 @@ describe("runClientAnalysis", () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.spyOn(store.analyses, "put").mockRejectedValue(new Error("disk"));
     const r = await runClientAnalysis(clip(), "curl", deps(fakeFetch(() => json({ outcome: okOutcome }))).d);
-    expect(r).toEqual({ ok: false, message: "Couldn't save the analysis. Try again." });
+    expect(r).toEqual({
+      ok: false,
+      message: "Couldn't save the analysis. Try again.",
+    });
     expect(await counts()).toEqual({ analyses: 0, videos: 0 });
     spy.mockRestore();
   });
@@ -241,7 +387,10 @@ describe("runClientAnalysis", () => {
 
 describe("clipDuration", () => {
   beforeEach(() => {
-    Object.assign(URL, { createObjectURL: vi.fn(() => "blob:clip"), revokeObjectURL: vi.fn() });
+    Object.assign(URL, {
+      createObjectURL: vi.fn(() => "blob:clip"),
+      revokeObjectURL: vi.fn(),
+    });
   });
 
   it("returns the duration once metadata loads", async () => {

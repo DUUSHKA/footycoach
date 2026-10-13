@@ -5,7 +5,12 @@ import { useEffect, useState } from "react";
 import { Button, Card } from "@/components/ui";
 import { techniqueIndex } from "@/content/client";
 import type { CategoryId } from "@/content/schema";
-import { runClientAnalysis, type ClientAnalysisDeps, type Stage } from "@/lib/analyze/runClientAnalysis";
+import {
+  runClientAnalysis,
+  type AnalysisMode,
+  type ClientAnalysisDeps,
+  type Stage,
+} from "@/lib/analyze/runClientAnalysis";
 import { measureClip } from "@/lib/measure/measureClip";
 import type { Store } from "@/lib/store/store";
 import { STORAGE_UNAVAILABLE, useStoreP } from "@/lib/store/useStoreP";
@@ -31,7 +36,11 @@ const STAGE_TEXT: Record<Stage, string> = {
 };
 
 const groups = (Object.keys(CATEGORY_LABELS) as CategoryId[])
-  .map((c) => ({ id: c, label: CATEGORY_LABELS[c], items: techniqueIndex.filter((t) => t.category === c) }))
+  .map((c) => ({
+    id: c,
+    label: CATEGORY_LABELS[c],
+    items: techniqueIndex.filter((t) => t.category === c),
+  }))
   .filter((g) => g.items.length > 0);
 
 export type AnalyzeDeps = {
@@ -42,20 +51,30 @@ export type AnalyzeDeps = {
   duration?: ClientAnalysisDeps["duration"];
 };
 
-type Props = { initialTechnique?: string; deps?: AnalyzeDeps };
+type Props = {
+  initialTechnique?: string;
+  initialMode?: AnalysisMode;
+  deps?: AnalyzeDeps;
+};
 
-export function AnalyzeFlow({ initialTechnique, deps }: Props) {
+const MODES: { id: AnalysisMode; label: string }[] = [
+  { id: "single", label: "One rep" },
+  { id: "consistency", label: "Several reps" },
+];
+
+export function AnalyzeFlow({ initialTechnique, initialMode, deps }: Props) {
   const { storeP, failed } = useStoreP(deps?.storeP);
   if (failed) return <p role="alert">{STORAGE_UNAVAILABLE}</p>;
   if (!storeP) return null;
-  return <Form storeP={storeP} initialTechnique={initialTechnique} deps={deps} />;
+  return <Form storeP={storeP} initialTechnique={initialTechnique} initialMode={initialMode} deps={deps} />;
 }
 
 const known = (id: string | undefined) => techniqueIndex.some((t) => t.id === id);
 
-function Form({ storeP, initialTechnique, deps }: Props & { storeP: Promise<Store> }) {
+function Form({ storeP, initialTechnique, initialMode, deps }: Props & { storeP: Promise<Store> }) {
   const router = useRouter();
   const [techniqueId, setTechniqueId] = useState(known(initialTechnique) ? initialTechnique! : "");
+  const [mode, setMode] = useState<AnalysisMode>(initialMode ?? "single");
   const [file, setFile] = useState<File | null>(null);
   const [stage, setStage] = useState<Stage | null>(null);
   const [busy, setBusy] = useState(false);
@@ -85,13 +104,18 @@ function Form({ storeP, initialTechnique, deps }: Props & { storeP: Promise<Stor
     try {
       const store = await storeP;
       const run = deps?.run ?? runClientAnalysis;
-      const r = await run(file, techniqueId, {
-        store,
-        measure: deps?.measure ?? measureClip,
-        fetchImpl: deps?.fetchImpl,
-        duration: deps?.duration,
-        onStage: setStage,
-      });
+      const r = await run(
+        file,
+        techniqueId,
+        {
+          store,
+          measure: deps?.measure ?? measureClip,
+          fetchImpl: deps?.fetchImpl,
+          duration: deps?.duration,
+          onStage: setStage,
+        },
+        mode,
+      );
       if (r.ok) {
         done = true;
         router.push(`/results/${r.analysisId}`);
@@ -113,6 +137,25 @@ function Form({ storeP, initialTechnique, deps }: Props & { storeP: Promise<Stor
     <div className={styles.flow}>
       <Card>
         <div className={styles.fields}>
+          <fieldset className={styles.modes} disabled={busy}>
+            <legend className={styles.hidden}>Analysis type</legend>
+            {MODES.map((m) => (
+              <label key={m.id} className={styles.mode}>
+                <input
+                  className={styles.hidden}
+                  type="radio"
+                  name="an-mode"
+                  value={m.id}
+                  checked={mode === m.id}
+                  onChange={() => setMode(m.id)}
+                />
+                <span>{m.label}</span>
+              </label>
+            ))}
+          </fieldset>
+          {mode === "consistency" ? (
+            <p className={styles.hint}>Film 3–6 reps of the same technique in one clip.</p>
+          ) : null}
           <div className={styles.field}>
             <label htmlFor="an-technique">Technique</label>
             <select

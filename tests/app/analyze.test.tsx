@@ -22,7 +22,12 @@ const shot = techniqueIndex.find((t) => t.category === "shooting")!;
 const touch = techniqueIndex.find((t) => t.category === "first_touch")!;
 const clip = () => new File([new Uint8Array(10)], "clip.mp4", { type: "video/mp4" });
 
-type Run = (f: File, id: string, d: ClientAnalysisDeps) => Promise<ClientAnalysisResult>;
+type Run = (
+  f: File,
+  id: string,
+  d: ClientAnalysisDeps,
+  mode?: "single" | "consistency",
+) => Promise<ClientAnalysisResult>;
 
 function deferred<T>() {
   let resolve!: (v: T) => void;
@@ -31,7 +36,9 @@ function deferred<T>() {
 }
 
 async function choose(file = clip()) {
-  fireEvent.change(await screen.findByLabelText("Choose from library"), { target: { files: [file] } });
+  fireEvent.change(await screen.findByLabelText("Choose from library"), {
+    target: { files: [file] },
+  });
 }
 
 it("groups techniques by category and preselects the query technique", async () => {
@@ -50,7 +57,9 @@ it("keeps Analyse disabled until a technique and a file are chosen", async () =>
   render(<AnalyzeFlow deps={{ storeP }} />);
   const button = await screen.findByRole("button", { name: "Analyse" });
   expect(button).toBeDisabled();
-  fireEvent.change(screen.getByLabelText("Technique"), { target: { value: shot.id } });
+  fireEvent.change(screen.getByLabelText("Technique"), {
+    target: { value: shot.id },
+  });
   expect(button).toBeDisabled();
   await choose();
   expect(button).toBeEnabled();
@@ -82,7 +91,10 @@ it("shows stages, warns before leaving while busy, and opens the result", async 
 it("shows the error and keeps the selection so Analyse retries", async () => {
   const run = vi
     .fn<Run>()
-    .mockResolvedValueOnce({ ok: false, message: "Connection lost. Try again." })
+    .mockResolvedValueOnce({
+      ok: false,
+      message: "Connection lost. Try again.",
+    })
     .mockResolvedValueOnce({ ok: true, analysisId: "a2" });
   render(<AnalyzeFlow initialTechnique={shot.id} deps={{ storeP, run }} />);
   await choose();
@@ -122,4 +134,28 @@ it("labels every stage", async () => {
     await act(async () => gate.resolve({ ok: false, message: "x" }));
     unmount();
   }
+});
+
+it("defaults to one rep and shows helper text only for several reps", async () => {
+  render(<AnalyzeFlow initialTechnique={shot.id} deps={{ storeP }} />);
+  const group = await screen.findByRole("group", { name: "Analysis type" });
+  expect(within(group).getByLabelText("One rep")).toBeChecked();
+  expect(screen.queryByText("Film 3–6 reps of the same technique in one clip.")).not.toBeInTheDocument();
+  fireEvent.click(within(group).getByLabelText("Several reps"));
+  expect(screen.getByText("Film 3–6 reps of the same technique in one clip.")).toBeInTheDocument();
+});
+
+it("preselects several reps from the initial mode", async () => {
+  render(<AnalyzeFlow initialTechnique={shot.id} initialMode="consistency" deps={{ storeP }} />);
+  expect(await screen.findByLabelText("Several reps")).toBeChecked();
+});
+
+it("sends the visible mode even when switched after picking a file", async () => {
+  const run = vi.fn<Run>(async () => ({ ok: true, analysisId: "a1" }));
+  render(<AnalyzeFlow initialTechnique={shot.id} deps={{ storeP, run }} />);
+  await choose();
+  fireEvent.click(screen.getByLabelText("Several reps"));
+  fireEvent.click(screen.getByRole("button", { name: "Analyse" }));
+  await waitFor(() => expect(run).toHaveBeenCalled());
+  expect(run.mock.calls[0][3]).toBe("consistency");
 });

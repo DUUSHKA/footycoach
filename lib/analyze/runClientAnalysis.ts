@@ -1,17 +1,24 @@
-// Browser-side single-rep flow: validate, measure + upload, analyse, then save. Nothing is written
+// Browser-side single-rep and several-reps flow: validate, measure + upload, analyse, then save. Nothing is written
 // until the outcome arrives, so a dropped connection or closed tab leaves no record and no orphan clip.
-import type { AnalysisOutcome } from "@/lib/engine/result";
+import type { StoredConsistencyResult } from "@/lib/engine/consistency/result";
+import type { AnalysisOutcome, StoredResult } from "@/lib/engine/result";
 import type { measureClip } from "@/lib/measure/measureClip";
 import type { Measurements } from "@/lib/measure/types";
 import type { Store } from "@/lib/store/store";
 import type { AnalysisRecord, Profile } from "@/lib/store/types";
 import { clipDuration } from "./clipDuration";
 
+export type AnalysisMode = "single" | "consistency";
+
 export type Stage = "checking" | "measuring" | "uploading" | "analysing" | "saving";
 
 export type ClientAnalysisResult =
   | { ok: true; analysisId: string }
-  | { ok: false; message: string; outcome?: AnalysisOutcome };
+  | {
+      ok: false;
+      message: string;
+      outcome?: AnalysisOutcome<StoredResult | StoredConsistencyResult>;
+    };
 
 export interface ClientAnalysisDeps {
   store: Store;
@@ -36,13 +43,21 @@ async function call(fetchImpl: typeof fetch, url: string, init: RequestInit): Pr
   try {
     res = await fetchImpl(url, init);
   } catch (err) {
-    return { ok: false, message: CONNECTION_LOST, detail: `${url}: ${String(err)}` };
+    return {
+      ok: false,
+      message: CONNECTION_LOST,
+      detail: `${url}: ${String(err)}`,
+    };
   }
   let body: unknown;
   try {
     body = await res.json();
   } catch {
-    return { ok: false, message: GENERIC, detail: `${url}: HTTP ${res.status}, unreadable body` };
+    return {
+      ok: false,
+      message: GENERIC,
+      detail: `${url}: HTTP ${res.status}, unreadable body`,
+    };
   }
   const obj = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
   if (!res.ok) {
@@ -57,20 +72,34 @@ async function logFailure(store: Store, message: string, detail: string): Promis
   await store.crashLog.add("analyze", `${message} (${detail})`).catch(() => {});
 }
 
-type Previous = { score: number; createdAt: string; nextStep?: string; count: number };
+type Previous = {
+  score: number;
+  createdAt: string;
+  nextStep?: string;
+  count: number;
+};
 
-function previousOf(items: AnalysisRecord[]): Previous | undefined {
-  const last = items[0];
+function previousOf(items: AnalysisRecord[], mode: AnalysisMode): Previous | undefined {
+  // Legacy records predate modes and count as single.
+  const same = items.filter((a) => (a.legacy ? "single" : a.mode) === mode);
+  const last = same[0];
   if (!last) return undefined;
-  const r = last.result as { score?: unknown; result?: { overallScore?: unknown; nextStep?: unknown } } | null;
-  const score = last.legacy ? r?.score : r?.result?.overallScore;
+  const r = last.result as {
+    score?: unknown;
+    result?: {
+      overallScore?: unknown;
+      sessionScore?: unknown;
+      nextStep?: unknown;
+    };
+  } | null;
+  const score = last.legacy ? r?.score : mode === "consistency" ? r?.result?.sessionScore : r?.result?.overallScore;
   if (typeof score !== "number") return undefined;
   const nextStep = last.legacy ? undefined : r?.result?.nextStep;
   return {
     score,
     createdAt: last.createdAt,
     ...(typeof nextStep === "string" ? { nextStep } : {}),
-    count: items.length,
+    count: same.length,
   };
 }
 
@@ -80,7 +109,8 @@ async function save(
   durationSec: number | null,
   techniqueId: string,
   level: Profile["level"],
-  outcome: AnalysisOutcome,
+  mode: AnalysisMode,
+  outcome: AnalysisOutcome<StoredResult | StoredConsistencyResult>,
 ): Promise<ClientAnalysisResult> {
   let videoId: string | undefined;
   try {
@@ -92,7 +122,7 @@ async function save(
   }
   try {
     const rec = await store.analyses.put({
-      mode: "single",
+      mode,
       techniqueId,
       level,
       result: outcome,
@@ -110,6 +140,7 @@ export async function runClientAnalysis(
   file: File,
   techniqueId: string,
   deps: ClientAnalysisDeps,
+  mode: AnalysisMode = "single",
 ): Promise<ClientAnalysisResult> {
   const fetchImpl = deps.fetchImpl ?? fetch;
   if (file.size > MAX_BYTES) return { ok: false, message: TOO_LARGE };
@@ -123,8 +154,12 @@ export async function runClientAnalysis(
     deps.store.analyses.list({ techniqueId }).catch(() => []),
   ]);
 
-  deps.onStage("measuring");
-  const measuring: Promise<Measurements | null> = deps.measure(file).catch(() => null);
+  // Pose measurement is single-rep only: several reps in one clip have no single action frame.
+  let measuring: Promise<Measurements | null> = Promise.resolve(null);
+  if (mode === "single") {
+    deps.onStage("measuring");
+    measuring = deps.measure(file).catch(() => null);
+  }
   deps.onStage("uploading");
   const uploading = call(fetchImpl, "/api/upload", {
     method: "POST",
@@ -140,12 +175,12 @@ export async function runClientAnalysis(
   if (typeof fileUri !== "string" || typeof mimeType !== "string") return { ok: false, message: GENERIC };
 
   deps.onStage("analysing");
-  const previous = previousOf(history);
+  const previous = previousOf(history, mode);
   const analysed = await call(fetchImpl, "/api/analyze", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      mode: "single",
+      mode,
       techniqueId,
       fileUri,
       mimeType,
@@ -159,7 +194,8 @@ export async function runClientAnalysis(
     await logFailure(deps.store, analysed.message, analysed.detail);
     return { ok: false, message: analysed.message };
   }
-  const outcome = analysed.body.outcome as AnalysisOutcome | undefined;
+  // The server returns the outcome shape for the mode that was sent.
+  const outcome = analysed.body.outcome as AnalysisOutcome<StoredResult | StoredConsistencyResult> | undefined;
   if (!outcome || typeof outcome !== "object") return { ok: false, message: GENERIC };
 
   switch (outcome.status) {
@@ -175,7 +211,7 @@ export async function runClientAnalysis(
     case "ok":
     case "refilm":
       deps.onStage("saving");
-      return save(deps.store, file, durationSec, techniqueId, profile?.level ?? "intermediate", outcome);
+      return save(deps.store, file, durationSec, techniqueId, profile?.level ?? "intermediate", mode, outcome);
     default:
       return { ok: false, message: GENERIC };
   }
