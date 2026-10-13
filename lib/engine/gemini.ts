@@ -33,7 +33,13 @@ interface GeminiPart {
 }
 interface GeminiResponse {
   candidates?: { content?: { parts?: GeminiPart[] }; finishReason?: string }[];
-  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
+  usageMetadata?: {
+    promptTokenCount?: number;
+    candidatesTokenCount?: number;
+    thoughtsTokenCount?: number;
+    /** Agentic video mode bills the video it inspects here, not in promptTokenCount. */
+    toolUsePromptTokenCount?: number;
+  };
 }
 
 function buildBody<T>(a: GenerateArgs<T>, maxOutputTokens: number) {
@@ -105,7 +111,8 @@ export async function generateJson<T>(
     }
 
     const data = (await res.json().catch(() => ({}))) as GeminiResponse;
-    usage.inputTokens += data.usageMetadata?.promptTokenCount ?? 0;
+    usage.inputTokens +=
+      (data.usageMetadata?.promptTokenCount ?? 0) + (data.usageMetadata?.toolUsePromptTokenCount ?? 0);
     usage.outputTokens +=
       (data.usageMetadata?.candidatesTokenCount ?? 0) + (data.usageMetadata?.thoughtsTokenCount ?? 0);
 

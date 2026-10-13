@@ -51,6 +51,13 @@ describe("generateJson", () => {
     expect(body.generationConfig.responseJsonSchema).toBeTruthy();
   });
 
+  it("counts agentic tool-use prompt tokens as input", async () => {
+    const usageMetadata = { promptTokenCount: 162, candidatesTokenCount: 116, thoughtsTokenCount: 185, toolUsePromptTokenCount: 1726 };
+    const f = vi.fn().mockResolvedValue(reply('{"a":1}', { usageMetadata }));
+    const r = await generateJson({ ...base, videoProcessing: "agentic" }, f as unknown as typeof fetch);
+    expect(r.ok && r.usage).toEqual({ inputTokens: 162 + 1726, outputTokens: 116 + 185 });
+  });
+
   it("agentic: no fps, agentic field present", async () => {
     const f = vi.fn().mockResolvedValue(reply('{"a":1}'));
     await generateJson({ ...base, videoProcessing: "agentic" }, f as unknown as typeof fetch);

@@ -36,11 +36,10 @@ export const ENGINE_CONFIG: EngineConfig = {
 
 /**
  * Fields spread into the video part when videoProcessing is "agentic".
- * Google's video-understanding page documents `"processing": "agentic"` on the
- * video part, but only for the Interactions API (`/v1beta/interactions`). It does
- * not document an agentic option for generateContent. Third-party sources suggest
- * `mediaProcessing: "AGENTIC"` there.
- * UNVERIFIED: confirm on first live call (field name and shape for generateContent).
+ * Verified live on 2026-10-12 against gemini-3.8-flash generateContent: the part field is
+ * the enum `Part.MediaProcessing` (an invalid value returns 400 naming it), and with
+ * "AGENTIC" the response bills the inspected video under `toolUsePromptTokenCount`.
+ * (The Interactions API spells it `"processing": "agentic"`.)
  * Agentic mode cannot be combined with fps or clipping (static mode only).
  */
 export const AGENTIC_VIDEO_PART: Record<string, unknown> = { mediaProcessing: "AGENTIC" };
