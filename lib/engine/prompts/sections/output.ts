@@ -1,6 +1,10 @@
 import "server-only";
 import type { PromptCtx } from "../types";
 
+/** Shared confidence calibration text (single and consistency). */
+export const CONFIDENCE_RUBRIC =
+  'Calibrate honestly: 80-100 = clear view of body AND ball at every key phase including the moment of contact; 60-79 = most phases visible but one key moment obscured, blurry, or out of frame; 40-59 = contact moment OR body positioning not clearly visible, scores are partly inferred; below 40 = analysis is mostly guesswork (ball leaves frame, player too far/small, severe blur, critical angle missing). Do NOT default to high confidence — a low score here is more useful than a wrong analysis. confidenceReason is one sentence naming SPECIFICALLY what you could or couldn\'t see, e.g. "the plant foot was hidden behind the striking leg at contact".';
+
 export const requiredSection = (ctx: PromptCtx): string => {
   const n = ctx.technique.checklist.length;
   const phases = ctx.technique.phases.join(", ");
@@ -10,7 +14,7 @@ export const requiredSection = (ctx: PromptCtx): string => {
       : "";
   return `REQUIRED FIELDS — you MUST include ALL of these in your response, do not skip any. Keep every text field concise (1-2 sentences):
 - wrongTechniqueDetected (boolean) and wrongTechniqueReason; insufficientEvidence (boolean); checklistItemsVisible (0-${n}, how many checklist items you could actually see).
-- confidenceScore (0-100) and confidenceReason. Calibrate honestly: 80-100 = clear view of body AND ball at every key phase including the moment of contact; 60-79 = most phases visible but one key moment obscured, blurry, or out of frame; 40-59 = contact moment OR body positioning not clearly visible, scores are partly inferred; below 40 = analysis is mostly guesswork (ball leaves frame, player too far/small, severe blur, critical angle missing). Do NOT default to high confidence — a low score here is more useful than a wrong analysis. confidenceReason is one sentence naming SPECIFICALLY what you could or couldn't see, e.g. "the plant foot was hidden behind the striking leg at contact".
+- confidenceScore (0-100) and confidenceReason. ${CONFIDENCE_RUBRIC}
 - overallScore (0-100) and phaseScores: one 0-100 score for each of: ${phases}. Score 50 if uncertain.
 - contactAt — the timestamp ("m:ss.s", e.g. "0:02.4", to the tenth of a second) of the moment of ball contact, or of the peak of the movement if there is no ball.
 - timingAnalysis — ALWAYS include, even for static drills: observation (rhythm, tempo, movement timing), score, tip.

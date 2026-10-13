@@ -19,6 +19,11 @@ export function applyLevel(result: SingleResult, level: string): SingleResult {
   };
 }
 
+/** Filming tips shown with a refilm outcome. */
+export function refilmTips(techniqueId: string): string[] {
+  return (getTechnique(techniqueId)?.filmingTips ?? []).slice(0, MAX_TIPS);
+}
+
 /** Decide whether a result is shown, needs a refilm, or is the wrong technique. */
 export function gate(result: SingleResult, techniqueId: string): AnalysisOutcome {
   if (result.wrongTechniqueDetected) {
@@ -30,11 +35,10 @@ export function gate(result: SingleResult, techniqueId: string): AnalysisOutcome
     };
   }
   if (result.confidenceScore < REFILM_BELOW) {
-    const tips = getTechnique(techniqueId)?.filmingTips ?? [];
     return {
       status: "refilm",
       reason: result.confidenceReason,
-      filmingTips: tips.slice(0, MAX_TIPS),
+      filmingTips: refilmTips(techniqueId),
       result,
     };
   }

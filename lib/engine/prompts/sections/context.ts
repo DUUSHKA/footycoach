@@ -75,16 +75,22 @@ ${lines.filter((l): l is string => l !== null).join("\n")}
 Camera-angle caveat: side-on filming makes these most accurate; if the video is face-on, weight the lean/twist numbers less.`;
 }
 
+/** The slow-motion note (leading newline), or "" when the clip is not slow motion. */
+export const slowMoNote = (ctx: PromptCtx): string => {
+  const f = ctx.slowMoFactor;
+  return f !== null && f > 1
+    ? `
+SLOW MOTION DETECTED: Video is approximately ${f}x slow motion. Multiply any visual speed estimates by ${f}x for real-world speed. Technique mechanics are easier to observe in slow-mo — score based on what you see, not the apparent speed.`
+    : "";
+};
+
 /** Item 1: role and task, slow-motion note, then the measured mechanics block when present. */
 export const roleSection = (ctx: PromptCtx): string => {
-  const f = ctx.slowMoFactor;
-  const slow =
-    f !== null && f > 1
-      ? `\nSLOW MOTION DETECTED: Video is approximately ${f}x slow motion. Multiply any visual speed estimates by ${f}x for real-world speed. Technique mechanics are easier to observe in slow-mo — score based on what you see, not the apparent speed.`
-      : "";
-  const head = `You are an elite soccer biomechanics coach. Watch this complete video of a player performing: ${ctx.technique.name}.${slow}`;
+  const head = `You are an elite soccer biomechanics coach. Watch this complete video of a player performing: ${ctx.technique.name}.${slowMoNote(ctx)}`;
   const block = measurementsBlock(ctx);
-  return block ? `${head}\n\n${block}` : head;
+  return block ? `${head}
+
+${block}` : head;
 };
 
 export const profileSection = (ctx: PromptCtx): string | null => {
