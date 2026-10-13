@@ -2,7 +2,7 @@ import { CategoryIdSchema, type CategoryId, type Drill } from "@/content/schema"
 import type { TechniqueSummary } from "@/content/client";
 import { drills } from "@/content/drills";
 import type { AnalysisRecord } from "@/lib/store/types";
-import { modeKey, scored } from "./score";
+import { modeKey, previousScored, scored } from "./score";
 
 export interface TechniqueStats {
   techniqueId: string;
@@ -25,8 +25,7 @@ export function techniqueStats(records: AnalysisRecord[]): Map<string, Technique
   const out = new Map<string, TechniqueStats>();
   for (const [techniqueId, list] of byTechnique) {
     const [first] = list;
-    const mode = modeKey(first.record);
-    const prev = list.slice(1).find((s) => modeKey(s.record) === mode);
+    const prev = previousScored(records, first.record);
     const scores = list.map((s) => s.score);
     out.set(techniqueId, {
       techniqueId,

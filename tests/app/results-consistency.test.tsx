@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ResultsView } from "@/app/results/[id]/ResultsView";
 import { createStore, openDb, type Store } from "@/lib/store/store";
 import type { Mode } from "@/lib/store/types";
-import { consistency, consistencyOk, consistencyRefilm, okOutcome } from "../results/fixtures";
+import { consistency, consistencyOk, consistencyRefilm, okOutcome, single } from "../results/fixtures";
 
 let n = 0;
 let store: Store;
@@ -197,4 +197,12 @@ it("deletes a consistency session after confirming", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Delete" }));
   await vi.waitFor(() => expect(push).toHaveBeenCalledWith(`/technique/${TECH}`));
   expect(await store.analyses.get(id)).toBeUndefined();
+});
+
+it("compares with the older scored single session when an unscored refilm sits between", async () => {
+  await save(okOutcome({ overallScore: 66 }), { mode: "single" });
+  await save({ status: "refilm", reason: "r", filmingTips: ["t"], result: single({ overallScore: 0 }) }, { mode: "single" });
+  const id = await save(okOutcome({ overallScore: 72 }), { mode: "single" });
+  render(<ResultsView id={id} storeP={storeP} />);
+  expect(await screen.findByText("+6")).toBeInTheDocument();
 });

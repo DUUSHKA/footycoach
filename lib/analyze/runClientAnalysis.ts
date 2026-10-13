@@ -7,7 +7,7 @@ import type { Measurements } from "@/lib/measure/types";
 import type { Store } from "@/lib/store/store";
 import type { AnalysisRecord, Profile } from "@/lib/store/types";
 import { awardNewBadges } from "@/lib/progress/badges";
-import { isComparableConsistency } from "@/lib/results/consistencyView";
+import { modeKey, previousScored, scored } from "@/lib/progress/score";
 import { clipDuration } from "./clipDuration";
 
 export type AnalysisMode = "single" | "consistency";
@@ -81,30 +81,14 @@ type Previous = {
   count: number;
 };
 
-function previousOf(items: AnalysisRecord[], mode: AnalysisMode): Previous | undefined {
-  // Legacy records predate modes and count as single.
-  const same = items.filter(
-    (a) => (a.legacy ? "single" : a.mode) === mode && (mode !== "consistency" || isComparableConsistency(a)),
-  );
-  const last = same[0];
-  if (!last) return undefined;
-  const r = last.result as {
-    score?: unknown;
-    result?: {
-      overallScore?: unknown;
-      sessionScore?: unknown;
-      nextStep?: unknown;
-    };
-  } | null;
-  const score = last.legacy ? r?.score : mode === "consistency" ? r?.result?.sessionScore : r?.result?.overallScore;
-  if (typeof score !== "number") return undefined;
-  const nextStep = last.legacy ? undefined : r?.result?.nextStep;
-  return {
-    score,
-    createdAt: last.createdAt,
-    ...(typeof nextStep === "string" ? { nextStep } : {}),
-    count: same.length,
-  };
+function previousOf(items: AnalysisRecord[], techniqueId: string, mode: AnalysisMode): Previous | undefined {
+  // The new session is not saved yet, so it counts as "now".
+  const found = previousScored(items, { id: "", techniqueId, mode, createdAt: new Date().toISOString() });
+  if (!found) return undefined;
+  const { record, score } = found;
+  const nextStep = record.legacy ? undefined : (record.result as { result?: { nextStep?: unknown } } | null)?.result?.nextStep;
+  const count = scored(items).filter((s) => s.record.techniqueId === techniqueId && modeKey(s.record) === mode).length;
+  return { score, createdAt: record.createdAt, ...(typeof nextStep === "string" ? { nextStep } : {}), count };
 }
 
 async function save(
@@ -189,7 +173,7 @@ export async function runClientAnalysis(
   if (typeof fileUri !== "string" || typeof mimeType !== "string") return { ok: false, message: GENERIC };
 
   deps.onStage("analysing");
-  const previous = previousOf(history, mode);
+  const previous = previousOf(history, techniqueId, mode);
   const analysed = await call(fetchImpl, "/api/analyze", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

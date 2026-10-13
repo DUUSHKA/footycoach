@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { loadProsForCategory, techniqueIndex } from "@/content/client";
-import { isComparableConsistency, toConsistencyView, type ConsistencyView } from "@/lib/results/consistencyView";
+import { previousScored } from "@/lib/progress/score";
+import { toConsistencyView, type ConsistencyView } from "@/lib/results/consistencyView";
 import { toView, type ResultsView } from "@/lib/results/view";
 import type { Store } from "@/lib/store/store";
 import type { AnalysisRecord } from "@/lib/store/types";
@@ -69,9 +70,7 @@ export function useResultsData(
       const record = await store.analyses.get(id);
       if (!record) return live && setData({ kind: "missing" });
       const history = await optional("history", () => store.analyses.list({ techniqueId: record.techniqueId }));
-      const idx = history?.findIndex((r) => r.id === record.id) ?? -1;
-      const previous = idx >= 0 ? history?.slice(idx + 1).find((r) => r.mode === record.mode && (r.mode !== "consistency" || isComparableConsistency(r)))
-          : undefined;
+      const previous = history ? previousScored(history, record)?.record : undefined;
       const modeView = viewOf(record, previous);
       if (!modeView) return live && setData({ kind: "missing" });
       const videoId = record.videoId;

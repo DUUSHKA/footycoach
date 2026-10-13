@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { techniqueIndex } from "@/content/client";
 import type { Level } from "@/content/schema";
 import { levelProgress, recentScores, recommendLevel, techniqueLevel } from "@/lib/progress/level";
-import { scoreOf, scored } from "@/lib/progress/score";
+import { previousScored, scoreOf, scored } from "@/lib/progress/score";
 import { categoryScores, skillTier, techniqueStats, untrained, weakPhases, weakest } from "@/lib/progress/stats";
 import type { AnalysisRecord } from "@/lib/store/types";
 import { consistency, okOutcome, refilmOutcome, single } from "../results/fixtures";
@@ -164,5 +164,37 @@ describe("gaps", () => {
     // Plant (60+40)/2 = 50; Run (90+80+50)/3 = 73 is not weak; the consistency record adds nothing.
     expect(weakPhases([r1, r2, l, c])).toEqual([{ techniqueId: "power", phase: "Plant", avg: 50 }]);
     expect(weakPhases([c])).toEqual([]);
+  });
+});
+
+describe("previousScored", () => {
+  it("returns the newest older scored record of the same technique and mode, skipping unscored ones", () => {
+    const old = single_(60, { at: 1 });
+    const unscored = rec({ at: 2, result: { status: "error", message: "x" } });
+    const otherMode = cons(90, { at: 3 });
+    const otherTech = single_(99, { at: 3, techniqueId: "curl" });
+    const me = single_(80, { at: 4 });
+    const found = previousScored([old, unscored, otherMode, otherTech, me], me);
+    expect(found?.record.id).toBe(old.id);
+    expect(found?.score).toBe(60);
+  });
+  it("ignores records at or after the given one and repless consistency sessions", () => {
+    const base = cons(70, { at: 1 });
+    const repless = rec({ at: 2, mode: "consistency", result: { status: "refilm", reason: "r", filmingTips: [], result: { sessionScore: 0, reps: [] } } });
+    const later = cons(50, { at: 5 });
+    const me = cons(80, { at: 4 });
+    expect(previousScored([base, repless, later, me], me)?.record.id).toBe(base.id);
+    expect(previousScored([later], me)).toBeUndefined();
+  });
+  it("treats legacy records as single", () => {
+    const old = legacy(40, { at: 1 });
+    const me = single_(80, { at: 2 });
+    expect(previousScored([old], me)?.score).toBe(40);
+  });
+  it("is the rule behind the technique trend", () => {
+    const a = single_(50, { at: 1 });
+    const b = rec({ at: 2, result: { status: "error", message: "x" } });
+    const c = single_(70, { at: 3 });
+    expect(techniqueStats([a, b, c]).get("power")?.trend).toBe(20);
   });
 });

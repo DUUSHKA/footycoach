@@ -250,6 +250,17 @@ describe("runClientAnalysis", () => {
       expect(analyzeBody(f).previous).toEqual({ score: 64, createdAt: first.createdAt, nextStep: "Same plant foot", count: 1 });
     });
 
+    it("uses the older scored session when an unscored refilm sits between", async () => {
+      const refilm = { status: "refilm", reason: "r", filmingTips: [], result: { ...result, overallScore: 0 } } as unknown as AnalysisOutcome;
+      await store.analyses.put({ mode: "single", techniqueId: "curl", level: "beginner", result: okOutcome });
+      const first = (await store.analyses.list({ techniqueId: "curl" }))[0];
+      await new Promise((r) => setTimeout(r, 5));
+      await store.analyses.put({ mode: "single", techniqueId: "curl", level: "beginner", result: refilm });
+      const f = fakeFetch(() => json({ outcome: okOutcome }));
+      await runClientAnalysis(clip(), "curl", deps(f).d);
+      expect(analyzeBody(f).previous).toMatchObject({ score: 72, createdAt: first.createdAt, count: 1 });
+    });
+
     it("sends no previous when every consistency session was repless", async () => {
       const repless = { status: "refilm", reason: "r", filmingTips: [], result: { sessionScore: 0, reps: [] } } as unknown as AnalysisOutcome;
       await store.analyses.put({ mode: "consistency", techniqueId: "curl", level: "beginner", result: repless });
@@ -279,6 +290,7 @@ describe("runClientAnalysis", () => {
       result: { score: 40 },
       legacy: true,
     });
+    await new Promise((r) => setTimeout(r, 5));
     const f = fakeFetch(() => json({ outcome: okOutcome }));
     await runClientAnalysis(clip(), "curl", deps(f).d);
     expect(analyzeBody(f).previous).toMatchObject({ score: 40, count: 1 });

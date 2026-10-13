@@ -6,7 +6,7 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object
 const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
 /** Legacy records predate modes and count as single. */
-export const modeKey = (r: AnalysisRecord): "single" | "consistency" | null =>
+export const modeKey = (r: Pick<AnalysisRecord, "mode" | "legacy">): "single" | "consistency" | null =>
   r.legacy ? "single" : r.mode === "single" || r.mode === "consistency" ? r.mode : null;
 
 export function scoreOf(r: AnalysisRecord): number | null {
@@ -37,4 +37,22 @@ export function scored(records: AnalysisRecord[]): { record: AnalysisRecord; sco
       return score === null ? [] : [{ record, score }];
     })
     .sort((a, b) => b.record.createdAt.localeCompare(a.record.createdAt));
+}
+
+/**
+ * The one "previous session" rule: the newest scored record of the same technique and mode that is older than
+ * `record` (pass createdAt = now for a record that is not saved yet).
+ */
+export function previousScored(
+  records: AnalysisRecord[],
+  record: Pick<AnalysisRecord, "id" | "techniqueId" | "mode" | "legacy" | "createdAt">,
+): { record: AnalysisRecord; score: number } | undefined {
+  const mode = modeKey(record);
+  return scored(records).find(
+    (s) =>
+      s.record.id !== record.id &&
+      s.record.techniqueId === record.techniqueId &&
+      modeKey(s.record) === mode &&
+      s.record.createdAt < record.createdAt,
+  );
 }
