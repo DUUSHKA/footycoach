@@ -1,0 +1,97 @@
+.page {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-2) var(--space-6);
+}
+
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.subheading {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.meta {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.best {
+  margin: 0;
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+p.muted {
+  margin: 0;
+}
+
+.missing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.missing p {
+  margin: 0;
+}
+
+.tips {
+  margin: 0;
+  padding-left: var(--space-3);
+}
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.day {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.rowScore {
+  font-weight: 600;
+}
