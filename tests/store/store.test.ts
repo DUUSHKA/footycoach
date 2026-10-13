@@ -79,3 +79,34 @@ describe("crash log", () => {
     expect(list[199].message).toBe("m5");
   });
 });
+
+describe("analyses.remove", () => {
+  const clip = () => store.videos.save(new Blob([new Uint8Array(4)]), { durationSec: 1 });
+
+  it("deletes the record and its clip", async () => {
+    const v = await clip();
+    if (!v.ok) throw new Error("save failed");
+    const r = await store.analyses.put({ ...analysis("curl"), videoId: v.id });
+    await store.analyses.remove(r.id);
+    expect(await store.analyses.get(r.id)).toBeUndefined();
+    expect(await store.videos.get(v.id)).toBeUndefined();
+  });
+
+  it("keeps a clip another analysis still references", async () => {
+    const v = await clip();
+    if (!v.ok) throw new Error("save failed");
+    const a = await store.analyses.put({ ...analysis("curl"), videoId: v.id });
+    const b = await store.analyses.put({ ...analysis("curl"), videoId: v.id });
+    await store.analyses.remove(a.id);
+    expect(await store.analyses.get(a.id)).toBeUndefined();
+    expect(await store.analyses.get(b.id)).toBeDefined();
+    expect(await store.videos.get(v.id)).toBeDefined();
+  });
+
+  it("removes a record that has no clip, and ignores a missing id", async () => {
+    const r = await store.analyses.put(analysis("curl"));
+    await store.analyses.remove(r.id);
+    expect(await store.analyses.get(r.id)).toBeUndefined();
+    await expect(store.analyses.remove("nope")).resolves.toBeUndefined();
+  });
+});

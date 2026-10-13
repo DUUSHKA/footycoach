@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { Store } from "@/lib/store/store";
 import { STORAGE_UNAVAILABLE, useStoreP } from "@/lib/store/useStoreP";
+import { DeleteSession } from "./DeleteSession";
 import { ConsistencyBody } from "./consistency/ConsistencyBody";
 import { ResultsBody } from "./ResultsBody";
 import styles from "./results.module.css";
@@ -23,8 +24,16 @@ export function ResultsView({ id, storeP: injected, loadPros, badges }: Props) {
       </div>
     );
   }
-  if (data.mode === "consistency") {
-    return <ConsistencyBody view={data.view} techniqueName={data.techniqueName} videoUrl={data.videoUrl} badges={badges} />;
-  }
-  return <ResultsBody view={data.view} techniqueName={data.techniqueName} videoUrl={data.videoUrl} pro={data.pro} badges={badges} />;
+  const body =
+    data.mode === "consistency" ? (
+      <ConsistencyBody view={data.view} techniqueName={data.techniqueName} videoUrl={data.videoUrl} badges={badges} />
+    ) : (
+      <ResultsBody view={data.view} techniqueName={data.techniqueName} videoUrl={data.videoUrl} pro={data.pro} badges={badges} />
+    );
+  return (
+    <>
+      {body}
+      <DeleteSession id={id} techniqueId={data.view.techniqueId} storeP={storeP} />
+    </>
+  );
 }

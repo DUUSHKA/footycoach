@@ -185,3 +185,16 @@ it("shows the new-badge line on a consistency result", async () => {
   render(<ResultsView id={id} storeP={storeP} badges="finisher" />);
   expect(await screen.findByText("New badge: Clinical finisher")).toBeInTheDocument();
 });
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+
+it("deletes a consistency session after confirming", async () => {
+  push.mockClear();
+  const id = await save(consistencyOk());
+  render(<ResultsView id={id} storeP={storeP} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Delete this session" }));
+  fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+  await vi.waitFor(() => expect(push).toHaveBeenCalledWith(`/technique/${TECH}`));
+  expect(await store.analyses.get(id)).toBeUndefined();
+});

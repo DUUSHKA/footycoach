@@ -25,6 +25,8 @@ export interface Store {
     put(r: AnalysisInput): Promise<AnalysisRecord>;
     get(id: string): Promise<AnalysisRecord | undefined>;
     list(opts?: { techniqueId?: string }): Promise<AnalysisRecord[]>;
+    /** Deletes the record and its clip, unless another record still uses that clip. A missing id is a no-op. */
+    remove(id: string): Promise<void>;
   };
   videos: Videos;
   profile: {
@@ -52,6 +54,19 @@ export function createStore(db: FootyDb): Store {
           ? await db.getAllFromIndex("analyses", "techniqueId", opts.techniqueId)
           : await db.getAll("analyses");
         return newestFirst(items, (a) => a.createdAt);
+      },
+      async remove(id) {
+        const tx = db.transaction(["analyses", "videos"], "readwrite");
+        const rec = await tx.objectStore("analyses").get(id);
+        if (rec) {
+          await tx.objectStore("analyses").delete(id);
+          const { videoId } = rec;
+          if (videoId) {
+            const shared = (await tx.objectStore("analyses").getAll()).some((a) => a.videoId === videoId);
+            if (!shared) await tx.objectStore("videos").delete(videoId);
+          }
+        }
+        await tx.done;
       },
     },
     profile: {

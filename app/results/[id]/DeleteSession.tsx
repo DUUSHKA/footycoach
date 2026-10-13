@@ -1,0 +1,61 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Button } from "@/components/ui";
+import type { Store } from "@/lib/store/store";
+import styles from "./results.module.css";
+
+type Props = { id: string; techniqueId: string; storeP?: Promise<Store> };
+
+/** Secondary "Delete this session" button with an inline confirm. While the confirm is open, Delete is the only emphasised action. */
+export function DeleteSession({ id, techniqueId, storeP }: Props) {
+  const router = useRouter();
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function remove() {
+    if (!storeP) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      const store = await storeP;
+      await store.analyses.remove(id);
+      router.push(`/technique/${techniqueId}`);
+    } catch (err) {
+      console.error(err);
+      setFailed(true);
+      setBusy(false);
+      try {
+        await (await storeP).crashLog.add("delete-session", err instanceof Error ? err.message : String(err));
+      } catch {
+        // The crash log is best effort; the user already sees the error.
+      }
+    }
+  }
+
+  if (!asking) {
+    return (
+      <div className={styles.delete}>
+        <Button variant="secondary" onClick={() => setAsking(true)}>
+          Delete this session
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <div className={styles.delete} role="group" aria-label="Confirm delete">
+      <p className={styles.deleteText}>Delete this session? This can&apos;t be undone.</p>
+      {failed ? <p role="alert">Couldn&apos;t delete the session.</p> : null}
+      <div className={styles.deleteActions}>
+        <Button variant="danger" onClick={remove} disabled={busy}>
+          Delete
+        </Button>
+        <Button variant="ghost" onClick={() => setAsking(false)} disabled={busy}>
+          Cancel
+        </Button>
+      </div>
+    </div>
+  );
+}

@@ -34,3 +34,10 @@ describe("Card", () => {
     expect(screen.getByText("Inside")).toBeInTheDocument();
   });
 });
+
+describe("Button danger variant", () => {
+  it("renders a danger button", () => {
+    render(<Button variant="danger">Delete</Button>);
+    expect(screen.getByRole("button", { name: "Delete" }).className).toMatch(/danger/);
+  });
+});

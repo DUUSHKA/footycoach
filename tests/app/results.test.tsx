@@ -311,3 +311,44 @@ it("shows no badge line without or with only unknown badges", async () => {
   await screen.findByRole("heading", { level: 1 });
   expect(screen.queryByText(/New badge/)).toBeNull();
 });
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+
+it("asks before deleting, deletes on confirm and goes to the technique page", async () => {
+  push.mockClear();
+  const { id, videoId } = await saveAnalysis(full(), { video: true });
+  render(<ResultsView id={id} storeP={storeP} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Delete this session" }));
+  expect(screen.getByText("Delete this session? This can't be undone.")).toBeInTheDocument();
+  expect(await store.analyses.get(id)).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+  await waitFor(() => expect(push).toHaveBeenCalledWith(`/technique/${TECH}`));
+  expect(await store.analyses.get(id)).toBeUndefined();
+  expect(await store.videos.get(videoId!)).toBeUndefined();
+});
+
+it("keeps the session when the delete is cancelled", async () => {
+  push.mockClear();
+  const { id } = await saveAnalysis(full());
+  render(<ResultsView id={id} storeP={storeP} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Delete this session" }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByText(/This can't be undone/)).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Delete this session" })).toBeInTheDocument();
+  expect(await store.analyses.get(id)).toBeDefined();
+  expect(push).not.toHaveBeenCalled();
+});
+
+it("shows an error and logs it when the delete fails", async () => {
+  push.mockClear();
+  const { id } = await saveAnalysis(full());
+  render(<ResultsView id={id} storeP={storeP} />);
+  vi.spyOn(store.analyses, "remove").mockRejectedValueOnce(new Error("boom"));
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  fireEvent.click(await screen.findByRole("button", { name: "Delete this session" }));
+  fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+  expect(await screen.findByText("Couldn't delete the session.")).toBeInTheDocument();
+  expect(push).not.toHaveBeenCalled();
+  expect((await store.crashLog.list())[0]?.message).toContain("boom");
+});

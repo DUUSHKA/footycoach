@@ -24,3 +24,21 @@
 .missing p {
   margin: 0;
 }
+
+.delete {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.deleteText,
+.delete p {
+  margin: 0;
+}
+
+.deleteActions {
+  display: flex;
+  gap: var(--space-2);
+}

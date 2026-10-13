@@ -2,7 +2,7 @@ import Link from "next/link";
 import styles from "./Button.module.css";
 
 type ButtonProps = {
-  variant?: "primary" | "secondary" | "ghost";
+  variant?: "primary" | "secondary" | "ghost" | "danger";
   href?: string;
   type?: "button" | "submit";
   onClick?: () => void;

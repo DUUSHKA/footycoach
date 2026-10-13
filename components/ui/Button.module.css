@@ -38,3 +38,8 @@
   background: transparent;
   color: var(--color-accent);
 }
+
+.danger {
+  background: var(--color-danger);
+  color: var(--color-on-accent);
+}
