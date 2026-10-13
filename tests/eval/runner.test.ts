@@ -173,7 +173,7 @@ describe("ensureUpload", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "eval-up-"));
     const video = path.join(dir, "clip.mov");
     fs.writeFileSync(video, "12345");
-    const upload = vi.fn(async () => ({ ok: true as const, fileUri: "u", mimeType: "video/quicktime", expiresAt: "2026-10-10T00:00:00Z" }));
+    const upload = vi.fn(async (_body: unknown, _meta: { bytes: number; mimeType: string }) => ({ ok: true as const, fileUri: "u", mimeType: "video/quicktime", expiresAt: "2026-10-10T00:00:00Z" }));
     await ensureUpload("m1", video, {}, { now: new Date("2026-10-08T12:00:00Z"), upload, cacheFile: path.join(dir, "c.json") });
     expect(upload.mock.calls[0][1]).toEqual({ bytes: 5, mimeType: "video/quicktime" });
   });
