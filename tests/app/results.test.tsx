@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ResultsView } from "@/app/results/[id]/ResultsView";
 import type { AnalysisOutcome } from "@/lib/engine/result";
+import { techniqueStats } from "@/lib/progress/stats";
 import { createStore, openDb, type Store } from "@/lib/store/store";
 import { STORAGE_UNAVAILABLE } from "@/lib/store/useStoreP";
 import { measurements, okOutcome, refilmOutcome } from "../results/fixtures";
@@ -351,4 +352,35 @@ it("shows an error and logs it when the delete fails", async () => {
   expect(await screen.findByText("Couldn't delete the session.")).toBeInTheDocument();
   expect(push).not.toHaveBeenCalled();
   expect((await store.crashLog.list())[0]?.message).toContain("boom");
+});
+
+it("moves focus to Cancel when the confirm opens and back when it closes", async () => {
+  const { id } = await saveAnalysis(full());
+  render(<ResultsView id={id} storeP={storeP} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Delete this session" }));
+  expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.getByRole("button", { name: "Delete this session" })).toHaveFocus();
+});
+
+it("shows the missing view for a deleted session", async () => {
+  const { id } = await saveAnalysis(full());
+  await store.analyses.remove(id);
+  render(<ResultsView id={id} storeP={storeP} />);
+  expect(await screen.findByText("This analysis doesn't exist.")).toBeInTheDocument();
+});
+
+it("recomputes technique best and latest after the newest record is removed", async () => {
+  const mk = (score: number) =>
+    store.analyses.put({ mode: "single", techniqueId: TECH, level: "intermediate", result: { score }, legacy: true });
+  await mk(60);
+  await new Promise((r) => setTimeout(r, 3));
+  await mk(90);
+  await new Promise((r) => setTimeout(r, 3));
+  const newest = await mk(70);
+  let stats = techniqueStats(await store.analyses.list()).get(TECH)!;
+  expect([stats.best, stats.latest]).toEqual([90, 70]);
+  await store.analyses.remove(newest.id);
+  stats = techniqueStats(await store.analyses.list()).get(TECH)!;
+  expect([stats.best, stats.latest, stats.count]).toEqual([90, 90, 2]);
 });

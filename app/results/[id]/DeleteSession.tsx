@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui";
 import type { Store } from "@/lib/store/store";
 import styles from "./results.module.css";
@@ -14,6 +14,16 @@ export function DeleteSession({ id, techniqueId, storeP }: Props) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const openRef = useRef<HTMLButtonElement>(null);
+  const wasAsking = useRef(false);
+
+  // Focus moves to Cancel when the confirm opens and back to the opener when it closes.
+  useEffect(() => {
+    if (asking) cancelRef.current?.focus();
+    else if (wasAsking.current) openRef.current?.focus();
+    wasAsking.current = asking;
+  }, [asking]);
 
   async function remove() {
     if (!storeP) return;
@@ -38,7 +48,7 @@ export function DeleteSession({ id, techniqueId, storeP }: Props) {
   if (!asking) {
     return (
       <div className={styles.delete}>
-        <Button variant="secondary" onClick={() => setAsking(true)}>
+        <Button ref={openRef} variant="secondary" onClick={() => setAsking(true)}>
           Delete this session
         </Button>
       </div>
@@ -52,7 +62,7 @@ export function DeleteSession({ id, techniqueId, storeP }: Props) {
         <Button variant="danger" onClick={remove} disabled={busy}>
           Delete
         </Button>
-        <Button variant="ghost" onClick={() => setAsking(false)} disabled={busy}>
+        <Button ref={cancelRef} variant="ghost" onClick={() => setAsking(false)} disabled={busy}>
           Cancel
         </Button>
       </div>
