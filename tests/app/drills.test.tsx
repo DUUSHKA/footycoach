@@ -29,15 +29,65 @@ const catOf = (id: string) => techniqueIndex.find((t) => t.id === id)!.category;
 const firstShooting = drills.find((d) => catOf(d.techniqueIds[0]) === "shooting")!;
 const card = (name: string) => screen.getByRole("heading", { name }).closest("article")!;
 
-it("defaults to Library, with a weekly plan placeholder on the Plan tab", async () => {
+it("defaults to the Plan tab, with Library one tab away", async () => {
   view();
+  expect(await screen.findByRole("tab", { name: "Plan", selected: true })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("tab", { name: "Library" }));
+  expect(await screen.findByRole("tab", { name: "Shooting" })).toBeInTheDocument();
+});
+
+it("opens the Library when a technique param is given", async () => {
+  view("elastico");
   expect(await screen.findByRole("tab", { name: "Library", selected: true })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("tab", { name: "Plan" }));
-  expect(screen.getByText("Your weekly plan is coming soon.")).toBeInTheDocument();
+});
+
+it("shows this week with today's card expanded and marked", async () => {
+  view();
+  expect(await screen.findByRole("heading", { name: "This week" })).toBeInTheDocument();
+  expect(screen.getByText("12–18 Oct 2026")).toBeInTheDocument();
+  const today = document.querySelector('[aria-current="date"]') as HTMLElement;
+  expect(within(today).getByRole("button", { name: /Wednesday/ })).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByRole("button", { name: /Monday/ })).toHaveAttribute("aria-expanded", "false");
+  expect(screen.getAllByRole("button", { name: /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day/ })).toHaveLength(7);
+});
+
+it("lists today's focus technique link and drills, and toggles a completion", async () => {
+  view();
+  await screen.findByRole("heading", { name: "This week" });
+  const today = document.querySelector('[aria-current="date"]') as HTMLElement;
+  const link = within(today).getByRole("link", { name: /^Focus:/ });
+  expect(link.getAttribute("href")).toMatch(/^\/technique\//);
+  const first = within(today).getAllByRole("button", { name: "Mark done today" })[0];
+  fireEvent.click(first);
+  await waitFor(() => expect(within(today).getAllByRole("button", { name: "Done today" })).toHaveLength(1));
+  expect(await store.drills.list()).toHaveLength(1);
+});
+
+it("shows existing completions on today's card", async () => {
+  const wed = new Date(2026, 9, 14, 9);
+  const probe = render(<DrillsView storeP={storeP} now={now} />);
+  await screen.findByRole("heading", { name: "This week" });
+  const today = document.querySelector('[aria-current="date"]') as HTMLElement;
+  const name = within(today).getAllByRole("heading", { level: 2 })[0].textContent!;
+  const drillId = drills.find((d) => d.name === name)!.id;
+  probe.unmount();
+  await store.db.put("drills", { id: "w", userId: "local", schemaVersion: 1, drillId, completedAt: wed.toISOString() });
+  view();
+  await screen.findByRole("heading", { name: "This week" });
+  const again = document.querySelector('[aria-current="date"]') as HTMLElement;
+  expect(within(again).getAllByRole("button", { name: "Done today" }).length).toBeGreaterThan(0);
+});
+
+it("shows rest on Sunday", async () => {
+  render(<DrillsView storeP={storeP} now={new Date(2026, 9, 18, 10)} />);
+  await screen.findByRole("heading", { name: "This week" });
+  const today = document.querySelector('[aria-current="date"]') as HTMLElement;
+  expect(within(today).getByText("Rest and recovery — let your body adapt.")).toBeInTheDocument();
 });
 
 it("filters by category tab and by the difficulty radio group", async () => {
   view();
+  fireEvent.click(await screen.findByRole("tab", { name: "Library" }));
   fireEvent.click(await screen.findByRole("tab", { name: "Shooting" }));
   expect(screen.getByRole("heading", { name: firstShooting.name })).toBeInTheDocument();
   const group = screen.getByRole("radiogroup", { name: "Difficulty" });
@@ -67,6 +117,7 @@ it("toggles done today, shows stats, and removes only today's completion", async
     completedAt: new Date(2026, 9, 13, 9).toISOString(),
   });
   view();
+  fireEvent.click(await screen.findByRole("tab", { name: "Library" }));
   fireEvent.click(await screen.findByRole("tab", { name: "Shooting" }));
   const c = card(firstShooting.name);
   expect(within(c).getByText("Done 1 time · last Yesterday")).toBeInTheDocument();
@@ -86,6 +137,7 @@ it("toggles done today, shows stats, and removes only today's completion", async
 it("shows an inline error and logs a crash when saving fails", async () => {
   vi.spyOn(store.drills, "complete").mockRejectedValue(new Error("boom"));
   view();
+  fireEvent.click(await screen.findByRole("tab", { name: "Library" }));
   fireEvent.click(await screen.findByRole("tab", { name: "Shooting" }));
   fireEvent.click((await screen.findAllByRole("button", { name: "Mark done today" }))[0]);
   expect(await screen.findByText("Couldn't save. Try again.")).toBeInTheDocument();
@@ -94,6 +146,7 @@ it("shows an inline error and logs a crash when saving fails", async () => {
 
 it("links the techniques a drill trains and shows setup text", async () => {
   view();
+  fireEvent.click(await screen.findByRole("tab", { name: "Library" }));
   fireEvent.click(await screen.findByRole("tab", { name: "Shooting" }));
   const t = techniqueIndex.find((x) => x.id === firstShooting.techniqueIds[0])!;
   const c = card(firstShooting.name);
@@ -106,6 +159,7 @@ it("acts on the day at click time when the page stays open past midnight", async
   await store.db.put("drills", { id: "y", userId: "local", schemaVersion: 1, drillId: firstShooting.id, completedAt: yesterday });
   vi.setSystemTime(new Date(2026, 9, 14, 23, 50));
   render(<DrillsView storeP={storeP} />);
+  fireEvent.click(await screen.findByRole("tab", { name: "Library" }));
   fireEvent.click(await screen.findByRole("tab", { name: "Shooting" }));
   const c = card(firstShooting.name);
   expect(within(c).getByRole("button", { name: "Done today" })).toBeInTheDocument();

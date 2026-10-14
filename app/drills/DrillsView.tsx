@@ -5,7 +5,7 @@ import { techniqueIndex } from "@/content/client";
 import { Tabs } from "@/components/ui";
 import type { Store } from "@/lib/store/store";
 import { LibraryTab } from "./LibraryTab";
-import styles from "./drills.module.css";
+import { PlanTab } from "./PlanTab";
 
 const MODES = [
   { id: "plan", label: "Plan" },
@@ -22,12 +22,12 @@ export function DrillsView({
   now?: Date;
   technique?: string;
 }) {
-  const [mode, setMode] = useState<Mode>("library");
+  const [mode, setMode] = useState<Mode>(technique ? "library" : "plan");
   const initialCategory = techniqueIndex.find((t) => t.id === technique)?.category;
   return (
     <Tabs label="Drills views" tabs={MODES} active={mode} onChange={setMode}>
       {mode === "plan" ? (
-        <p className={styles.muted}>Your weekly plan is coming soon.</p>
+        <PlanTab storeP={storeP} now={now} />
       ) : (
         <LibraryTab storeP={storeP} now={now} initialCategory={initialCategory} />
       )}
