@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { contentBundle } from "@/content/bundle";
 import { SEQUENCE_ID, SEQUENCE_PHASES, SEQUENCE_PHASE_LABELS } from "@/lib/sequence/ids";
 import { SEQUENCE_TECHNIQUE, SequenceResultSchema } from "@/lib/engine/sequence/result";
 import { toResponseJsonSchema } from "@/lib/engine/result";
+import { generateJson } from "@/lib/engine/gemini";
 
 const firstId = contentBundle.techniques[0].id;
 
@@ -66,14 +67,35 @@ describe("SequenceResultSchema", () => {
     expect(SequenceResultSchema.safeParse(bad).success).toBe(false);
   });
 
-  it("produces a Gemini-safe JSON schema with the technique enum", () => {
-    const json = toResponseJsonSchema(SequenceResultSchema) as { required: string[] };
+  it("produces a Gemini-safe JSON schema with techniqueId as a plain string", () => {
+    // Gemini rejects the ~100-id enum (live 400 INVALID_ARGUMENT); Zod still enforces it on parse.
+    const json = toResponseJsonSchema(SequenceResultSchema) as {
+      required: string[];
+      properties: { skills: { items: { properties: Record<string, unknown> } } };
+    };
     expect(json.required).toEqual(expect.arrayContaining(["skills", "overallScore"]));
+    const item = json.properties.skills.items.properties;
+    expect(item.techniqueId).toEqual({ type: "string" });
+    expect(item.quality).toMatchObject({ enum: ["clean", "decent", "rough", "poor"] });
     const text = JSON.stringify(json);
-    expect(text).toContain(`"enum":[`);
-    expect(text).toContain(`"${firstId}"`);
+    expect(text).not.toContain(`"${firstId}"`);
     expect(text).not.toContain("$ref");
     expect(text).not.toMatch(/"additionalProperties":(true|false)/);
+  });
+
+  it("gives a schema failure when the model returns an unknown techniqueId", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    const bad = valid();
+    bad.skills[0].techniqueId = "not-a-technique";
+    const body = { candidates: [{ content: { parts: [{ text: JSON.stringify(bad) }] } }] };
+    const f = vi.fn(async () => new Response(JSON.stringify(body), { status: 200 }));
+    const r = await generateJson(
+      { model: "m", fileUri: "f", mimeType: "video/mp4", prompt: "p", fps: null, videoProcessing: "fixedFps", schema: SequenceResultSchema },
+      f as unknown as typeof fetch,
+    );
+    delete process.env.GEMINI_API_KEY;
+    expect(r).toMatchObject({ ok: false, kind: "schema" });
+    if (!r.ok) expect(r.message).toContain("skills.0.techniqueId");
   });
 });
 

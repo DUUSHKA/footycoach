@@ -85,10 +85,19 @@ function strip(node: unknown): unknown {
           if (k === "additionalProperties" && typeof v === "boolean") return false;
           return true;
         })
-        .map(([k, v]) => [k, strip(v)]),
+        .map(([k, v]) => [k, k === "properties" ? looseTechniqueId(strip(v)) : strip(v)]),
     );
   }
   return node;
+}
+
+/**
+ * Gemini rejects a technique-id enum of catalogue size (400 INVALID_ARGUMENT, seen live in sequence mode),
+ * so the model gets a plain string; the Zod enum still rejects unknown ids on parse.
+ */
+function looseTechniqueId(props: unknown): unknown {
+  if (!props || typeof props !== "object" || !("techniqueId" in props)) return props;
+  return { ...props, techniqueId: { type: "string" } };
 }
 
 /** JSON Schema for Gemini's responseJsonSchema, minus keywords it rejects. */
