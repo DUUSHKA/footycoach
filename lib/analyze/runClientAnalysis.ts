@@ -42,6 +42,7 @@ export interface ClientAnalysisDeps {
 const MAX_BYTES = 200_000_000;
 const MAX_SECONDS = 60;
 const TOO_LARGE = "That clip is too large. Use a shorter or lower-quality clip.";
+const CHOOSE_SHOT = "Choose a shot type.";
 const TOO_LONG = "That clip is too long. Trim it under 60 seconds.";
 const CONNECTION_LOST = "Connection lost. Try again.";
 const GENERIC = "Something went wrong. Try again.";
@@ -156,6 +157,8 @@ export async function runClientAnalysis(
   const sentinel = sequence ? SEQUENCE_ID : mode === "shot" ? SHOT_ID : null;
   const techniqueId = sentinel ?? requestedId;
   const fetchImpl = deps.fetchImpl ?? fetch;
+  // A shot clip needs its type (and optional distance) from the player; never guess one.
+  if (mode === "shot" && !shot) return { ok: false, message: CHOOSE_SHOT };
   if (file.size > MAX_BYTES) return { ok: false, message: TOO_LARGE };
   // Reading the duration can take a few seconds on a phone; never leave the status blank.
   deps.onStage("checking");
@@ -197,7 +200,7 @@ export async function runClientAnalysis(
       mode,
       techniqueId,
       ...(sequence && hints?.length ? { hints } : {}),
-      ...(mode === "shot" ? { shot: shot ?? { mode: "openplay", distanceM: null } } : {}),
+      ...(mode === "shot" ? { shot } : {}),
       fileUri,
       mimeType,
       durationSec,

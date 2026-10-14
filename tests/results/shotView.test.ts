@@ -144,7 +144,7 @@ describe("toShotView", () => {
     expect(v.status).toBe("refilm");
     expect(v.refilm).toEqual({
       reason: "The ball couldn't be followed to the goal. Film again with the whole goal in frame.",
-      filmingTips: ["Film side-on to the shot, with the whole goal in frame."],
+      filmingTips: ["Film from behind the shooter, slightly to one side, with the whole goal in frame."],
     });
   });
 

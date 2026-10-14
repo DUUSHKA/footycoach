@@ -31,6 +31,13 @@ describe("shot manifest", () => {
     expect(ClipManifestSchema.safeParse({ ...base, shot: { mode: "penalty" } }).success).toBe(true);
     expect(manifest({ expected: { status: "ok", toleranceSec: 0.25 } }).expected.toleranceSec).toBe(0.25);
   });
+  it("accepts a distance only in the route's range, 2.7 to 46 m", () => {
+    const ok = (distanceM: number) => ClipManifestSchema.safeParse({ ...base, shot: { mode: "openplay", distanceM } }).success;
+    expect(ok(2.7)).toBe(true);
+    expect(ok(46)).toBe(true);
+    expect(ok(2.6)).toBe(false);
+    expect(ok(46.1)).toBe(false);
+  });
   it("needs the shot block, techniqueId SHOT_ID and mode/case shot together", () => {
     const { shot: _omit, ...noShot } = base;
     expect(messages(noShot)).toContain('shot: A shot clip needs shot: { mode, distanceM? }');

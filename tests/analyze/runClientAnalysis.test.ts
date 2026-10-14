@@ -538,10 +538,15 @@ describe("runClientAnalysis shot mode", () => {
     });
   });
 
-  it("sends open play with no distance when no shot options are given", async () => {
+  it("refuses a shot clip with no shot options before uploading", async () => {
     const f = fakeFetch(() => json({ outcome: shotOutcome }));
-    await runClientAnalysis(clip(), SHOT_ID, deps(f).d, "shot");
-    expect(analyzeBody(f).shot).toEqual({ mode: "openplay", distanceM: null });
+    const { d, stages } = deps(f);
+    const before = await counts();
+    const r = await runClientAnalysis(clip(), SHOT_ID, d, "shot");
+    expect(r).toEqual({ ok: false, message: "Choose a shot type." });
+    expect(f).not.toHaveBeenCalled();
+    expect(stages).toEqual([]);
+    expect(await counts()).toEqual(before);
   });
 
   it("never sends shot options outside shot mode", async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ENGINE_CONFIG } from "@/lib/engine/config/models";
+import { ENGINE_CONFIG, withOverrides } from "@/lib/engine/config/models";
 import { slowMoCheck } from "@/lib/engine/prechecks";
 import type { AnalysisOutcome } from "@/lib/engine/result";
 import { SEQUENCE_TECHNIQUE } from "@/lib/engine/sequence/result";
@@ -60,6 +60,28 @@ describe("runAnalysis in shot mode", () => {
     if (o.status !== "refilm") throw new Error("expected refilm");
     expect(o.filmingTips).toEqual(shotFilmingTips("penalty"));
     expect(o.result?.mode).toBe("penalty");
+  });
+
+  it("samples at least 10 fps on the main call (a 20 s clip would otherwise get 4)", async () => {
+    const { deps, mainCall } = setup({ main: ok(shotResult()) });
+    const out = await runAnalysis(shotInput({ durationSec: 20 }), deps);
+    expect(mainCall()?.fps).toBe(10);
+    expect(out.signals.fps).toBe(10);
+  });
+
+  it("keeps the 10 fps floor in slow motion and on clips too long for a default fps", async () => {
+    const slow = setup({ main: ok(shotResult()), slowMo: slowMo4 });
+    await runAnalysis(shotInput({ durationSec: 12 }), slow.deps);
+    expect(slow.mainCall()?.fps).toBe(10);
+    const long = setup({ main: ok(shotResult()) });
+    await runAnalysis(shotInput({ durationSec: 50 }), long.deps);
+    expect(long.mainCall()?.fps).toBe(10);
+  });
+
+  it("sends no fps in agentic mode", async () => {
+    const { deps, mainCall } = setup({ main: ok(shotResult()) }, { config: withOverrides({ videoProcessing: "agentic" }) });
+    await runAnalysis(shotInput({ durationSec: 20 }), deps);
+    expect(mainCall()?.fps).toBeNull();
   });
 
   it("returns an error, with no model calls, when the shot choice is missing", async () => {

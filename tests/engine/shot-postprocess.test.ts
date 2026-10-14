@@ -35,7 +35,7 @@ const raw = (over: Partial<ShotResult> = {}): ShotResult => ({
 const ctx = { techniqueId: SHOT_ID, level: "beginner" };
 
 const ALL_MODES = [
-  "Film side-on to the shot, with the whole goal in frame.",
+  "Film from behind the shooter, slightly to one side, with the whole goal in frame.",
   "Keep the camera still; a tripod or a friend helps.",
   "Slow motion makes the speed much more accurate.",
   "Make sure the ball can be seen from the kick until it reaches the goal.",
@@ -54,7 +54,7 @@ const extras = (over: Partial<RunExtras> = {}): RunExtras => ({
 describe("shotFilmingTips", () => {
   it("has the four all-mode tips plus the mode tip", () => {
     expect(shotFilmingTips("openplay")).toEqual(ALL_MODES);
-    expect(shotFilmingTips("penalty")).toEqual([...ALL_MODES, "Stand level with the penalty spot, 3–5 m to the side."]);
+    expect(shotFilmingTips("penalty")).toEqual([...ALL_MODES, "Stand 2–3 m behind the penalty spot, slightly to one side."]);
     expect(shotFilmingTips("freekick")).toEqual([...ALL_MODES, "Include the wall if you use one."]);
     expect(shotFilmingTips()).toEqual(ALL_MODES);
   });

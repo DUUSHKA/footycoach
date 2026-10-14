@@ -52,8 +52,13 @@ export interface ModeConfig<R, O = AnalysisOutcome> {
   usesPros: boolean;
   /** Pose measurements go into the prompt. */
   usesMeasurements: boolean;
-  /** The clip is one chosen technique (false: the whole catalogue goes into the prompt). */
+  /**
+   * The clip is one chosen technique. False: no technique is looked up and placeholderTechnique
+   * stands in; whether the catalogue goes into the prompt is up to the mode (only sequence sends it).
+   */
   needsTechnique: boolean;
+  /** Main-call fps floor when videoProcessing is fixedFps (also replaces an omitted fps). */
+  minFps?: number;
   /** Stands in for the technique when needsTechnique is false; prompt context only. */
   placeholderTechnique?: Technique;
   /** Adjust the model's result before post-processing. */
@@ -125,6 +130,8 @@ export const SHOT_MODE: ModeConfig<ShotResult, AnalysisOutcome<StoredShotResult>
   usesPros: false,
   usesMeasurements: false,
   needsTechnique: false,
+  // Ruling 5b-8: contact/arrival times need fine sampling; coarser fps quantises them at 0.17–0.5 s.
+  minFps: 10,
   placeholderTechnique: SHOT_TECHNIQUE,
   attach(outcome, { slowMoFactor, shot }) {
     if (outcome.status !== "ok" && outcome.status !== "refilm") return;

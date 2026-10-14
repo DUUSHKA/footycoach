@@ -4,7 +4,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { AnalyzeFlow } from "@/app/analyze/AnalyzeFlow";
 import AnalyzePage from "@/app/analyze/page";
 import { techniqueIndex } from "@/content/client";
-import type { ClientAnalysisDeps, ClientAnalysisResult, Stage } from "@/lib/analyze/runClientAnalysis";
+import type { ClientAnalysisDeps, ClientAnalysisResult, Stage, runClientAnalysis } from "@/lib/analyze/runClientAnalysis";
 import { SEQUENCE_ID } from "@/lib/sequence/ids";
 import { createStore, openDb, type Store } from "@/lib/store/store";
 import { STORAGE_UNAVAILABLE } from "@/lib/store/useStoreP";
@@ -24,13 +24,7 @@ const shot = techniqueIndex.find((t) => t.category === "shooting")!;
 const touch = techniqueIndex.find((t) => t.category === "first_touch")!;
 const clip = () => new File([new Uint8Array(10)], "clip.mp4", { type: "video/mp4" });
 
-type Run = (
-  f: File,
-  id: string,
-  d: ClientAnalysisDeps,
-  mode?: "single" | "consistency" | "sequence",
-  hints?: string[],
-) => Promise<ClientAnalysisResult>;
+type Run = typeof runClientAnalysis;
 
 function deferred<T>() {
   let resolve!: (v: T) => void;

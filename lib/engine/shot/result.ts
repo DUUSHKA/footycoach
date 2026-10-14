@@ -67,5 +67,5 @@ export const SHOT_TECHNIQUE: Technique = {
   difficulty: "Intermediate",
   phases: ["Approach", "Plant foot", "Contact", "Follow-through", "Body shape"],
   checklist: ["The ball is struck once at the goal", "The ball can be followed to the goal"],
-  filmingTips: ["Film side-on to the shot, with the whole goal in frame."],
+  filmingTips: ["Film from behind the shooter, slightly to one side, with the whole goal in frame."],
 };

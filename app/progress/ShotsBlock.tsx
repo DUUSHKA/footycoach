@@ -17,10 +17,18 @@ export function ShotsBlock({ shots }: { shots: ShotEntry[] }) {
               <span className={styles.sequenceHead}>
                 <span>{absoluteDay(s.createdAt)}</span>
                 <span>{SHOT_MODE_LABELS[s.mode]}</span>
-                <span>{ZONE_LABELS[s.zone]}</span>
-                <span className={styles.sequenceScore}>{`${s.mph} mph`}</span>
+                {s.status === "refilm" ? (
+                  <span className={styles.sequenceScore}>Refilm</span>
+                ) : (
+                  <>
+                    <span>{ZONE_LABELS[s.zone]}</span>
+                    <span className={styles.sequenceScore}>{`${s.mph} mph`}</span>
+                  </>
+                )}
               </span>
-              <span className={styles.muted}>{`${s.source} · vs semi-pro: ${s.goalChanceSemiPro}%`}</span>
+              {s.status === "ok" && (
+                <span className={styles.muted}>{`${s.source} · vs semi-pro: ${s.goalChanceSemiPro}%`}</span>
+              )}
             </Link>
           </li>
         ))}

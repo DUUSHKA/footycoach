@@ -245,7 +245,12 @@ it("Overview shows a refilm shot", async () => {
   await shotAt("shot-re", at(15), shotRefilm());
   view();
   const panel = await openTab("Overview");
-  expect(region(panel, "Shots").getByRole("link")).toHaveAttribute("href", "/results/shot-re");
+  const row = region(panel, "Shots").getByRole("link");
+  expect(row).toHaveAttribute("href", "/results/shot-re");
+  expect(row).toHaveTextContent("Refilm");
+  expect(row).not.toHaveTextContent("mph");
+  expect(row).not.toHaveTextContent("vs semi-pro");
+  expect(row).not.toHaveTextContent("Top right");
 });
 
 it("Overview hides the Shots block when there are none", async () => {

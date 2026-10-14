@@ -35,6 +35,8 @@ export const REACH_NEEDED_M: Record<Exclude<Zone, `miss_${string}`>, number> = {
 
 /** Plan formula: distance assumed when the user gave none (roughly the penalty-area edge). */
 export const DEFAULT_DISTANCE_M = 16.5;
+/** Ruling 5b-9: a penalty with no distance given is taken from the spot, 11 m out (Laws of the Game). */
+export const PENALTY_DISTANCE_M = 11;
 /** Plan formula step 5: reach a keeper has without diving (assumption). */
 export const STANDING_REACH_M = 0.8;
 /** Plan formula step 4: penalty keepers guess, so reaction time is multiplied by this (assumption). */

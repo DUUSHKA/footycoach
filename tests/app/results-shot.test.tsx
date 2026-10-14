@@ -43,6 +43,8 @@ async function save(result: unknown, opts: { video?: boolean } = {}) {
 function loadMetadata(container: HTMLElement, seconds = 9) {
   const video = container.querySelector("video") as HTMLVideoElement;
   Object.defineProperty(video, "duration", { value: seconds, configurable: true });
+  Object.defineProperty(video, "readyState", { value: 1, configurable: true });
+  video.pause = vi.fn();
   fireEvent.loadedMetadata(video);
   return video;
 }
@@ -161,6 +163,47 @@ it("sets the contact at the current time, changing a measured speed", async () =
   expect(screen.getByText("Measured")).toBeInTheDocument();
   expect(chances()).toEqual(expectedChances("TR", "0:02.2", "0:02.7"));
   await vi.waitFor(async () => expect((await storedShot(id)).corrections).toEqual({ contactTime: "0:02.2" }));
+});
+
+it("pauses the video before setting a time", async () => {
+  const id = await save(shotOk(), { video: true });
+  const { container } = render(<ResultsView id={id} storeP={storeP} />);
+  await screen.findByText("62 mph · 99 km/h");
+  const video = loadMetadata(container);
+  video.currentTime = 2.2;
+  fireEvent.click(screen.getByRole("button", { name: "Set contact here" }));
+  expect(video.pause).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button", { name: "Set arrival here" }));
+  expect(video.pause).toHaveBeenCalledTimes(2);
+});
+
+it("does nothing when the video has no data yet", async () => {
+  const id = await save(shotOk(), { video: true });
+  const { container } = render(<ResultsView id={id} storeP={storeP} />);
+  await screen.findByText("62 mph · 99 km/h");
+  const video = container.querySelector("video") as HTMLVideoElement;
+  Object.defineProperty(video, "readyState", { value: 0, configurable: true });
+  video.pause = vi.fn();
+  fireEvent.click(screen.getByRole("button", { name: "Set contact here" }));
+  fireEvent.click(screen.getByRole("button", { name: "Set arrival here" }));
+  expect(video.pause).not.toHaveBeenCalled();
+  expect(screen.getByText("62 mph · 99 km/h")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Reset to the analysis" })).toBeNull();
+  await new Promise((r) => setTimeout(r, 20));
+  expect((await storedShot(id)).corrections).toBeUndefined();
+});
+
+it("does not carry corrections over to another record", async () => {
+  const a = await save(shotOk());
+  const b = await save(shotOk({ zone: "BL" }));
+  const { rerender } = render(<ResultsView id={a} storeP={storeP} />);
+  await screen.findByRole("group", { name: GRID });
+  fireEvent.click(within(grid()).getByRole("button", { name: "Missed high" }));
+  rerender(<ResultsView id={b} storeP={storeP} />);
+  await vi.waitFor(() =>
+    expect(within(grid()).getByRole("button", { name: "Bottom left" })).toHaveAttribute("aria-pressed", "true"),
+  );
+  expect(screen.queryByRole("button", { name: "Reset to the analysis" })).toBeNull();
 });
 
 it("falls back to the estimate when the arrival is set before the contact", async () => {

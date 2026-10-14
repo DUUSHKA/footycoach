@@ -54,8 +54,8 @@ export const ClipManifestSchema = z
       /** Shot clips: how far (s) the model's times may be from the hand-marked ones. */
       toleranceSec: z.number().positive().default(0.1),
     }),
-    /** Shot clips: the player's shot mode and, optionally, the distance in metres. */
-    shot: z.object({ mode: z.enum(SHOT_MODES), distanceM: z.number().positive().optional() }).optional(),
+    /** Shot clips: the player's shot mode and, optionally, the distance in metres (the route's range, 2.7–46). */
+    shot: z.object({ mode: z.enum(SHOT_MODES), distanceM: z.number().min(2.7).max(46).optional() }).optional(),
     /** Clip length in seconds; feeds the fps choice. Without it the eval passes null. */
     durationSec: z.number().positive().optional(),
     /** Sequence clips: the player's ordered technique ids, sent as hints. */

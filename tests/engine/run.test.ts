@@ -91,6 +91,12 @@ describe("runAnalysis", () => {
     expect(out.signals).toEqual({ slowMoFactor: 4, fps: 3 });
   });
 
+  it("has no fps floor in single mode: a 20 s clip gets 4", async () => {
+    const { deps, mainCall } = setup();
+    await runAnalysis(input({ durationSec: 20 }), deps);
+    expect(mainCall()?.fps).toBe(4);
+  });
+
   it("sends no fps on the main call in agentic mode", async () => {
     const { deps, mainCall } = setup({}, { config: withOverrides({ videoProcessing: "agentic" }) });
     const out = await runAnalysis(input(), deps);

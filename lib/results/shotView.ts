@@ -146,6 +146,7 @@ export function shotRowFacts(record: AnalysisRecord) {
     (k) => k.levelId === "semipro",
   );
   return {
+    status: stored.status,
     mode: r.mode,
     zone,
     mph: Math.round(speed.mph),

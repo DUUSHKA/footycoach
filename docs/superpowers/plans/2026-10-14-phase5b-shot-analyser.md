@@ -70,13 +70,13 @@ Either one could find the contact and arrival frames automatically and draw the 
   - Optional chips for 6, 12, 18, 25 and 30 yards, plus "Other" (a number from 3 to 50 yards).
   - Labels show yards and metres ("18 yd · 16 m"). The value is stored in metres (`yards × 0.9144`, rounded to 0.1).
   - Penalty mode preselects 12 yards.
-- **Filming tips, all modes:**
-  - "Film side-on to the shot, with the whole goal in frame."
+- **Filming tips, all modes** (changed after final review: side-on hides left/right):
+  - "Film from behind the shooter, slightly to one side, with the whole goal in frame."
   - "Keep the camera still; a tripod or a friend helps."
   - "Slow motion makes the speed much more accurate."
   - "Make sure the ball can be seen from the kick until it reaches the goal."
 - **Filming tips by mode:**
-  - **Penalty:** "Stand level with the penalty spot, 3–5 m to the side."
+  - **Penalty:** "Stand 2–3 m behind the penalty spot, slightly to one side."
   - **Free kick:** "Include the wall if you use one."
 - **Empty goal:** the analysis always assumes an empty goal. Keepers are simulated, never read from the video.
 - **Zones:**
@@ -479,7 +479,7 @@ The exclusion tests mirror Task 6 of phase 5a, with a shot record in the data.
 
 ## Manual steps (Konrad)
 
-- **Film 4–6 shots at an empty goal, side-on, with the whole goal in frame.**
+- **Film 4–6 shots at an empty goal, from behind the shooter, slightly to one side, with the whole goal in frame.** (changed after final review: side-on hides left/right)
   - Mix the modes, include one in slow motion and one miss.
   - Note the distance and where each shot went.
   - Hand-mark the contact and arrival times; I can help with that from the frames.

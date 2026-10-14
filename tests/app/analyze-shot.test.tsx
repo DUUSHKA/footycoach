@@ -55,7 +55,7 @@ it("shot mode shows shot types, distance chips and filming tips, and needs a fil
   expect(screen.getByText("A shot from open play: first-time, volley, or after a dribble.")).toBeInTheDocument();
   const labels = ["6 yd · 5 m", "12 yd · 11 m", "18 yd · 16 m", "25 yd · 23 m", "30 yd · 27 m", "Other"];
   for (const l of labels) expect(chip(l)).toHaveAttribute("aria-pressed", "false");
-  expect(screen.getByText("Film side-on to the shot, with the whole goal in frame.")).toBeInTheDocument();
+  expect(screen.getByText("Film from behind the shooter, slightly to one side, with the whole goal in frame.")).toBeInTheDocument();
   expect(screen.getByText("Make sure the ball can be seen from the kick until it reaches the goal.")).toBeInTheDocument();
   expect(screen.queryByText("Include the wall if you use one.")).not.toBeInTheDocument();
   fireEvent.click(shotType("Free kick"));
@@ -122,7 +122,7 @@ it("penalty preselects 12 yd when no distance was picked", async () => {
   await choose();
   fireEvent.click(shotType("Penalty"));
   expect(screen.getByText("From the spot, 12 yards.")).toBeInTheDocument();
-  expect(screen.getByText("Stand level with the penalty spot, 3–5 m to the side.")).toBeInTheDocument();
+  expect(screen.getByText("Stand 2–3 m behind the penalty spot, slightly to one side.")).toBeInTheDocument();
   expect(chip("12 yd · 11 m")).toHaveAttribute("aria-pressed", "true");
   const [, , , , , shot] = await analyse(run);
   expect(shot).toEqual({ mode: "penalty", distanceM: 11 });

@@ -66,7 +66,7 @@ A sequence clip has several different techniques back to back. Film it, then use
 
 ## Shot clips
 
-A shot clip is one shot at an empty goal, filmed side-on with the whole goal in frame. Use a folder named `shot-<something>`:
+A shot clip is one shot at an empty goal, filmed from behind the shooter, slightly to one side, with the whole goal in frame. Use a folder named `shot-<something>`:
 
 ```json
 {

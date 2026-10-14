@@ -1,5 +1,6 @@
 import { keeperOutcomes, KEEPER_LEVELS } from "@/lib/shot/keeper";
 import { ZONES, MISSES, type Zone, type ShotMode } from "@/lib/shot/ids";
+import { DEFAULT_DISTANCE_M, PENALTY_DISTANCE_M } from "@/lib/shot/keeperConfig";
 
 const chances = (zone: Zone, speedMps: number, distanceM: number | null = 16.5, mode: ShotMode = "openplay") =>
   keeperOutcomes({ zone, speedMps, distanceM, mode }).map((o) => o.goalChance);
@@ -121,5 +122,22 @@ describe("keeperOutcomes monotonicity", () => {
         const c = speeds.map((s) => chances(zone, s)[li]);
         for (let i = 1; i < c.length; i++) expect(c[i]).toBeGreaterThanOrEqual(c[i - 1]);
       }
+  });
+});
+
+describe("keeperOutcomes default distance", () => {
+  it("uses the penalty spot (11 m) for a penalty with no distance", () => {
+    expect(PENALTY_DISTANCE_M).toBe(11);
+    expect(chances("ML", 20, null, "penalty")).toEqual(chances("ML", 20, 11, "penalty"));
+    expect(chances("ML", 20, null, "penalty")).not.toEqual(chances("ML", 20, 16.5, "penalty"));
+  });
+
+  it("uses 16.5 m for other modes with no distance", () => {
+    expect(chances("ML", 20, null, "openplay")).toEqual(chances("ML", 20, DEFAULT_DISTANCE_M, "openplay"));
+    expect(chances("ML", 20, null, "freekick")).toEqual(chances("ML", 20, DEFAULT_DISTANCE_M, "freekick"));
+  });
+
+  it("uses a given distance as-is for a penalty", () => {
+    expect(chances("ML", 20, 16.5, "penalty")).not.toEqual(chances("ML", 20, 11, "penalty"));
   });
 });

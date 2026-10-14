@@ -51,7 +51,10 @@ export function ShotBody({ record, techniqueName, videoUrl, badges, storeP }: Pr
 
   function setTimeHere(key: "contactTime" | "arrivalTime") {
     const video = player.current?.getVideoElement();
-    if (video) apply({ [key]: formatClock(video.currentTime) });
+    // readyState 0 (HAVE_NOTHING): currentTime is meaningless, so don't record it.
+    if (!video || video.readyState === 0) return;
+    video.pause();
+    apply({ [key]: formatClock(video.currentTime) });
   }
 
   return (

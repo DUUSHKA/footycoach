@@ -27,6 +27,7 @@ describe("recentShots", () => {
       {
         id: "a",
         createdAt: day(10),
+        status: "ok",
         mode: "openplay",
         zone: "TR",
         mph: 62,
@@ -50,6 +51,7 @@ describe("recentShots", () => {
     const e = recentShots([shotRec({ result: shotRefilm() }), shotRec({ result: shotOk({ distanceM: null }) })]);
     expect(e).toHaveLength(2);
     expect(e.map((x) => x.source)).toContain("Estimated from power");
+    expect(e.map((x) => x.status)).toEqual(["refilm", "ok"]);
   });
 
   it("orders newest first", () => {

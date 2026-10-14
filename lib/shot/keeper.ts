@@ -2,6 +2,7 @@
 import type { ShotMode, Zone } from "./ids";
 import {
   DEFAULT_DISTANCE_M,
+  PENALTY_DISTANCE_M,
   KEEPER_LEVELS,
   LOGISTIC_SCALE_S,
   MAX_GOAL_CHANCE,
@@ -36,7 +37,8 @@ export function keeperOutcomes(shot: {
   if (reachM === undefined) {
     return KEEPER_LEVELS.map((l) => ({ levelId: l.id, label: l.label, goalChance: 0, verdict: "miss" }));
   }
-  const flight = (shot.distanceM ?? DEFAULT_DISTANCE_M) / shot.speedMps;
+  const fallbackM = shot.mode === "penalty" ? PENALTY_DISTANCE_M : DEFAULT_DISTANCE_M;
+  const flight = (shot.distanceM ?? fallbackM) / shot.speedMps;
   return KEEPER_LEVELS.map((l) => {
     let goalChance: number;
     if (reachM > l.diveReachM + STANDING_REACH_M) {

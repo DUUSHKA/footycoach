@@ -6,6 +6,8 @@ import type { AnalysisRecord } from "@/lib/store/types";
 export type ShotEntry = {
   id: string;
   createdAt: string;
+  /** "refilm" rows carry no trustworthy zone, speed or keeper chance. */
+  status: "ok" | "refilm";
   mode: ShotMode;
   zone: Zone;
   mph: number;
