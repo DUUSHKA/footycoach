@@ -1,16 +1,20 @@
-// Browser-side single-rep and several-reps flow: validate, measure + upload, analyse, then save. Nothing is written
+// Browser-side single-rep, several-reps and sequence flow: validate, measure + upload, analyse, then save. Nothing is written
 // until the outcome arrives, so a dropped connection or closed tab leaves no record and no orphan clip.
 import type { StoredConsistencyResult } from "@/lib/engine/consistency/result";
 import type { AnalysisOutcome, StoredResult } from "@/lib/engine/result";
+import type { StoredSequenceResult } from "@/lib/engine/sequence/result";
 import type { measureClip } from "@/lib/measure/measureClip";
 import type { Measurements } from "@/lib/measure/types";
 import type { Store } from "@/lib/store/store";
 import type { AnalysisRecord, Profile } from "@/lib/store/types";
 import { awardNewBadges } from "@/lib/progress/badges";
 import { modeKey, previousScored, scored } from "@/lib/progress/score";
+import { SEQUENCE_ID } from "@/lib/sequence/ids";
 import { clipDuration } from "./clipDuration";
 
-export type AnalysisMode = "single" | "consistency";
+export type AnalysisMode = "single" | "consistency" | "sequence";
+
+type Stored = StoredResult | StoredConsistencyResult | StoredSequenceResult;
 
 export type Stage = "checking" | "measuring" | "uploading" | "analysing" | "saving";
 
@@ -19,7 +23,7 @@ export type ClientAnalysisResult =
   | {
       ok: false;
       message: string;
-      outcome?: AnalysisOutcome<StoredResult | StoredConsistencyResult>;
+      outcome?: AnalysisOutcome<Stored>;
     };
 
 export interface ClientAnalysisDeps {
@@ -98,7 +102,7 @@ async function save(
   techniqueId: string,
   level: Profile["level"],
   mode: AnalysisMode,
-  outcome: AnalysisOutcome<StoredResult | StoredConsistencyResult>,
+  outcome: AnalysisOutcome<Stored>,
 ): Promise<ClientAnalysisResult> {
   let videoId: string | undefined;
   try {
@@ -136,10 +140,14 @@ async function earnBadges(store: Store): Promise<string[]> {
 
 export async function runClientAnalysis(
   file: File,
-  techniqueId: string,
+  requestedId: string,
   deps: ClientAnalysisDeps,
   mode: AnalysisMode = "single",
+  hints?: string[],
 ): Promise<ClientAnalysisResult> {
+  // A sequence clip is not one chosen technique: it is always stored under the sentinel id.
+  const sequence = mode === "sequence";
+  const techniqueId = sequence ? SEQUENCE_ID : requestedId;
   const fetchImpl = deps.fetchImpl ?? fetch;
   if (file.size > MAX_BYTES) return { ok: false, message: TOO_LARGE };
   // Reading the duration can take a few seconds on a phone; never leave the status blank.
@@ -149,7 +157,8 @@ export async function runClientAnalysis(
 
   const [profile, history] = await Promise.all([
     deps.store.profile.get().catch(() => undefined),
-    deps.store.analyses.list({ techniqueId }).catch(() => []),
+    // Sequence records have no score to compare against, so their history is never read.
+    sequence ? Promise.resolve([]) : deps.store.analyses.list({ techniqueId }).catch(() => []),
   ]);
 
   // Pose measurement is single-rep only: several reps in one clip have no single action frame.
@@ -173,13 +182,14 @@ export async function runClientAnalysis(
   if (typeof fileUri !== "string" || typeof mimeType !== "string") return { ok: false, message: GENERIC };
 
   deps.onStage("analysing");
-  const previous = previousOf(history, techniqueId, mode);
+  const previous = sequence ? undefined : previousOf(history, techniqueId, mode);
   const analysed = await call(fetchImpl, "/api/analyze", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       mode,
       techniqueId,
+      ...(sequence && hints?.length ? { hints } : {}),
       fileUri,
       mimeType,
       durationSec,
@@ -193,7 +203,7 @@ export async function runClientAnalysis(
     return { ok: false, message: analysed.message };
   }
   // The server returns the outcome shape for the mode that was sent.
-  const outcome = analysed.body.outcome as AnalysisOutcome<StoredResult | StoredConsistencyResult> | undefined;
+  const outcome = analysed.body.outcome as AnalysisOutcome<Stored> | undefined;
   if (!outcome || typeof outcome !== "object") return { ok: false, message: GENERIC };
 
   switch (outcome.status) {

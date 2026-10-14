@@ -6,6 +6,7 @@ import type { AnalysisOutcome } from "@/lib/engine/result";
 import type { Measurements } from "@/lib/measure/types";
 import { techniqueIndex } from "@/content/client";
 import { createStore, openDb, type Store } from "@/lib/store/store";
+import { SEQUENCE_ID } from "@/lib/sequence/ids";
 
 let n = 0;
 let store: Store;
@@ -441,6 +442,61 @@ describe("runClientAnalysis", () => {
     });
     expect(await counts()).toEqual({ analyses: 0, videos: 0 });
     spy.mockRestore();
+  });
+});
+
+describe("runClientAnalysis sequence mode", () => {
+  const sOutcome = {
+    status: "ok",
+    result: { techniques: [], transitions: [], overallFlowScore: 70 },
+  } as unknown as AnalysisOutcome;
+
+  it("never measures, sends mode, the sentinel id and the hints in order, and stores mode sequence", async () => {
+    const f = fakeFetch(() => json({ outcome: sOutcome }));
+    const { d, stages } = deps(f);
+    const r = await runClientAnalysis(clip(), SEQUENCE_ID, d, "sequence", ["power", "roulette", "power"]);
+    if (!r.ok) throw new Error("expected ok");
+    expect(d.measure).not.toHaveBeenCalled();
+    expect(stages).toEqual(["checking", "uploading", "analysing", "saving"]);
+    expect(analyzeBody(f)).toEqual({
+      mode: "sequence",
+      techniqueId: SEQUENCE_ID,
+      hints: ["power", "roulette", "power"],
+      fileUri: uploadBody.fileUri,
+      mimeType: "video/mp4",
+      durationSec: 8,
+      measurements: null,
+    });
+    expect(await store.analyses.get(r.analysisId)).toMatchObject({
+      mode: "sequence",
+      techniqueId: SEQUENCE_ID,
+      result: sOutcome,
+    });
+  });
+
+  it("sends no previous and does not read history", async () => {
+    await store.analyses.put({ mode: "sequence", techniqueId: SEQUENCE_ID, level: "intermediate", result: sOutcome });
+    const list = vi.spyOn(store.analyses, "list");
+    const f = fakeFetch(() => json({ outcome: sOutcome }));
+    await runClientAnalysis(clip(), SEQUENCE_ID, deps(f).d, "sequence");
+    const body = analyzeBody(f);
+    expect(body).not.toHaveProperty("previous");
+    expect(body).not.toHaveProperty("hints");
+    expect(list.mock.calls.some(([q]) => q?.techniqueId === SEQUENCE_ID)).toBe(false);
+  });
+
+  it("uses the sentinel id even when given a catalogue id", async () => {
+    const f = fakeFetch(() => json({ outcome: sOutcome }));
+    const r = await runClientAnalysis(clip(), "curl", deps(f).d, "sequence");
+    if (!r.ok) throw new Error("expected ok");
+    expect(analyzeBody(f).techniqueId).toBe(SEQUENCE_ID);
+    expect((await store.analyses.get(r.analysisId))?.techniqueId).toBe(SEQUENCE_ID);
+  });
+
+  it("never sends hints in single mode", async () => {
+    const f = fakeFetch(() => json({ outcome: okOutcome }));
+    await runClientAnalysis(clip(), "curl", deps(f).d, "single", ["power"]);
+    expect(analyzeBody(f)).not.toHaveProperty("hints");
   });
 });
 

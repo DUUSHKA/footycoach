@@ -3,8 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button, Card } from "@/components/ui";
-import { techniqueIndex } from "@/content/client";
-import type { CategoryId } from "@/content/schema";
 import {
   runClientAnalysis,
   type AnalysisMode,
@@ -13,19 +11,11 @@ import {
 } from "@/lib/analyze/runClientAnalysis";
 import { measureClip } from "@/lib/measure/measureClip";
 import type { Store } from "@/lib/store/store";
+import { SEQUENCE_ID } from "@/lib/sequence/ids";
 import { STORAGE_UNAVAILABLE, useStoreP } from "@/lib/store/useStoreP";
+import { SequenceHints } from "./SequenceHints";
+import { knownTechnique, TechniqueOptions } from "./TechniqueOptions";
 import styles from "./AnalyzeFlow.module.css";
-
-const CATEGORY_LABELS: Record<CategoryId, string> = {
-  shooting: "Shooting",
-  dribbling: "Dribbling",
-  passing: "Passing",
-  first_touch: "First touch",
-  defending: "Defending",
-  physical: "Physical",
-  freestyle: "Freestyle",
-  set_pieces: "Set pieces",
-};
 
 const STAGE_TEXT: Record<Stage, string> = {
   checking: "Checking the clip…",
@@ -34,14 +24,6 @@ const STAGE_TEXT: Record<Stage, string> = {
   analysing: "Analysing…",
   saving: "Saving…",
 };
-
-const groups = (Object.keys(CATEGORY_LABELS) as CategoryId[])
-  .map((c) => ({
-    id: c,
-    label: CATEGORY_LABELS[c],
-    items: techniqueIndex.filter((t) => t.category === c),
-  }))
-  .filter((g) => g.items.length > 0);
 
 export type AnalyzeDeps = {
   storeP?: Promise<Store>;
@@ -60,7 +42,13 @@ type Props = {
 const MODES: { id: AnalysisMode; label: string }[] = [
   { id: "single", label: "One rep" },
   { id: "consistency", label: "Several reps" },
+  { id: "sequence", label: "Sequence" },
 ];
+
+const MODE_HINT: Partial<Record<AnalysisMode, string>> = {
+  consistency: "Film 3–6 reps of the same technique in one clip.",
+  sequence: "Do 2–6 different techniques back to back in one clip.",
+};
 
 export function AnalyzeFlow({ initialTechnique, initialMode, deps }: Props) {
   const { storeP, failed } = useStoreP(deps?.storeP);
@@ -69,12 +57,12 @@ export function AnalyzeFlow({ initialTechnique, initialMode, deps }: Props) {
   return <Form storeP={storeP} initialTechnique={initialTechnique} initialMode={initialMode} deps={deps} />;
 }
 
-const known = (id: string | undefined) => techniqueIndex.some((t) => t.id === id);
-
 function Form({ storeP, initialTechnique, initialMode, deps }: Props & { storeP: Promise<Store> }) {
   const router = useRouter();
-  const [techniqueId, setTechniqueId] = useState(known(initialTechnique) ? initialTechnique! : "");
+  const [techniqueId, setTechniqueId] = useState(knownTechnique(initialTechnique) ? initialTechnique! : "");
   const [mode, setMode] = useState<AnalysisMode>(initialMode ?? "single");
+  // Kept across mode switches; only sent in sequence mode.
+  const [hints, setHints] = useState<string[]>([]);
   const [file, setFile] = useState<File | null>(null);
   const [stage, setStage] = useState<Stage | null>(null);
   const [busy, setBusy] = useState(false);
@@ -95,8 +83,11 @@ function Form({ storeP, initialTechnique, initialMode, deps }: Props & { storeP:
     setError("");
   };
 
+  const sequence = mode === "sequence";
+  const ready = !!file && (sequence || !!techniqueId);
+
   const analyse = async () => {
-    if (!file || !techniqueId || busy) return;
+    if (!file || !ready || busy) return;
     setBusy(true);
     setError("");
     setStage(null);
@@ -106,7 +97,7 @@ function Form({ storeP, initialTechnique, initialMode, deps }: Props & { storeP:
       const run = deps?.run ?? runClientAnalysis;
       const r = await run(
         file,
-        techniqueId,
+        sequence ? SEQUENCE_ID : techniqueId,
         {
           store,
           measure: deps?.measure ?? measureClip,
@@ -115,6 +106,7 @@ function Form({ storeP, initialTechnique, initialMode, deps }: Props & { storeP:
           onStage: setStage,
         },
         mode,
+        sequence ? hints : undefined,
       );
       if (r.ok) {
         done = true;
@@ -153,32 +145,26 @@ function Form({ storeP, initialTechnique, initialMode, deps }: Props & { storeP:
               </label>
             ))}
           </fieldset>
-          {mode === "consistency" ? (
-            <p className={styles.hint}>Film 3–6 reps of the same technique in one clip.</p>
-          ) : null}
-          <div className={styles.field}>
-            <label htmlFor="an-technique">Technique</label>
-            <select
-              id="an-technique"
-              value={techniqueId}
-              disabled={busy}
-              onChange={(e) => {
-                setTechniqueId(e.target.value);
-                setError("");
-              }}
-            >
-              <option value="">Choose a technique</option>
-              {groups.map((g) => (
-                <optgroup key={g.id} label={g.label}>
-                  {g.items.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </div>
+          {MODE_HINT[mode] ? <p className={styles.hint}>{MODE_HINT[mode]}</p> : null}
+          {sequence ? (
+            <SequenceHints hints={hints} onChange={setHints} disabled={busy} />
+          ) : (
+            <div className={styles.field}>
+              <label htmlFor="an-technique">Technique</label>
+              <select
+                id="an-technique"
+                value={techniqueId}
+                disabled={busy}
+                onChange={(e) => {
+                  setTechniqueId(e.target.value);
+                  setError("");
+                }}
+              >
+                <option value="">Choose a technique</option>
+                <TechniqueOptions />
+              </select>
+            </div>
+          )}
           <div className={styles.pickers}>
             <label className={styles.picker}>
               Film a clip
@@ -206,7 +192,7 @@ function Form({ storeP, initialTechnique, initialMode, deps }: Props & { storeP:
         </div>
       </Card>
       <div className={styles.actions}>
-        <Button onClick={analyse} disabled={busy || !file || !techniqueId}>
+        <Button onClick={analyse} disabled={busy || !ready}>
           Analyse
         </Button>
         <p role="status" className={styles.status}>

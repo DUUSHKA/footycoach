@@ -135,3 +135,8 @@ it("shows a short status and logs to the crash log when the level cannot be save
   expect(screen.getByRole("button", { name: "Move to Advanced" })).toBeInTheDocument();
   expect((await store.crashLog.list()).some((c) => c.message.includes("disk full"))).toBe(true);
 });
+
+it("links to sequence mode", async () => {
+  render(<TrainHub storeP={storeP} />);
+  expect(await screen.findByRole("link", { name: "Film a sequence" })).toHaveAttribute("href", "/analyze?mode=sequence");
+});

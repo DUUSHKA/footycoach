@@ -2,8 +2,10 @@ import "fake-indexeddb/auto";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { AnalyzeFlow } from "@/app/analyze/AnalyzeFlow";
+import AnalyzePage from "@/app/analyze/page";
 import { techniqueIndex } from "@/content/client";
 import type { ClientAnalysisDeps, ClientAnalysisResult, Stage } from "@/lib/analyze/runClientAnalysis";
+import { SEQUENCE_ID } from "@/lib/sequence/ids";
 import { createStore, openDb, type Store } from "@/lib/store/store";
 import { STORAGE_UNAVAILABLE } from "@/lib/store/useStoreP";
 
@@ -26,7 +28,8 @@ type Run = (
   f: File,
   id: string,
   d: ClientAnalysisDeps,
-  mode?: "single" | "consistency",
+  mode?: "single" | "consistency" | "sequence",
+  hints?: string[],
 ) => Promise<ClientAnalysisResult>;
 
 function deferred<T>() {
@@ -170,4 +173,81 @@ it("appends the earned badge ids to the results url", async () => {
   await choose();
   fireEvent.click(screen.getByRole("button", { name: "Analyse" }));
   await waitFor(() => expect(push).toHaveBeenCalledWith("/results/a9?badges=finisher,sniper"));
+});
+
+async function addHint(name: string) {
+  const select = screen.getByLabelText("Technique to add");
+  const id = techniqueIndex.find((t) => t.name === name)!.id;
+  fireEvent.change(select, { target: { value: id } });
+  fireEvent.click(screen.getByRole("button", { name: "Add" }));
+}
+
+it("sequence mode replaces the technique picker with an optional ordered hint list", async () => {
+  render(<AnalyzeFlow deps={{ storeP }} />);
+  fireEvent.click(await screen.findByLabelText("Sequence"));
+  expect(screen.getByText("Do 2–6 different techniques back to back in one clip.")).toBeInTheDocument();
+  expect(screen.queryByLabelText("Technique")).not.toBeInTheDocument();
+  expect(screen.getByRole("group", { name: "Techniques you did (optional)" })).toBeInTheDocument();
+  expect(within(screen.getByLabelText("Technique to add")).getByRole("group", { name: "Dribbling" })).toBeInTheDocument();
+  const analyse = screen.getByRole("button", { name: "Analyse" });
+  expect(analyse).toBeDisabled();
+  await choose();
+  expect(analyse).toBeEnabled();
+});
+
+it("adds numbered hints in order, removes one, and sends them with the sentinel id", async () => {
+  const run = vi.fn<Run>(async () => ({ ok: true, analysisId: "s1", newBadges: [] }));
+  render(<AnalyzeFlow initialMode="sequence" deps={{ storeP, run }} />);
+  await screen.findByLabelText("Technique to add");
+  await addHint(shot.name);
+  await addHint(touch.name);
+  await addHint(shot.name);
+  const list = screen.getByRole("list");
+  expect(list.tagName).toBe("OL");
+  expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+    expect.stringContaining(shot.name),
+    expect.stringContaining(touch.name),
+    expect.stringContaining(shot.name),
+  ]);
+  fireEvent.click(within(list).getAllByRole("button", { name: `Remove ${shot.name}` })[0]);
+  expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+  await choose();
+  fireEvent.click(screen.getByRole("button", { name: "Analyse" }));
+  await waitFor(() => expect(run).toHaveBeenCalled());
+  const [, id, , mode, hints] = run.mock.calls[0];
+  expect(id).toBe(SEQUENCE_ID);
+  expect(mode).toBe("sequence");
+  expect(hints).toEqual([touch.id, shot.id]);
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/results/s1"));
+});
+
+it("disables Add at eight hints", async () => {
+  render(<AnalyzeFlow initialMode="sequence" deps={{ storeP }} />);
+  await screen.findByLabelText("Technique to add");
+  for (let i = 0; i < 8; i++) await addHint(shot.name);
+  expect(screen.getAllByRole("listitem")).toHaveLength(8);
+  expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
+});
+
+it("keeps hints across a mode switch and sends none in single mode", async () => {
+  const run = vi.fn<Run>(async () => ({ ok: true, analysisId: "a1", newBadges: [] }));
+  render(<AnalyzeFlow initialTechnique={shot.id} initialMode="sequence" deps={{ storeP, run }} />);
+  await screen.findByLabelText("Technique to add");
+  await addHint(touch.name);
+  fireEvent.click(screen.getByLabelText("One rep"));
+  expect(screen.getByLabelText("Technique")).toHaveValue(shot.id);
+  fireEvent.click(screen.getByLabelText("Sequence"));
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  fireEvent.click(screen.getByLabelText("One rep"));
+  await choose();
+  fireEvent.click(screen.getByRole("button", { name: "Analyse" }));
+  await waitFor(() => expect(run).toHaveBeenCalled());
+  expect(run.mock.calls[0][1]).toBe(shot.id);
+  expect(run.mock.calls[0][3]).toBe("single");
+  expect(run.mock.calls[0][4]).toBeUndefined();
+});
+
+it("preselects Sequence from ?mode=sequence", async () => {
+  render(await AnalyzePage({ searchParams: Promise.resolve({ mode: "sequence" }) }));
+  expect(await screen.findByLabelText("Sequence")).toBeChecked();
 });

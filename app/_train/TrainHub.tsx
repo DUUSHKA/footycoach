@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Button } from "@/components/ui";
 import { LEVEL_LABELS } from "@/lib/progress/labels";
 import { levelBanner, moveLevel, stayLevel } from "@/lib/progress/levelRec";
 import { scored } from "@/lib/progress/score";
@@ -49,6 +50,9 @@ export function TrainHub({ storeP }: { storeP?: Promise<Store> }) {
           onStay={() => apply(stayLevel(profile, new Date().toISOString()))}
         />
       ) : null}
+      <Button variant="secondary" href="/analyze?mode=sequence">
+        Film a sequence
+      </Button>
       <CategoryTabs stats={stats} />
     </>
   );
