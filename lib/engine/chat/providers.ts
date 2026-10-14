@@ -17,8 +17,10 @@ export interface ImageInput {
   base64: string;
 }
 
+export type ChatEffort = "low" | "medium" | "high";
+
 export type ProviderResult<T> =
-  | { ok: true; value: T }
+  | { ok: true; value: T; stopReason?: string }
   | { ok: false; kind: "unavailable" | "refusal" | "bad_output" | "error"; detail: string };
 
 export type AnthropicLike = Pick<Anthropic, "beta">;
@@ -33,6 +35,7 @@ export interface ChatTextArgs {
   system: string;
   turns: ChatTurn[];
   maxTokens: number;
+  effort?: ChatEffort;
 }
 
 export interface ChatJsonArgs<T> {
@@ -41,6 +44,7 @@ export interface ChatJsonArgs<T> {
   image?: ImageInput;
   schema: z.ZodType<T>;
   maxTokens: number;
+  effort?: ChatEffort;
 }
 
 type Fail = Extract<ProviderResult<never>, { ok: false }>;
@@ -76,6 +80,10 @@ function parseJson<T>(text: string, schema: z.ZodType<T>, secret: string): Provi
   return fail("bad_output", `Response failed validation: ${issues}`, secret);
 }
 
+function withStop<T>(r: ProviderResult<T>, stopReason: string | undefined): ProviderResult<T> {
+  return r.ok && stopReason ? { ...r, stopReason } : r;
+}
+
 // ---------- Anthropic ----------
 
 async function anthropicCall(
@@ -99,7 +107,7 @@ async function anthropicCall(
       .map((b) => b.text)
       .join("");
     if (!text.trim()) return fail("bad_output", `Claude returned no text (stop_reason ${res.stop_reason}).`, key);
-    return { ok: true, value: text };
+    return { ok: true, value: text, stopReason: res.stop_reason ?? undefined };
   } catch (e) {
     return anthropicError(e, key);
   }
@@ -109,7 +117,6 @@ function anthropicError(e: unknown, key: string): Fail {
   if (
     e instanceof Anthropic.AuthenticationError ||
     e instanceof Anthropic.PermissionDeniedError ||
-    e instanceof Anthropic.NotFoundError ||
     e instanceof Anthropic.RateLimitError ||
     e instanceof Anthropic.InternalServerError ||
     e instanceof Anthropic.APIConnectionError
@@ -145,8 +152,10 @@ async function geminiCall(body: object, deps: ChatDeps, env: NodeJS.ProcessEnv):
     return fail("unavailable", `Gemini request failed: ${e instanceof Error ? e.message : "network error"}`, key);
   }
   if (!res.ok) {
-    const text = (await res.text().catch(() => "")).slice(0, DETAIL_MAX);
-    const down = [401, 403, 404, 429].includes(res.status) || res.status >= 500;
+    // fail() scrubs the key before truncating.
+    const text = await res.text().catch(() => "");
+    // 404 means a wrong model id or URL: a config bug, not an outage.
+    const down = [401, 403, 429].includes(res.status) || res.status >= 500;
     return fail(down ? "unavailable" : "error", `Gemini API error ${res.status}: ${text}`, key);
   }
   const data = (await res.json().catch(() => ({}))) as GeminiResponse;
@@ -158,8 +167,11 @@ async function geminiCall(body: object, deps: ChatDeps, env: NodeJS.ProcessEnv):
     .map((p) => p.text)
     .join("");
   if (!text.trim()) return fail("bad_output", `Gemini returned no text (finishReason ${candidate?.finishReason ?? "none"}).`, key);
-  return { ok: true, value: text };
+  return { ok: true, value: text, stopReason: candidate?.finishReason };
 }
+
+// Gemini ignores `effort`: the thinking-level field for the configured Gemini model
+// isn't confirmed, so it runs at the model's default thinking.
 
 // ---------- Public API ----------
 
@@ -167,12 +179,14 @@ export async function chatText(args: ChatTextArgs, deps: ChatDeps = {}): Promise
   const env = deps.env ?? process.env;
   const provider = resolveProvider(env);
   if (!provider) return noKey();
+  if (args.turns.at(-1)?.role !== "user") return fail("error", "Last turn must be from the user.", "");
   if (provider === "anthropic") {
     return anthropicCall(
       {
         max_tokens: args.maxTokens,
         system: args.system,
         messages: args.turns.map((t) => ({ role: t.role, content: t.text })),
+        ...(args.effort ? { output_config: { effort: args.effort } } : {}),
       },
       deps,
       env,
@@ -204,12 +218,15 @@ export async function chatJson<T>(args: ChatJsonArgs<T>, deps: ChatDeps = {}): P
         max_tokens: args.maxTokens,
         system: args.system,
         messages: [{ role: "user", content }],
-        output_config: { format: betaZodOutputFormat(args.schema) },
+        output_config: {
+          format: betaZodOutputFormat(args.schema),
+          ...(args.effort ? { effort: args.effort } : {}),
+        },
       },
       deps,
       env,
     );
-    return r.ok ? parseJson(r.value, args.schema, env.ANTHROPIC_API_KEY ?? "") : r;
+    return r.ok ? withStop(parseJson(r.value, args.schema, env.ANTHROPIC_API_KEY ?? ""), r.stopReason) : r;
   }
   const parts: object[] = [];
   if (args.image) parts.push({ inlineData: { mimeType: args.image.mediaType, data: args.image.base64 } });
@@ -227,5 +244,5 @@ export async function chatJson<T>(args: ChatJsonArgs<T>, deps: ChatDeps = {}): P
     deps,
     env,
   );
-  return r.ok ? parseJson(r.value, args.schema, env.GEMINI_API_KEY ?? "") : r;
+  return r.ok ? withStop(parseJson(r.value, args.schema, env.GEMINI_API_KEY ?? ""), r.stopReason) : r;
 }

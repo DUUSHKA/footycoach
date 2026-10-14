@@ -33,3 +33,9 @@ export function resolveProvider(
   if (hasAnthropic) return "anthropic";
   return hasGemini ? "gemini" : null;
 }
+
+/** Chat reply budget: thinking counts toward max tokens (Ruling P). */
+export const CHAT_MAX_TOKENS = 4000;
+export const CHAT_EFFORT = "low" as const;
+/** Diagram budget at the model's default effort. */
+export const DIAGRAM_MAX_TOKENS = 8000;
