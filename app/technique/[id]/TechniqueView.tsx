@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { techniqueIndex } from "@/content/client";
+import { drills } from "@/content/drills";
 import type { Technique } from "@/content/schema";
 import { defendingTechniques } from "@/content/techniques/defending";
 import { dribblingTechniques } from "@/content/techniques/dribbling";
@@ -13,6 +14,7 @@ import { physicalTechniques } from "@/content/techniques/physical";
 import { setPiecesTechniques } from "@/content/techniques/set_pieces";
 import { shootingTechniques } from "@/content/techniques/shooting";
 import { Button, Section } from "@/components/ui";
+import { drillsForTechnique } from "@/lib/drills/library";
 import { signed, TIER_LABELS } from "@/lib/progress/labels";
 import { skillTier, techniqueStats } from "@/lib/progress/stats";
 import { useHistory } from "@/lib/store/hooks";
@@ -47,6 +49,7 @@ export function TechniqueView({ id, storeP, now }: { id: string; storeP?: Promis
     );
   }
 
+  const related = drillsForTechnique(drills, id, 4);
   const tier = stats ? skillTier(stats.best) : null;
   return (
     <div className={styles.view}>
@@ -68,6 +71,18 @@ export function TechniqueView({ id, storeP, now }: { id: string; storeP?: Promis
           ))}
         </ul>
       </Section>
+      {related.length > 0 ? (
+        <Section title="Drills for this technique">
+          <ul className={styles.tips}>
+            {related.map((d) => (
+              <li key={d.id}>
+                <Link href={`/drills?technique=${id}`}>{d.name}</Link>
+                <span className={styles.muted}>{` · ${d.sets} × ${d.reps}`}</span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
       <h2 className={styles.subheading}>Sessions</h2>
       {loading ? null : items.length === 0 ? (
         <p className={styles.muted}>No sessions yet. Analyse your first clip.</p>

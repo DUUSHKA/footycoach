@@ -11,11 +11,13 @@ const current = () =>
     .filter((l) => l.getAttribute("aria-current") === "page")
     .map((l) => l.textContent);
 
-it("links Train, Progress and Profile", () => {
+it("links Train, Drills, Progress and Profile", () => {
   render(<BottomNav />);
   const nav = screen.getByRole("navigation", { name: "Main" });
   expect(nav).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Train" })).toHaveAttribute("href", "/");
+  expect(screen.getByRole("link", { name: "Drills" })).toHaveAttribute("href", "/drills");
+  expect(screen.getAllByRole("link")).toHaveLength(4);
   expect(screen.getByRole("link", { name: "Progress" })).toHaveAttribute("href", "/progress");
   expect(screen.getByRole("link", { name: "Profile" })).toHaveAttribute("href", "/profile");
 });
@@ -23,6 +25,7 @@ it("links Train, Progress and Profile", () => {
 it.each([
   ["/", "Train"],
   ["/technique/power", "Train"],
+  ["/drills", "Drills"],
   ["/progress", "Progress"],
   ["/compare", "Progress"],
   ["/profile", "Profile"],

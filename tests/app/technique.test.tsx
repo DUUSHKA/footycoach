@@ -91,3 +91,13 @@ it("explains an unknown technique and links back to Train", async () => {
   expect(screen.getByText("This technique doesn't exist.")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Back to Train" })).toHaveAttribute("href", "/");
 });
+
+it("lists up to 4 drills for the technique, linking to the drills page", async () => {
+  view();
+  fireEvent.click(await screen.findByRole("button", { name: /Drills for this technique/ }));
+  const region = screen.getByRole("region", { name: "Drills for this technique" });
+  const links = within(region).getAllByRole("link");
+  expect(links.length).toBeGreaterThan(0);
+  expect(links.length).toBeLessThanOrEqual(4);
+  expect(links[0]).toHaveAttribute("href", "/drills?technique=power");
+});

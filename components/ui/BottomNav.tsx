@@ -6,6 +6,7 @@ import styles from "./BottomNav.module.css";
 
 const ITEMS = [
   { href: "/", label: "Train", match: (p: string) => p === "/" || p.startsWith("/technique/") },
+  { href: "/drills", label: "Drills", match: (p: string) => p === "/drills" },
   { href: "/progress", label: "Progress", match: (p: string) => p === "/progress" || p === "/compare" },
   { href: "/profile", label: "Profile", match: (p: string) => p === "/profile" },
 ];

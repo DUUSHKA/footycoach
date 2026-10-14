@@ -10,6 +10,10 @@
   --color-on-accent: #ffffff;
   --color-warning: #b45309;
   --color-danger: #c62828;
+  --color-diff-beginner: #1F7A4D;
+  --color-diff-intermediate: #1d5fa8;
+  --color-diff-advanced: #b45309;
+  --color-diff-expert: #a1262b;
 
   --space-half: 4px;
   --space-1: 8px;
@@ -47,6 +51,10 @@
     --color-on-accent: #07210f;
     --color-warning: #fbbf24;
     --color-danger: #f87171;
+    --color-diff-beginner: #4ADE80;
+    --color-diff-intermediate: #7db7f5;
+    --color-diff-advanced: #fbbf24;
+    --color-diff-expert: #f38b8f;
   }
 }
 

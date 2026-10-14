@@ -1,3 +1,4 @@
+import { dayKey } from "@/lib/progress/dates";
 import { base, newestFirst, now } from "./common";
 import { openDb, type FootyDb } from "./db";
 import type {
@@ -33,7 +34,12 @@ export interface Store {
     get(): Promise<Profile | undefined>;
     set(p: ProfileInput): Promise<Profile>;
   };
-  drills: { complete(drillId: string): Promise<void>; list(): Promise<DrillCompletion[]> };
+  drills: {
+    complete(drillId: string): Promise<void>;
+    /** Deletes every completion of the drill whose local calendar day is `day` (YYYY-MM-DD). */
+    uncomplete(drillId: string, day: string): Promise<void>;
+    list(): Promise<DrillCompletion[]>;
+  };
   badges: { award(badgeId: string): Promise<void>; list(): Promise<BadgeRecord[]> };
   crashLog: { add(context: string, message: string): Promise<void>; list(): Promise<CrashEntry[]> };
 }
@@ -80,6 +86,14 @@ export function createStore(db: FootyDb): Store {
     drills: {
       async complete(drillId) {
         await db.put("drills", { ...base(), id: crypto.randomUUID(), drillId, completedAt: now() });
+      },
+      async uncomplete(drillId, day) {
+        const tx = db.transaction("drills", "readwrite");
+        const all = await tx.store.getAll();
+        await Promise.all(
+          all.filter((d) => d.drillId === drillId && dayKey(d.completedAt) === day).map((d) => tx.store.delete(d.id)),
+        );
+        await tx.done;
       },
       async list() {
         return newestFirst(await db.getAll("drills"), (d) => d.completedAt);

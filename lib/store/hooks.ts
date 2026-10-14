@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { ProfileInput, Store } from "./store";
-import type { AnalysisRecord, BadgeRecord, Profile } from "./types";
+import type { AnalysisRecord, BadgeRecord, DrillCompletion, Profile } from "./types";
 import { useStoreP } from "./useStoreP";
 
 export { STORAGE_UNAVAILABLE, useStoreP } from "./useStoreP";
@@ -82,6 +82,50 @@ export function useBadges(injected?: Promise<Store>) {
   }, [storeP]);
 
   return { badges, loading: !failed && !done, failed };
+}
+
+export function useDrillCompletions(injected?: Promise<Store>) {
+  const { storeP, failed } = useStoreP(injected);
+  const [items, setItems] = useState<DrillCompletion[]>([]);
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    if (!storeP) return;
+    let live = true;
+    storeP
+      .then((s) => s.drills.list())
+      .then((r) => live && setItems(r))
+      .catch(() => undefined)
+      .finally(() => live && setDone(true));
+    return () => {
+      live = false;
+    };
+  }, [storeP]);
+
+  /** Marks the drill done today or removes that day's completions (`day` is local YYYY-MM-DD); throws on failure. */
+  const toggleToday = useCallback(
+    async (drillId: string, day: string, isDone: boolean) => {
+      if (!storeP) throw new Error("Store is not ready");
+      const s = await storeP;
+      if (isDone) await s.drills.uncomplete(drillId, day);
+      else await s.drills.complete(drillId);
+      setItems(await s.drills.list());
+    },
+    [storeP],
+  );
+
+  const logError = useCallback(
+    async (err: unknown) => {
+      try {
+        await (await storeP)?.crashLog.add("drills", err instanceof Error ? err.message : String(err));
+      } catch {
+        // The crash log is best effort.
+      }
+    },
+    [storeP],
+  );
+
+  return { items, loading: !failed && !done, failed, toggleToday, logError };
 }
 
 export function useStorageUsage(injected?: Promise<Store>) {
