@@ -8,6 +8,7 @@ import { DeleteSession } from "./DeleteSession";
 import { ConsistencyBody } from "./consistency/ConsistencyBody";
 import { ResultsBody } from "./ResultsBody";
 import styles from "./results.module.css";
+import { ShareButton } from "./ShareButton";
 import { useResultsData, type LoadPros } from "./useResultsData";
 
 type Props = { id: string; storeP?: Promise<Store>; loadPros?: LoadPros; badges?: string };
@@ -45,6 +46,7 @@ export function ResultsView({ id, storeP: injected, loadPros, badges }: Props) {
   return (
     <>
       {body}
+      <ShareButton record={data.record} proName={data.pro?.short} storeP={storeP} />
       <DeleteSession id={id} techniqueId={data.view.techniqueId} storeP={storeP} />
     </>
   );

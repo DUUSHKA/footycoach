@@ -13,6 +13,11 @@ export function dayLabel(iso: string, now: Date): string {
   const key = dayKey(iso);
   if (key === keyOf(now)) return "Today";
   if (key === keyOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12))) return "Yesterday";
+  return absoluteDay(iso);
+}
+
+/** "14 Oct 2026" (local time), never "Today". */
+export function absoluteDay(iso: string): string {
   const d = new Date(iso);
   return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 }

@@ -14,7 +14,7 @@ export type LoadPros = typeof loadProsForCategory;
 export type ResultsData =
   | { kind: "loading" }
   | { kind: "missing" }
-  | ({ kind: "ready"; techniqueName: string; videoUrl?: string; pro?: ProLine; outcome?: unknown } & ModeView);
+  | ({ kind: "ready"; record: AnalysisRecord; techniqueName: string; videoUrl?: string; pro?: ProLine; outcome?: unknown } & ModeView);
 
 type ModeView = { mode: "single"; view: ResultsView } | { mode: "consistency"; view: ConsistencyView };
 
@@ -80,7 +80,7 @@ export function useResultsData(
       if (!live) return;
       if (blob) videoUrl = URL.createObjectURL(blob);
       const techniqueName = techniqueIndex.find((t) => t.id === record.techniqueId)?.name ?? "Analysis";
-      setData({ kind: "ready", ...modeView, techniqueName, videoUrl, pro, outcome: record.legacy ? undefined : record.result });
+      setData({ kind: "ready", record, ...modeView, techniqueName, videoUrl, pro, outcome: record.legacy ? undefined : record.result });
     })().catch((err) => {
       console.error(err);
       if (live) setData({ kind: "missing" });
