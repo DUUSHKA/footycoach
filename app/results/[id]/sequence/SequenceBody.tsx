@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Card, ScoreDisplay, type VideoPlayerHandle } from "@/components/ui";
 import { buildSequenceMarkers, techniqueStart, type SequenceTechniqueView, type SequenceView } from "@/lib/results/sequenceView";
 import styles from "../results.module.css";
+import { NewBadges } from "../sections/NewBadges";
 import { RefilmCard } from "../sections/RefilmCard";
 import { Replay } from "../sections/Replay";
 import shared from "../sections/sections.module.css";
@@ -11,9 +12,9 @@ import { StrengthsImprove, Transitions } from "./SequenceSections";
 import own from "./sequence.module.css";
 import { TechniqueList } from "./TechniqueList";
 
-type Props = { view: SequenceView; techniqueName: string; videoUrl?: string };
+type Props = { view: SequenceView; techniqueName: string; videoUrl?: string; badges?: string };
 
-export function SequenceBody({ view, techniqueName, videoUrl }: Props) {
+export function SequenceBody({ view, techniqueName, videoUrl, badges }: Props) {
   const [showAnyway, setShowAnyway] = useState(false);
   const [duration, setDuration] = useState<number>();
   const player = useRef<VideoPlayerHandle>(null);
@@ -44,6 +45,7 @@ export function SequenceBody({ view, techniqueName, videoUrl }: Props) {
           />
           <div className={own.score}>
             <ScoreDisplay score={view.score} label={view.rating} confidence={view.confidence} />
+            <NewBadges ids={badges} />
             <p className={shared.muted}>{view.confidenceReason}</p>
           </div>
           <Card>

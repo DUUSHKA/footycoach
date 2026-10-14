@@ -13,6 +13,7 @@ let store: Store;
 
 beforeEach(async () => {
   store = createStore(await openDb(`analyze-test-${n++}`));
+  day = 1;
 });
 
 const clip = (size = 100) => new File([new Uint8Array(size)], "clip.mp4", { type: "video/mp4" });
@@ -85,6 +86,15 @@ const counts = async () => ({
 
 const crashes = () => store.crashLog.list();
 
+/** Stores a record with a fixed past createdAt, so ordering never depends on the wall clock. */
+let day = 1;
+async function putPast(r: Parameters<Store["analyses"]["put"]>[0]) {
+  const rec = await store.analyses.put(r);
+  const dated = { ...rec, createdAt: `2026-01-${String(day++).padStart(2, "0")}T00:00:00.000Z` };
+  await store.db.put("analyses", dated);
+  return dated;
+}
+
 const analyzeBody = (f: ReturnType<typeof fakeFetch>) => {
   const call = f.mock.calls.find(([u]) => String(u) === "/api/analyze") as unknown as [string, RequestInit];
   return JSON.parse(String(call[1].body));
@@ -149,15 +159,14 @@ describe("runClientAnalysis", () => {
       units: "metric",
       proGender: "all",
     });
-    await store.analyses.put({
+    await putPast({
       mode: "single",
       techniqueId: "curl",
       level: "advanced",
       result: { score: 40 },
       legacy: true,
     });
-    await new Promise((r) => setTimeout(r, 5));
-    await store.analyses.put({
+    await putPast({
       mode: "single",
       techniqueId: "curl",
       level: "advanced",
@@ -208,14 +217,13 @@ describe("runClientAnalysis", () => {
     });
 
     it("takes previous from the latest consistency record, ignoring a newer single one", async () => {
-      await store.analyses.put({
+      await putPast({
         mode: "consistency",
         techniqueId: "curl",
         level: "beginner",
         result: cOutcome,
       });
-      await new Promise((r) => setTimeout(r, 5));
-      await store.analyses.put({
+      await putPast({
         mode: "single",
         techniqueId: "curl",
         level: "beginner",
@@ -240,9 +248,8 @@ describe("runClientAnalysis", () => {
         filmingTips: [],
         result: { sessionScore: 0, consistencyScore: 10, nextStep: "x", reps: [] },
       } as unknown as AnalysisOutcome;
-      await store.analyses.put({ mode: "consistency", techniqueId: "curl", level: "beginner", result: real });
-      await new Promise((r) => setTimeout(r, 5));
-      await store.analyses.put({ mode: "consistency", techniqueId: "curl", level: "beginner", result: repless });
+      await putPast({ mode: "consistency", techniqueId: "curl", level: "beginner", result: real });
+      await putPast({ mode: "consistency", techniqueId: "curl", level: "beginner", result: repless });
       const first = (await store.analyses.list({ techniqueId: "curl" })).find(
         (a) => (a.result as { status: string }).status === "ok",
       )!;
@@ -253,10 +260,9 @@ describe("runClientAnalysis", () => {
 
     it("uses the older scored session when an unscored refilm sits between", async () => {
       const refilm = { status: "refilm", reason: "r", filmingTips: [], result: { ...result, overallScore: 0 } } as unknown as AnalysisOutcome;
-      await store.analyses.put({ mode: "single", techniqueId: "curl", level: "beginner", result: okOutcome });
+      await putPast({ mode: "single", techniqueId: "curl", level: "beginner", result: okOutcome });
       const first = (await store.analyses.list({ techniqueId: "curl" }))[0];
-      await new Promise((r) => setTimeout(r, 5));
-      await store.analyses.put({ mode: "single", techniqueId: "curl", level: "beginner", result: refilm });
+      await putPast({ mode: "single", techniqueId: "curl", level: "beginner", result: refilm });
       const f = fakeFetch(() => json({ outcome: okOutcome }));
       await runClientAnalysis(clip(), "curl", deps(f).d);
       expect(analyzeBody(f).previous).toMatchObject({ score: 72, createdAt: first.createdAt, count: 1 });
@@ -264,14 +270,14 @@ describe("runClientAnalysis", () => {
 
     it("sends no previous when every consistency session was repless", async () => {
       const repless = { status: "refilm", reason: "r", filmingTips: [], result: { sessionScore: 0, reps: [] } } as unknown as AnalysisOutcome;
-      await store.analyses.put({ mode: "consistency", techniqueId: "curl", level: "beginner", result: repless });
+      await putPast({ mode: "consistency", techniqueId: "curl", level: "beginner", result: repless });
       const f = fakeFetch(() => json({ outcome: cOutcome }));
       await runClientAnalysis(clip(), "curl", deps(f).d, "consistency");
       expect(analyzeBody(f).previous).toBeUndefined();
     });
 
     it("single mode ignores consistency records", async () => {
-      await store.analyses.put({
+      await putPast({
         mode: "consistency",
         techniqueId: "curl",
         level: "beginner",
@@ -284,14 +290,13 @@ describe("runClientAnalysis", () => {
   });
 
   it("reads a legacy previous score", async () => {
-    await store.analyses.put({
+    await putPast({
       mode: "single",
       techniqueId: "curl",
       level: "beginner",
       result: { score: 40 },
       legacy: true,
     });
-    await new Promise((r) => setTimeout(r, 5));
     const f = fakeFetch(() => json({ outcome: okOutcome }));
     await runClientAnalysis(clip(), "curl", deps(f).d);
     expect(analyzeBody(f).previous).toMatchObject({ score: 40, count: 1 });

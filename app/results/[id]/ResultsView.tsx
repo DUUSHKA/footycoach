@@ -33,7 +33,7 @@ export function ResultsView({ id, storeP: injected, loadPros, badges }: Props) {
     // No coach chat, share card or diagram for sequence results in this phase.
     return (
       <>
-        <SequenceBody view={data.view} techniqueName={data.techniqueName} videoUrl={data.videoUrl} />
+        <SequenceBody view={data.view} techniqueName={data.techniqueName} videoUrl={data.videoUrl} badges={badges} />
         <DeleteSession id={id} techniqueId={data.view.techniqueId} storeP={storeP} doneHref="/progress" />
       </>
     );

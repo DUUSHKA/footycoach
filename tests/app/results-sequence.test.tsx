@@ -199,3 +199,9 @@ it("deletes a sequence session after confirming and goes to Progress", async () 
   await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/progress"));
   expect(await store.analyses.get(id)).toBeUndefined();
 });
+
+it("shows the new-badge line on a sequence result", async () => {
+  const id = await save(sequenceOk());
+  render(<ResultsView id={id} storeP={storeP} badges="finisher" />);
+  expect(await screen.findByText("New badge: Clinical finisher")).toBeInTheDocument();
+});
