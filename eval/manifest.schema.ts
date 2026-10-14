@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { LevelSchema } from "@/content/schema";
 import { SEQUENCE_ID } from "@/lib/sequence/ids";
+import { MISSES, SHOT_ID, SHOT_MODES, ZONES } from "@/lib/shot/ids";
 
 export const EvalStatusSchema = z.enum(["ok", "refilm", "wrongTechnique"]);
 export type EvalStatus = z.infer<typeof EvalStatusSchema>;
@@ -14,6 +15,7 @@ const STATUS_BY_CASE = {
   slow_motion: "ok",
   consistency: "ok",
   sequence: "ok",
+  shot: "ok",
   wrong_technique: "wrongTechnique",
   poor_filming: "refilm",
 } as const;
@@ -23,7 +25,7 @@ export const ClipManifestSchema = z
     name: z.string().min(1),
     techniqueId: z.string().min(1),
     level: LevelSchema,
-    mode: z.enum(["single", "consistency", "sequence"]),
+    mode: z.enum(["single", "consistency", "sequence", "shot"]),
     case: z.enum([
       "clean",
       "fault",
@@ -32,6 +34,7 @@ export const ClipManifestSchema = z
       "slow_motion",
       "consistency",
       "sequence",
+      "shot",
     ]),
     expected: z.object({
       status: EvalStatusSchema,
@@ -43,7 +46,16 @@ export const ClipManifestSchema = z
       slowMotion: z.boolean().optional(),
       /** Seconds into the clip where ball contact happens (clear-contact clips only). */
       contactAt: z.number().min(0).optional(),
+      /** Shot clips: the expected zone (or miss), checked when given. */
+      zone: z.enum([...ZONES, ...MISSES]).optional(),
+      /** Shot clips: hand-marked clip times in seconds of contact and of the ball reaching the goal line. */
+      contactTime: z.number().min(0).optional(),
+      arrivalTime: z.number().min(0).optional(),
+      /** Shot clips: how far (s) the model's times may be from the hand-marked ones. */
+      toleranceSec: z.number().positive().default(0.1),
     }),
+    /** Shot clips: the player's shot mode and, optionally, the distance in metres. */
+    shot: z.object({ mode: z.enum(SHOT_MODES), distanceM: z.number().positive().optional() }).optional(),
     /** Clip length in seconds; feeds the fps choice. Without it the eval passes null. */
     durationSec: z.number().positive().optional(),
     /** Sequence clips: the player's ordered technique ids, sent as hints. */
@@ -121,6 +133,20 @@ export const ClipManifestSchema = z
         path: ["expected", "techniques"],
         message: "A sequence clip needs expected.techniques",
       });
+    }
+    if (m.case === "shot" && m.mode !== "shot") {
+      ctx.addIssue({ code: "custom", path: ["mode"], message: 'A shot case needs mode "shot"' });
+    }
+    if (m.mode === "shot") {
+      if (m.case !== "shot" && m.case !== "poor_filming") {
+        ctx.addIssue({ code: "custom", path: ["case"], message: 'Mode "shot" needs case "shot" or "poor_filming"' });
+      }
+      if (m.techniqueId !== SHOT_ID) {
+        ctx.addIssue({ code: "custom", path: ["techniqueId"], message: `A shot clip needs techniqueId "${SHOT_ID}"` });
+      }
+      if (!m.shot) {
+        ctx.addIssue({ code: "custom", path: ["shot"], message: "A shot clip needs shot: { mode, distanceM? }" });
+      }
     }
     const wanted = STATUS_BY_CASE[m.case];
     if (m.expected.status !== wanted) {

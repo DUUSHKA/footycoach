@@ -4,6 +4,7 @@ import type { AnyOutcome } from "@/lib/engine/modes";
 import type { AnalysisOutcome } from "@/lib/engine/result";
 import type { StoredSequenceResult } from "@/lib/engine/sequence/result";
 import { parseTimestamp } from "@/lib/time";
+import { shotPasses } from "./shotScore";
 
 export type Status = AnalysisOutcome["status"];
 
@@ -18,6 +19,12 @@ export interface ClipVerdict {
   detectedTechniques?: string[];
   /** Only set when the manifest has expected.contactAt. */
   contactHit?: boolean;
+  /** Shot clips: most common zone over ok runs, median model times (s), median absolute errors (s). */
+  zone?: string;
+  contactSec?: number;
+  arrivalSec?: number;
+  contactErrorSec?: number;
+  arrivalErrorSec?: number;
   reasons: string[];
 }
 
@@ -59,6 +66,7 @@ export function clipPasses(
 ): ClipVerdict {
   if (manifest.mode === "consistency") return consistencyPasses(manifest, outcomes);
   if (manifest.mode === "sequence") return sequencePasses(manifest, outcomes);
+  if (manifest.mode === "shot") return shotPasses(manifest, outcomes);
   return singlePasses(manifest, outcomes, signals);
 }
 

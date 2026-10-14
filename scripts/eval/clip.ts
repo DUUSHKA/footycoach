@@ -108,6 +108,7 @@ export async function evalClip(
     baselineMedian: baselineMedian(manifest),
     ...(manifest.mode === "consistency" ? { expectedReps: manifest.expected.reps } : {}),
     ...(manifest.mode === "sequence" ? { expectedTechniques: manifest.expected.techniques } : {}),
+    ...(manifest.mode === "shot" ? { expectedZone: manifest.expected.zone } : {}),
   };
   if ("error" in upload) {
     return { ...emptyRow, ...base, majorityStatus: "error", pass: false, reasons: [`upload failed: ${upload.error}`] };
@@ -140,6 +141,9 @@ export async function evalClip(
           measurements: null,
           profile: evalProfile(manifest.level),
           ...(manifest.mode === "sequence" ? { hints: manifest.hints } : {}),
+          ...(manifest.mode === "shot" && manifest.shot
+            ? { shot: { mode: manifest.shot.mode, distanceM: manifest.shot.distanceM ?? null } }
+            : {}),
         },
         runDeps,
       );
@@ -166,6 +170,11 @@ export async function evalClip(
     medianReps: v.medianReps,
     detectedTechniques: v.detectedTechniques,
     contactHit: v.contactHit,
+    zone: v.zone,
+    contactSec: v.contactSec,
+    arrivalSec: v.arrivalSec,
+    contactErrorSec: v.contactErrorSec,
+    arrivalErrorSec: v.arrivalErrorSec,
     pass: v.pass,
     reasons,
     analyses: outcomes.length - crashed,

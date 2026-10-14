@@ -63,3 +63,34 @@ A sequence clip has several different techniques back to back. Film it, then use
 - Pass rule: an ok run passes when `expected.techniques` is an ordered subsequence of the detected technique ids (other ids may sit between) and at most one extra technique was detected. The clip passes when the majority status matches and more than half of the ok runs pass.
 - The report has a "Techniques (expected / got)" column with both id lists in order (the got list is from the median run); it is `-` for other clips.
 - Run one with `npm run eval -- --only seq-cruyff-stepover-croqueta`.
+
+## Shot clips
+
+A shot clip is one shot at an empty goal, filmed side-on with the whole goal in frame. Use a folder named `shot-<something>`:
+
+```json
+{
+  "name": "shot-openplay-11m-tl",
+  "techniqueId": "shot",
+  "level": "intermediate",
+  "mode": "shot",
+  "case": "shot",
+  "shot": { "mode": "openplay", "distanceM": 11 },
+  "expected": {
+    "status": "ok",
+    "zone": "TL",
+    "contactTime": 1.2,
+    "arrivalTime": 1.73,
+    "toleranceSec": 0.1
+  },
+  "durationSec": 6
+}
+```
+
+- `mode` must be `"shot"` and `techniqueId` must be `"shot"`. `case` is `"shot"` (status `ok`) or `"poor_filming"` (status `refilm`); case `"shot"` needs mode `"shot"`.
+- `shot` is required: `mode` is `openplay`, `penalty` or `freekick`; `distanceM` (metres) is optional and sent as `null` when absent.
+- `expected.zone` (optional): `TL TC TR ML MC MR BL BC BR` (as seen on screen from the shooter's side) or `miss_high`, `miss_left`, `miss_right`.
+- `expected.contactTime` / `expected.arrivalTime` (optional): hand-marked clip times in seconds (contact, and the ball reaching the goal line). `toleranceSec` defaults to 0.1.
+- Pass rule: an ok run passes when the zone matches (when given) and both model times (`contactTime` / `arrivalTime`, "m:ss.s") are within `toleranceSec` of the hand-marked times (when given); an unreadable time fails that check. The clip passes when the majority status matches and more than half of the ok runs pass.
+- The report has a "Zone (expected / got)" column (got = most common zone over ok runs) and a "Timing error (contact / arrival)" column (median absolute error over ok runs, in seconds). The JSON report also keeps the median model times (`contactSec`, `arrivalSec`), which `scripts/spike/ball-track/compare.ts` reads.
+- Run one with `npm run eval -- --only shot-openplay-11m-tl`.
