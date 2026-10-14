@@ -15,9 +15,15 @@ const MAX_TURNS = 20;
 const LOST = "Connection lost. Try again.";
 const UNAVAILABLE = "The coach isn't available right now. Try again later.";
 
-/** At most 20 turns: the first user message plus the newest ones (the route trims too). */
+const MAX_ASSISTANT_CHARS = 4000;
+
+/** At most 20 turns: the first user message plus the newest ones, starting with an assistant turn so roles alternate. */
 export function trimTurns(turns: ChatTurn[]): ChatTurn[] {
-  return turns.length <= MAX_TURNS ? turns : [turns[0], ...turns.slice(-(MAX_TURNS - 1))];
+  const clipped = turns.map((t) => (t.role === "assistant" ? { ...t, text: t.text.slice(0, MAX_ASSISTANT_CHARS) } : t));
+  if (clipped.length <= MAX_TURNS) return clipped;
+  const tail = clipped.slice(-(MAX_TURNS - 1));
+  while (tail[0]?.role === "user") tail.shift();
+  return [clipped[0], ...tail];
 }
 
 async function readJson(res: Response): Promise<{ reply?: unknown; message?: unknown }> {

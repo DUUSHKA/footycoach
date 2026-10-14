@@ -52,5 +52,16 @@ it("keeps the first turn and the newest ones so at most 20 are sent", () => {
   expect(out[0].text).toBe("t0");
   expect(out.at(-1)?.text).toBe("t29");
   expect(out[1].text).toBe("t11");
+  out.slice(1).forEach((t, i) => expect(t.role).toBe(i % 2 === 0 ? "assistant" : "user"));
+  expect(out.every((t, i) => i === 0 || t.role !== out[i - 1].role)).toBe(true);
   expect(trimTurns(turns.slice(0, 5))).toHaveLength(5);
+});
+
+it("clips long assistant turns to 4,000 characters", () => {
+  const turns = [
+    { role: "user" as const, text: "q" },
+    { role: "assistant" as const, text: "a".repeat(5000) },
+    { role: "user" as const, text: "q2" },
+  ];
+  expect(trimTurns(turns)[1].text).toHaveLength(4000);
 });

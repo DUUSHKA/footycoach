@@ -32,6 +32,7 @@ export function ResultsView({ id, storeP: injected, loadPros, badges }: Props) {
         techniqueId={data.view.techniqueId}
         outcome={data.outcome}
         proName={data.pro?.short}
+        sendVariant={data.view.refilm ? "secondary" : "primary"}
         storeP={storeP}
       />
     );

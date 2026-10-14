@@ -7,14 +7,21 @@ import type { Store } from "@/lib/store/store";
 import { CONSISTENCY_CHIPS, SINGLE_CHIPS } from "./chips";
 import styles from "./coach.module.css";
 
-type Props = { mode: "single" | "consistency"; techniqueId: string; outcome: unknown; proName?: string; storeP?: Promise<Store> };
+type Props = { mode: "single" | "consistency"; techniqueId: string; outcome: unknown; proName?: string; storeP?: Promise<Store>;
+  /** Secondary when the screen already has a primary action (the refilm card's "Film again"). */
+  sendVariant?: "primary" | "secondary";
+};
 /** `failed` messages are shown but never sent back as history. */
 type Message = ChatTurn & { failed?: boolean };
 
 const MAX_CHARS = 1000;
 
+const composing = (e: React.KeyboardEvent) => e.nativeEvent.isComposing || e.keyCode === 229;
+/** Enter sends only with a mouse or keyboard; on touch screens it inserts a newline. */
+const finePointer = () => typeof window.matchMedia !== "function" || window.matchMedia("(pointer: fine)").matches;
+
 /** "Ask your coach": opens in place, answers come from /api/chat, nothing is kept after a reload. */
-export function CoachChat({ mode, techniqueId, outcome, proName, storeP }: Props) {
+export function CoachChat({ mode, techniqueId, outcome, proName, storeP, sendVariant = "primary" }: Props) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
@@ -76,6 +83,7 @@ export function CoachChat({ mode, techniqueId, outcome, proName, storeP }: Props
         ...m.map((x, i) => (i === m.length - 1 ? { ...x, failed: true } : x)),
         { role: "assistant", text: res.message, failed: true },
       ]);
+      setDraft((d) => d || text);
       await logFailure(res.message, res.status);
     }
     setWaiting(false);
@@ -85,7 +93,7 @@ export function CoachChat({ mode, techniqueId, outcome, proName, storeP }: Props
     <div className={styles.coach} role="group" aria-label="Ask your coach">
       <div className={styles.chips}>
         {chips.map((chip) => (
-          <button key={chip} type="button" className={styles.chip} onClick={() => setDraft(chip)}>
+          <button key={chip} type="button" className={styles.chip} disabled={waiting} onClick={() => setDraft(chip)}>
             {chip}
           </button>
         ))}
@@ -123,13 +131,13 @@ export function CoachChat({ mode, techniqueId, outcome, proName, storeP }: Props
           disabled={waiting}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            if (e.key === "Enter" && !e.shiftKey && !composing(e) && finePointer()) {
               e.preventDefault();
               void submit();
             }
           }}
         />
-        <Button type="submit" disabled={waiting || !draft.trim()}>
+        <Button variant={sendVariant} type="submit" disabled={waiting || !draft.trim()}>
           Send
         </Button>
       </form>

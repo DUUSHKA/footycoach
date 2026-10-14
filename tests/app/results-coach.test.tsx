@@ -167,6 +167,43 @@ it("is hidden on a refilm result until 'show anyway'", async () => {
   expect(screen.getByRole("button", { name: "Ask your coach" })).toBeInTheDocument();
 });
 
+it("keeps Film again the only primary action on a shown-anyway refilm", async () => {
+  const id = await save(refilmOutcome());
+  render(<ResultsView id={id} storeP={storeP} />);
+  await screen.findByRole("heading", { level: 1 });
+  fireEvent.click(screen.getByRole("button", { name: /anyway/i }));
+  await open();
+  expect(screen.getByRole("button", { name: "Send" }).className).toMatch(/secondary/);
+  expect(screen.getByRole("link", { name: "Film again" }).className).toMatch(/primary/);
+});
+
+it("restores the draft after a failed send, ignores Enter while composing and disables chips while waiting", async () => {
+  const id = await save(okOutcome());
+  let resolve!: (r: Response) => void;
+  fetchMock.mockReturnValue(new Promise<Response>((r) => (resolve = r)));
+  render(<ResultsView id={id} storeP={storeP} />);
+  const input = await open();
+  fireEvent.change(input, { target: { value: "My question" } });
+  fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+  expect(fetchMock).not.toHaveBeenCalled();
+  send();
+  await waitFor(() => expect(input).toBeDisabled());
+  expect(screen.getByRole("button", { name: "Break down my ball contact" })).toBeDisabled();
+  resolve(json({ message: "Connection lost. Try again." }, 503));
+  await screen.findByText("Connection lost. Try again.");
+  expect(input.value).toBe("My question");
+});
+
+it("Enter inserts a newline on touch devices", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  const id = await save(okOutcome());
+  render(<ResultsView id={id} storeP={storeP} />);
+  const input = await open();
+  fireEvent.change(input, { target: { value: "Hi" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
 it("is hidden on a consistency refilm until 'show anyway'", async () => {
   const id = await save(consistencyRefilm(), "consistency");
   render(<ResultsView id={id} storeP={storeP} />);
