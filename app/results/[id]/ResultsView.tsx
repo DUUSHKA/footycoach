@@ -9,6 +9,7 @@ import { DeleteSession } from "./DeleteSession";
 import { ConsistencyBody } from "./consistency/ConsistencyBody";
 import { ResultsBody } from "./ResultsBody";
 import { SequenceBody } from "./sequence/SequenceBody";
+import { ShotBody } from "./shot/ShotBody";
 import styles from "./results.module.css";
 import { ShareButton } from "./ShareButton";
 import { useResultsData, type LoadPros } from "./useResultsData";
@@ -34,6 +35,15 @@ export function ResultsView({ id, storeP: injected, loadPros, badges }: Props) {
     return (
       <>
         <SequenceBody view={data.view} techniqueName={data.techniqueName} videoUrl={data.videoUrl} badges={badges} />
+        <DeleteSession id={id} techniqueId={data.view.techniqueId} storeP={storeP} doneHref="/progress" />
+      </>
+    );
+  }
+  if (data.mode === "shot") {
+    // Like sequence results: no coach chat, share card or diagram.
+    return (
+      <>
+        <ShotBody record={data.record} techniqueName={data.techniqueName} videoUrl={data.videoUrl} badges={badges} storeP={storeP} />
         <DeleteSession id={id} techniqueId={data.view.techniqueId} storeP={storeP} doneHref="/progress" />
       </>
     );

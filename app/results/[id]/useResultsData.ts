@@ -5,6 +5,7 @@ import { loadProsForCategory, techniqueIndex } from "@/content/client";
 import { previousScored } from "@/lib/progress/score";
 import { toConsistencyView, type ConsistencyView } from "@/lib/results/consistencyView";
 import { toSequenceView, type SequenceView } from "@/lib/results/sequenceView";
+import { toShotView, type ShotView } from "@/lib/results/shotView";
 import { toView, type ResultsView } from "@/lib/results/view";
 import type { Store } from "@/lib/store/store";
 import type { AnalysisRecord } from "@/lib/store/types";
@@ -20,7 +21,8 @@ export type ResultsData =
 type ModeView =
   | { mode: "single"; view: ResultsView }
   | { mode: "consistency"; view: ConsistencyView }
-  | { mode: "sequence"; view: SequenceView };
+  | { mode: "sequence"; view: SequenceView }
+  | { mode: "shot"; view: ShotView };
 
 /** Picks the adapter for the record's mode; the previous record is always of the same mode. */
 function viewOf(record: AnalysisRecord, previous?: AnalysisRecord): ModeView | null {
@@ -28,6 +30,11 @@ function viewOf(record: AnalysisRecord, previous?: AnalysisRecord): ModeView | n
     // Sequence results have no delta, so no previous record is needed.
     const view = toSequenceView(record);
     return view && { mode: "sequence", view };
+  }
+  if (record.mode === "shot") {
+    // Shot results have no delta either.
+    const view = toShotView(record);
+    return view && { mode: "shot", view };
   }
   if (record.mode === "consistency") {
     const view = toConsistencyView(record, previous);
@@ -79,7 +86,8 @@ export function useResultsData(
       const record = await store.analyses.get(id);
       if (!record) return live && setData({ kind: "missing" });
       const sequence = record.mode === "sequence";
-      const history = sequence
+      const shot = record.mode === "shot";
+      const history = sequence || shot
         ? undefined
         : await optional("history", () => store.analyses.list({ techniqueId: record.techniqueId }));
       const previous = history ? previousScored(history, record)?.record : undefined;
@@ -93,7 +101,9 @@ export function useResultsData(
       if (blob) videoUrl = URL.createObjectURL(blob);
       const techniqueName = sequence
         ? "Sequence"
-        : (techniqueIndex.find((t) => t.id === record.techniqueId)?.name ?? "Analysis");
+        : shot
+          ? "Shot"
+          : (techniqueIndex.find((t) => t.id === record.techniqueId)?.name ?? "Analysis");
       setData({ kind: "ready", record, ...modeView, techniqueName, videoUrl, pro, outcome: record.legacy ? undefined : record.result });
     })().catch((err) => {
       console.error(err);

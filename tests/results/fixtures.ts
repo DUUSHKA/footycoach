@@ -1,6 +1,7 @@
 import type { AnalysisOutcome, SingleResult } from "@/lib/engine/result";
 import type { StoredConsistencyResult } from "@/lib/engine/consistency/result";
 import type { StoredSequenceResult } from "@/lib/engine/sequence/result";
+import type { StoredShotResult } from "@/lib/engine/shot/result";
 import type { Measurements } from "@/lib/measure/types";
 
 export const single = (over: Partial<SingleResult> = {}): SingleResult => ({
@@ -128,4 +129,46 @@ export const sequenceRefilm = (): AnalysisOutcome<StoredSequenceResult> => ({
   reason: "The ball left the frame.",
   filmingTips: ["Film side-on at waist height, 3–5 m away.", "Film in good light."],
   result: sequence({ confidenceScore: 40 }),
+});
+
+/** Open-play shot from 18 yd (16.5 m) with a 0.6 s flight: measured 62 mph · 99 km/h. */
+export const shot = (over: Partial<StoredShotResult> = {}): StoredShotResult => ({
+  ballVisible: true,
+  contactTime: "0:02.1",
+  arrivalTime: "0:02.7",
+  zone: "TR",
+  zoneEvidence: "net_movement",
+  shotType: "set_up",
+  power: 8,
+  trajectory: "curling_left",
+  curl: "moderate",
+  technique: {
+    approach: "Angled run-up of four steps",
+    plantFoot: "Plant foot beside the ball",
+    contact: "Struck with the instep",
+    followThrough: "Landed on the kicking foot",
+    bodyShape: "Leaned slightly over the ball",
+  },
+  shotQuality: 74,
+  summary: "A well-struck shot into the top corner.",
+  tips: ["Lock the ankle", "Strike through the middle of the ball"],
+  toNextLevel: "Add more dip by striking higher on the ball.",
+  confidenceScore: 81,
+  confidenceReason: "Goal and ball in frame throughout",
+  mode: "openplay",
+  distanceM: 16.5,
+  slowMoFactor: null,
+  ...over,
+});
+
+export const shotOk = (over: Partial<StoredShotResult> = {}): AnalysisOutcome<StoredShotResult> => ({
+  status: "ok",
+  result: shot(over),
+});
+
+export const shotRefilm = (): AnalysisOutcome<StoredShotResult> => ({
+  status: "refilm",
+  reason: "The ball couldn't be followed to the goal. Film again with the whole goal in frame.",
+  filmingTips: ["Film side-on to the shot, with the whole goal in frame."],
+  result: shot({ ballVisible: false }),
 });

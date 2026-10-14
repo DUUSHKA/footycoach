@@ -41,6 +41,30 @@ describe("analyses", () => {
   });
 });
 
+describe("analyses.update", () => {
+  it("merges the patch and keeps id, userId, schemaVersion and createdAt", async () => {
+    const r = await store.analyses.put(analysis("curl"));
+    const updated = await store.analyses.update(r.id, { result: { score: 2 } });
+    expect(updated).toEqual({ ...r, result: { score: 2 } });
+    expect(await store.analyses.get(r.id)).toEqual(updated);
+    expect(updated?.userId).toBe("local");
+    expect(updated?.schemaVersion).toBe(1);
+  });
+
+  it("cannot overwrite the base fields", async () => {
+    const r = await store.analyses.put(analysis("curl"));
+    const sneaky = { id: "other", userId: "someone", schemaVersion: 2, createdAt: "1999-01-01T00:00:00.000Z", level: "advanced" };
+    const updated = await store.analyses.update(r.id, sneaky as never);
+    expect(updated).toEqual({ ...r, level: "advanced" });
+    expect(await store.analyses.get("other")).toBeUndefined();
+  });
+
+  it("returns undefined and writes nothing for a missing id", async () => {
+    expect(await store.analyses.update("nope", { result: {} })).toBeUndefined();
+    expect(await store.analyses.list()).toEqual([]);
+  });
+});
+
 describe("profile", () => {
   it("round-trips", async () => {
     expect(await store.profile.get()).toBeUndefined();

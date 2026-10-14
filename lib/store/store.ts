@@ -26,6 +26,8 @@ export interface Store {
     put(r: AnalysisInput): Promise<AnalysisRecord>;
     get(id: string): Promise<AnalysisRecord | undefined>;
     list(opts?: { techniqueId?: string }): Promise<AnalysisRecord[]>;
+    /** Merges the patch into the record; id, userId, schemaVersion and createdAt never change. Undefined for a missing id. */
+    update(id: string, patch: Partial<AnalysisInput>): Promise<AnalysisRecord | undefined>;
     /** Deletes the record and its clip, unless another record still uses that clip. A missing id is a no-op. */
     remove(id: string): Promise<void>;
   };
@@ -60,6 +62,19 @@ export function createStore(db: FootyDb): Store {
           ? await db.getAllFromIndex("analyses", "techniqueId", opts.techniqueId)
           : await db.getAll("analyses");
         return newestFirst(items, (a) => a.createdAt);
+      },
+      async update(id, patch) {
+        const tx = db.transaction("analyses", "readwrite");
+        const rec = await tx.store.get(id);
+        if (!rec) {
+          await tx.done;
+          return undefined;
+        }
+        const { id: _id, userId, schemaVersion, createdAt } = rec;
+        const next: AnalysisRecord = { ...rec, ...patch, id: _id, userId, schemaVersion, createdAt };
+        await tx.store.put(next);
+        await tx.done;
+        return next;
       },
       async remove(id) {
         const tx = db.transaction(["analyses", "videos"], "readwrite");

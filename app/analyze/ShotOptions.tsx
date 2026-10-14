@@ -2,13 +2,14 @@
 
 import type { ShotRequest } from "@/lib/analyze/runClientAnalysis";
 import { SHOT_MODES, type ShotMode } from "@/lib/shot/ids";
+import { SHOT_MODE_LABELS, yardsLabel } from "@/lib/shot/labels";
 import { shotFilmingTips } from "@/lib/shot/tips";
 import styles from "./AnalyzeFlow.module.css";
 
 const MODE_TEXT: Record<ShotMode, { label: string; hint: string }> = {
-  openplay: { label: "Open play", hint: "A shot from open play: first-time, volley, or after a dribble." },
-  penalty: { label: "Penalty", hint: "From the spot, 12 yards." },
-  freekick: { label: "Free kick", hint: "A dead-ball shot, with or without a wall." },
+  openplay: { label: SHOT_MODE_LABELS.openplay, hint: "A shot from open play: first-time, volley, or after a dribble." },
+  penalty: { label: SHOT_MODE_LABELS.penalty, hint: "From the spot, 12 yards." },
+  freekick: { label: SHOT_MODE_LABELS.freekick, hint: "A dead-ball shot, with or without a wall." },
 };
 
 const CHIP_YARDS = [6, 12, 18, 25, 30];
@@ -26,8 +27,6 @@ export type ShotChoice = { mode: ShotMode; picked: number | null | "other" | und
 export const INITIAL_SHOT: ShotChoice = { mode: "openplay", picked: undefined, other: "" };
 
 export const yardsToMetres = (yd: number) => Math.round(yd * 0.9144 * 10) / 10;
-
-const chipLabel = (yd: number) => `${yd} yd · ${Math.round(yd * 0.9144)} m`;
 
 /** The distance on screen: the player's pick, or 12 yd for an untouched penalty. */
 function shown(c: ShotChoice): number | null | "other" {
@@ -90,7 +89,7 @@ export function ShotOptions({ value, onChange, disabled }: Props) {
               aria-pressed={current === yd}
               onClick={() => pick(yd)}
             >
-              {chipLabel(yd)}
+              {yardsLabel(yd)}
             </button>
           ))}
           <button type="button" className={styles.chip} aria-pressed={current === "other"} onClick={() => pick("other")}>
