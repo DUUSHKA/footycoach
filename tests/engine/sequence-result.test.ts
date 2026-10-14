@@ -21,7 +21,7 @@ const valid = () => ({
   skills: [skill(1), skill(3)],
   transitions: [{ fromSkill: 1, toSkill: 2, quality: "smooth", score: 66, observation: "Quick reset" }],
   overallScore: 68,
-  sequenceRating: "good",
+  sequenceRating: "competent",
   flowAnalysis: "Flows well.",
   strengths: ["balance"],
   improvements: ["pace"],
@@ -49,6 +49,16 @@ describe("SequenceResultSchema", () => {
     const bad = valid();
     bad.skills[0].quality = "great";
     expect(SequenceResultSchema.safeParse(bad).success).toBe(false);
+  });
+
+  it("rejects an invented transition quality", () => {
+    const bad = valid();
+    bad.transitions[0].quality = "okay";
+    expect(SequenceResultSchema.safeParse(bad).success).toBe(false);
+  });
+
+  it("rejects an invented sequenceRating", () => {
+    expect(SequenceResultSchema.safeParse({ ...valid(), sequenceRating: "good" }).success).toBe(false);
   });
 
   it("rejects 11 skills", () => {
