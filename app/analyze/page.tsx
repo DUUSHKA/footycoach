@@ -15,7 +15,7 @@ export default async function AnalyzePage({ searchParams }: Props) {
       <h1 className={styles.heading}>Analyse a clip</h1>
       <AnalyzeFlow
         initialTechnique={typeof technique === "string" ? technique : undefined}
-        initialMode={mode === "consistency" || mode === "sequence" ? mode : "single"}
+        initialMode={mode === "consistency" || mode === "sequence" || mode === "shot" ? mode : "single"}
       />
     </main>
   );

@@ -140,3 +140,8 @@ it("links to sequence mode", async () => {
   render(<TrainHub storeP={storeP} />);
   expect(await screen.findByRole("link", { name: "Film a sequence" })).toHaveAttribute("href", "/analyze?mode=sequence");
 });
+
+it("links to shot mode", async () => {
+  render(<TrainHub storeP={storeP} />);
+  expect(await screen.findByRole("link", { name: "Analyse a shot" })).toHaveAttribute("href", "/analyze?mode=shot");
+});

@@ -1,8 +1,9 @@
-// Browser-side single-rep, several-reps and sequence flow: validate, measure + upload, analyse, then save. Nothing is written
+// Browser-side single-rep, several-reps, sequence and shot flow: validate, measure + upload, analyse, then save. Nothing is written
 // until the outcome arrives, so a dropped connection or closed tab leaves no record and no orphan clip.
 import type { StoredConsistencyResult } from "@/lib/engine/consistency/result";
 import type { AnalysisOutcome, StoredResult } from "@/lib/engine/result";
 import type { StoredSequenceResult } from "@/lib/engine/sequence/result";
+import type { StoredShotResult } from "@/lib/engine/shot/result";
 import type { measureClip } from "@/lib/measure/measureClip";
 import type { Measurements } from "@/lib/measure/types";
 import type { Store } from "@/lib/store/store";
@@ -10,11 +11,15 @@ import type { AnalysisRecord, Profile } from "@/lib/store/types";
 import { awardNewBadges } from "@/lib/progress/badges";
 import { modeKey, previousScored, scored } from "@/lib/progress/score";
 import { SEQUENCE_ID } from "@/lib/sequence/ids";
+import { SHOT_ID, type ShotMode } from "@/lib/shot/ids";
 import { clipDuration } from "./clipDuration";
 
-export type AnalysisMode = "single" | "consistency" | "sequence";
+export type AnalysisMode = "single" | "consistency" | "sequence" | "shot";
 
-type Stored = StoredResult | StoredConsistencyResult | StoredSequenceResult;
+/** What the player chose for a shot clip; the distance is in metres, or null when not given. */
+export type ShotRequest = { mode: ShotMode; distanceM: number | null };
+
+type Stored = StoredResult | StoredConsistencyResult | StoredSequenceResult | StoredShotResult;
 
 export type Stage = "checking" | "measuring" | "uploading" | "analysing" | "saving";
 
@@ -144,10 +149,12 @@ export async function runClientAnalysis(
   deps: ClientAnalysisDeps,
   mode: AnalysisMode = "single",
   hints?: string[],
+  shot?: ShotRequest,
 ): Promise<ClientAnalysisResult> {
-  // A sequence clip is not one chosen technique: it is always stored under the sentinel id.
+  // Sequence and shot clips are not one chosen technique: they are always stored under their sentinel ids.
   const sequence = mode === "sequence";
-  const techniqueId = sequence ? SEQUENCE_ID : requestedId;
+  const sentinel = sequence ? SEQUENCE_ID : mode === "shot" ? SHOT_ID : null;
+  const techniqueId = sentinel ?? requestedId;
   const fetchImpl = deps.fetchImpl ?? fetch;
   if (file.size > MAX_BYTES) return { ok: false, message: TOO_LARGE };
   // Reading the duration can take a few seconds on a phone; never leave the status blank.
@@ -157,8 +164,8 @@ export async function runClientAnalysis(
 
   const [profile, history] = await Promise.all([
     deps.store.profile.get().catch(() => undefined),
-    // Sequence records have no score to compare against, so their history is never read.
-    sequence ? Promise.resolve([]) : deps.store.analyses.list({ techniqueId }).catch(() => []),
+    // Sequence and shot records have no score to compare against, so their history is never read.
+    sentinel ? Promise.resolve([]) : deps.store.analyses.list({ techniqueId }).catch(() => []),
   ]);
 
   // Pose measurement is single-rep only: several reps in one clip have no single action frame.
@@ -182,7 +189,7 @@ export async function runClientAnalysis(
   if (typeof fileUri !== "string" || typeof mimeType !== "string") return { ok: false, message: GENERIC };
 
   deps.onStage("analysing");
-  const previous = sequence ? undefined : previousOf(history, techniqueId, mode);
+  const previous = sentinel ? undefined : previousOf(history, techniqueId, mode);
   const analysed = await call(fetchImpl, "/api/analyze", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -190,6 +197,7 @@ export async function runClientAnalysis(
       mode,
       techniqueId,
       ...(sequence && hints?.length ? { hints } : {}),
+      ...(mode === "shot" ? { shot: shot ?? { mode: "openplay", distanceM: null } } : {}),
       fileUri,
       mimeType,
       durationSec,

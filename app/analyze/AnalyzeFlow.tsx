@@ -12,8 +12,10 @@ import {
 import { measureClip } from "@/lib/measure/measureClip";
 import type { Store } from "@/lib/store/store";
 import { SEQUENCE_ID } from "@/lib/sequence/ids";
+import { SHOT_ID } from "@/lib/shot/ids";
 import { STORAGE_UNAVAILABLE, useStoreP } from "@/lib/store/useStoreP";
 import { SequenceHints } from "./SequenceHints";
+import { INITIAL_SHOT, ShotOptions, shotRequest, type ShotChoice } from "./ShotOptions";
 import { knownTechnique, TechniqueOptions } from "./TechniqueOptions";
 import styles from "./AnalyzeFlow.module.css";
 
@@ -43,6 +45,7 @@ const MODES: { id: AnalysisMode; label: string }[] = [
   { id: "single", label: "One rep" },
   { id: "consistency", label: "Several reps" },
   { id: "sequence", label: "Sequence" },
+  { id: "shot", label: "Shot" },
 ];
 
 const MODE_HINT: Partial<Record<AnalysisMode, string>> = {
@@ -63,6 +66,8 @@ function Form({ storeP, initialTechnique, initialMode, deps }: Props & { storeP:
   const [mode, setMode] = useState<AnalysisMode>(initialMode ?? "single");
   // Kept across mode switches; only sent in sequence mode.
   const [hints, setHints] = useState<string[]>([]);
+  // Kept across mode switches; only sent in shot mode.
+  const [shotChoice, setShotChoice] = useState<ShotChoice>(INITIAL_SHOT);
   const [file, setFile] = useState<File | null>(null);
   const [stage, setStage] = useState<Stage | null>(null);
   const [busy, setBusy] = useState(false);
@@ -84,7 +89,10 @@ function Form({ storeP, initialTechnique, initialMode, deps }: Props & { storeP:
   };
 
   const sequence = mode === "sequence";
-  const ready = !!file && (sequence || !!techniqueId);
+  const shot = mode === "shot";
+  // Null while "Other" holds an invalid distance; otherwise exactly what the shot options show.
+  const shotReq = shotRequest(shotChoice);
+  const ready = !!file && (sequence || (shot ? !!shotReq : !!techniqueId));
 
   const analyse = async () => {
     if (!file || !ready || busy) return;
@@ -97,7 +105,7 @@ function Form({ storeP, initialTechnique, initialMode, deps }: Props & { storeP:
       const run = deps?.run ?? runClientAnalysis;
       const r = await run(
         file,
-        sequence ? SEQUENCE_ID : techniqueId,
+        sequence ? SEQUENCE_ID : shot ? SHOT_ID : techniqueId,
         {
           store,
           measure: deps?.measure ?? measureClip,
@@ -107,6 +115,7 @@ function Form({ storeP, initialTechnique, initialMode, deps }: Props & { storeP:
         },
         mode,
         sequence ? hints : undefined,
+        shot ? (shotReq ?? undefined) : undefined,
       );
       if (r.ok) {
         done = true;
@@ -148,6 +157,8 @@ function Form({ storeP, initialTechnique, initialMode, deps }: Props & { storeP:
           {MODE_HINT[mode] ? <p className={styles.hint}>{MODE_HINT[mode]}</p> : null}
           {sequence ? (
             <SequenceHints hints={hints} onChange={setHints} disabled={busy} />
+          ) : shot ? (
+            <ShotOptions value={shotChoice} onChange={setShotChoice} disabled={busy} />
           ) : (
             <div className={styles.field}>
               <label htmlFor="an-technique">Technique</label>

@@ -53,6 +53,9 @@ export function TrainHub({ storeP }: { storeP?: Promise<Store> }) {
       <Button variant="secondary" href="/analyze?mode=sequence">
         Film a sequence
       </Button>
+      <Button variant="secondary" href="/analyze?mode=shot">
+        Analyse a shot
+      </Button>
       <CategoryTabs stats={stats} />
     </>
   );

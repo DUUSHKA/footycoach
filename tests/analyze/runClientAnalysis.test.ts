@@ -7,6 +7,7 @@ import type { Measurements } from "@/lib/measure/types";
 import { techniqueIndex } from "@/content/client";
 import { createStore, openDb, type Store } from "@/lib/store/store";
 import { SEQUENCE_ID } from "@/lib/sequence/ids";
+import { SHOT_ID } from "@/lib/shot/ids";
 
 let n = 0;
 let store: Store;
@@ -502,6 +503,51 @@ describe("runClientAnalysis sequence mode", () => {
     const f = fakeFetch(() => json({ outcome: okOutcome }));
     await runClientAnalysis(clip(), "curl", deps(f).d, "single", ["power"]);
     expect(analyzeBody(f)).not.toHaveProperty("hints");
+  });
+});
+
+describe("runClientAnalysis shot mode", () => {
+  const shotOutcome = {
+    status: "ok",
+    result: { zone: "TL", shotQuality: 70, mode: "penalty", distanceM: 11 },
+  } as unknown as AnalysisOutcome;
+
+  it("never measures or reads history, sends the sentinel id and the shot, and stores mode shot", async () => {
+    await store.analyses.put({ mode: "shot", techniqueId: SHOT_ID, level: "intermediate", result: shotOutcome });
+    const list = vi.spyOn(store.analyses, "list");
+    const f = fakeFetch(() => json({ outcome: shotOutcome }));
+    const { d, stages } = deps(f);
+    const r = await runClientAnalysis(clip(), "curl", d, "shot", ["power"], { mode: "penalty", distanceM: 11 });
+    if (!r.ok) throw new Error("expected ok");
+    expect(d.measure).not.toHaveBeenCalled();
+    expect(list.mock.calls.some(([q]) => q?.techniqueId === SHOT_ID)).toBe(false);
+    expect(stages).toEqual(["checking", "uploading", "analysing", "saving"]);
+    expect(analyzeBody(f)).toEqual({
+      mode: "shot",
+      techniqueId: SHOT_ID,
+      shot: { mode: "penalty", distanceM: 11 },
+      fileUri: uploadBody.fileUri,
+      mimeType: "video/mp4",
+      durationSec: 8,
+      measurements: null,
+    });
+    expect(await store.analyses.get(r.analysisId)).toMatchObject({
+      mode: "shot",
+      techniqueId: SHOT_ID,
+      result: shotOutcome,
+    });
+  });
+
+  it("sends open play with no distance when no shot options are given", async () => {
+    const f = fakeFetch(() => json({ outcome: shotOutcome }));
+    await runClientAnalysis(clip(), SHOT_ID, deps(f).d, "shot");
+    expect(analyzeBody(f).shot).toEqual({ mode: "openplay", distanceM: null });
+  });
+
+  it("never sends shot options outside shot mode", async () => {
+    const f = fakeFetch(() => json({ outcome: okOutcome }));
+    await runClientAnalysis(clip(), "curl", deps(f).d, "single", undefined, { mode: "penalty", distanceM: 11 });
+    expect(analyzeBody(f)).not.toHaveProperty("shot");
   });
 });
 
