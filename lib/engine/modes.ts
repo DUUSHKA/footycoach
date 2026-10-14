@@ -13,6 +13,9 @@ import { SINGLE_PRECHECKS, slowMoCheck, wrongTechniqueCheck, type Precheck } fro
 import { SINGLE_SECTIONS, type PromptSection } from "@/lib/engine/prompts/single";
 import { sequencePostProcess } from "@/lib/engine/sequence/postprocess";
 import { SEQUENCE_SECTIONS } from "@/lib/engine/sequence/prompt";
+import { shotPostProcess } from "@/lib/engine/shot/postprocess";
+import { SHOT_SECTIONS } from "@/lib/engine/shot/prompt";
+import { ShotResultSchema, type ShotResult, type StoredShotResult } from "@/lib/engine/shot/result";
 import {
   SequenceResultSchema,
   type SequenceResult,
@@ -25,6 +28,8 @@ import {
   type StoredResult,
 } from "@/lib/engine/result";
 import type { Measurements } from "@/lib/measure/types";
+import type { ShotMode } from "@/lib/shot/ids";
+import { shotFilmingTips } from "@/lib/shot/tips";
 
 export interface RunCtx {
   techniqueId: string;
@@ -53,6 +58,10 @@ export interface RunExtras {
   proScores: Record<string, number> | null;
   matchedProId: string | undefined;
   measurements: Measurements | null;
+  /** From the slow-motion pre-check (null when not slow motion or unknown). */
+  slowMoFactor: number | null;
+  /** Shot mode only: what the player chose. */
+  shot?: { mode: ShotMode; distanceM: number | null };
 }
 
 export const SINGLE_MODE: ModeConfig<SingleResult> = {
@@ -96,6 +105,25 @@ export const SEQUENCE_MODE: ModeConfig<SequenceResult, AnalysisOutcome<StoredSeq
   usesPros: false,
   usesMeasurements: false,
   needsTechnique: false,
+};
+
+export const SHOT_MODE: ModeConfig<ShotResult, AnalysisOutcome<StoredShotResult>> = {
+  id: "shot",
+  prechecks: [slowMoCheck] as Precheck<unknown>[],
+  sections: SHOT_SECTIONS,
+  schema: ShotResultSchema,
+  postProcess: shotPostProcess,
+  usesPros: false,
+  usesMeasurements: false,
+  needsTechnique: false,
+  attach(outcome, { slowMoFactor, shot }) {
+    if (outcome.status !== "ok" && outcome.status !== "refilm") return;
+    outcome.result.slowMoFactor = slowMoFactor;
+    if (!shot) return;
+    outcome.result.mode = shot.mode;
+    outcome.result.distanceM = shot.distanceM;
+    if (outcome.status === "refilm") outcome.filmingTips = shotFilmingTips(shot.mode);
+  },
 };
 
 export type ModeId = "single" | "consistency" | "sequence";

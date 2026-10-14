@@ -177,6 +177,11 @@ export async function runAnalysis(input: AnalyzeInput, deps: RunDeps): Promise<R
 
   const raw = mode.beforePostProcess ? mode.beforePostProcess(main.value, technique) : main.value;
   const outcome = mode.postProcess(raw, { techniqueId: technique.id, level });
-  mode.attach?.(outcome, { proScores: proScores?.scores ?? null, matchedProId, measurements: base.measurements });
+  mode.attach?.(outcome, {
+    proScores: proScores?.scores ?? null,
+    matchedProId,
+    measurements: base.measurements,
+    slowMoFactor: signals.slowMoFactor,
+  });
   return done(outcome);
 }
