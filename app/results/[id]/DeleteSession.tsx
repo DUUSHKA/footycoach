@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui";
+import { logCrash } from "@/lib/store/crashLog";
 import type { Store } from "@/lib/store/store";
 import styles from "./results.module.css";
 
@@ -37,11 +38,7 @@ export function DeleteSession({ id, techniqueId, storeP }: Props) {
       console.error(err);
       setFailed(true);
       setBusy(false);
-      try {
-        await (await storeP).crashLog.add("delete-session", err instanceof Error ? err.message : String(err));
-      } catch {
-        // The crash log is best effort; the user already sees the error.
-      }
+      await logCrash(storeP, "delete-session", err);
     }
   }
 

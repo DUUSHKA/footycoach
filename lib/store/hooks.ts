@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { logCrash } from "./crashLog";
 import type { ProfileInput, Store } from "./store";
 import type { AnalysisRecord, BadgeRecord, DrillCompletion, Profile } from "./types";
 import { useStoreP } from "./useStoreP";
@@ -116,11 +117,7 @@ export function useDrillCompletions(injected?: Promise<Store>) {
 
   const logError = useCallback(
     async (err: unknown) => {
-      try {
-        await (await storeP)?.crashLog.add("drills", err instanceof Error ? err.message : String(err));
-      } catch {
-        // The crash log is best effort.
-      }
+      await logCrash(storeP, "drills", err);
     },
     [storeP],
   );

@@ -3,6 +3,8 @@
 import { useState, type RefObject } from "react";
 import { Button, Section, type VideoPlayerHandle } from "@/components/ui";
 import { sendDiagram, type DiagramCard as Card } from "@/lib/coach/sendDiagram";
+import { logCrash } from "@/lib/store/crashLog";
+import type { Store } from "@/lib/store/store";
 import { captureFrame, type CapturedFrame } from "@/lib/video/captureFrame";
 import { DiagramCard } from "./DiagramCard";
 import styles from "./diagram.module.css";
@@ -13,12 +15,13 @@ type Props = {
   proId: string;
   proName: string;
   phaseScores: Record<string, number>;
+  storeP?: Promise<Store>;
 };
 
 const CAPTURE_FAILED = "Couldn't capture this frame.";
 
 /** Collapsed "Compare with <pro>": capture a frame of the clip, then ask /api/diagram for a six-checkpoint card. */
-export function DiagramSection({ playerRef, techniqueId, proId, proName, phaseScores }: Props) {
+export function DiagramSection({ playerRef, techniqueId, proId, proName, phaseScores, storeP }: Props) {
   const [frame, setFrame] = useState<CapturedFrame | null>(null);
   const [card, setCard] = useState<Card | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -29,6 +32,7 @@ export function DiagramSection({ playerRef, techniqueId, proId, proName, phaseSc
     const shot = video ? await captureFrame(video) : null;
     if (!shot) {
       setError(CAPTURE_FAILED);
+      await logCrash(storeP, "diagram", CAPTURE_FAILED);
       return;
     }
     setFrame(shot);
@@ -42,7 +46,10 @@ export function DiagramSection({ playerRef, techniqueId, proId, proName, phaseSc
     setError(null);
     const res = await sendDiagram({ techniqueId, proId, phaseScores, image: { mediaType: "image/jpeg", base64: frame.base64 } });
     if (res.ok) setCard(res.diagram);
-    else setError(res.message);
+    else {
+      setError(res.message);
+      await logCrash(storeP, "diagram", res.status ? `${res.message} (status ${res.status})` : res.message);
+    }
     setBusy(false);
   }
 

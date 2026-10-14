@@ -4,20 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui";
 import { cardFilename, cardModel } from "@/lib/share/cardModel";
 import { renderCardBlob, shareOrSave } from "@/lib/share/shareImage";
+import { logCrash } from "@/lib/store/crashLog";
 import type { Store } from "@/lib/store/store";
 import type { AnalysisRecord } from "@/lib/store/types";
 import styles from "./results.module.css";
 
 type Props = { record: AnalysisRecord; proName?: string; storeP?: Promise<Store> };
 type Prepared = { record: AnalysisRecord; proName?: string; blob?: Blob; filename: string; title: string; failed?: true };
-
-async function logCrash(storeP: Promise<Store> | undefined, err: unknown) {
-  try {
-    await (await storeP)?.crashLog.add("share", err instanceof Error ? err.message : String(err));
-  } catch {
-    // The crash log is best effort; the user already sees the error.
-  }
-}
 
 /**
  * Secondary "Share" for an ok single or consistency result; renders nothing for anything else.
@@ -55,7 +48,7 @@ export function ShareButton({ record, proName, storeP }: Props) {
         if (current) setPrepared({ ...base, blob, title: `${model.technique} on FootyCoach` });
       } catch (err) {
         if (current) setPrepared({ ...base, failed: true });
-        await logCrash(storeP, err);
+        await logCrash(storeP, "share", err);
       }
     })();
     return () => {

@@ -41,7 +41,7 @@ export function ResultsView({ id, storeP: injected, loadPros, badges }: Props) {
     data.mode === "consistency" ? (
       <ConsistencyBody view={data.view} techniqueName={data.techniqueName} videoUrl={data.videoUrl} badges={badges} coach={coach} />
     ) : (
-      <ResultsBody view={data.view} techniqueName={data.techniqueName} videoUrl={data.videoUrl} pro={data.pro} badges={badges} coach={coach} />
+      <ResultsBody view={data.view} techniqueName={data.techniqueName} videoUrl={data.videoUrl} pro={data.pro} badges={badges} coach={coach} storeP={storeP} />
     );
   return (
     <>

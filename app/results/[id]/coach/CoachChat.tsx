@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui";
 import { sendChat, type ChatTurn } from "@/lib/coach/sendChat";
+import { logCrash } from "@/lib/store/crashLog";
 import type { Store } from "@/lib/store/store";
 import { CONSISTENCY_CHIPS, SINGLE_CHIPS } from "./chips";
 import styles from "./coach.module.css";
@@ -51,15 +52,6 @@ export function CoachChat({ mode, techniqueId, outcome, proName, storeP, sendVar
 
   const chips = mode === "consistency" ? CONSISTENCY_CHIPS : SINGLE_CHIPS(proName ?? "the pro");
 
-  async function logFailure(message: string, status?: number) {
-    try {
-      const store = await storeP;
-      await store?.crashLog.add("coach-chat", status ? `${message} (status ${status})` : message);
-    } catch {
-      // The crash log is best effort; the user already sees the error.
-    }
-  }
-
   async function submit() {
     const text = draft.trim();
     if (!text || waiting) return;
@@ -84,7 +76,7 @@ export function CoachChat({ mode, techniqueId, outcome, proName, storeP, sendVar
         { role: "assistant", text: res.message, failed: true },
       ]);
       setDraft((d) => d || text);
-      await logFailure(res.message, res.status);
+      await logCrash(storeP, "coach-chat", res.status ? `${res.message} (status ${res.status})` : res.message);
     }
     setWaiting(false);
   }

@@ -108,3 +108,29 @@ it("shows the server message when the comparison fails and keeps the button usab
   expect(await within(region).findByText("Couldn't build the comparison. Try another frame.")).toBeInTheDocument();
   expect(compare).toBeEnabled();
 });
+
+const crashes = async () => (await store.crashLog.list()).filter((c) => c.context === "diagram");
+
+it("logs a diagram crash when the capture fails", async () => {
+  capture.mockResolvedValue(null);
+  await show();
+  const region = await openSection();
+  fireEvent.click(within(region).getByRole("button", { name: "Capture this frame" }));
+  await within(region).findByText("Couldn't capture this frame.");
+  await waitFor(async () => expect(await crashes()).toHaveLength(1));
+});
+
+it("logs a diagram crash with the message and status when the comparison fails", async () => {
+  capture.mockResolvedValue({ base64: "QUJD", dataUrl: "data:image/jpeg;base64,QUJD" });
+  fetchMock.mockResolvedValue(json({ message: "Couldn't build the comparison. Try another frame." }, 502));
+  await show();
+  const region = await openSection();
+  fireEvent.click(within(region).getByRole("button", { name: "Capture this frame" }));
+  await within(region).findByRole("img", { name: "Captured frame" });
+  const compare = within(region).getByRole("button", { name: "Compare with Messi" });
+  await waitFor(() => expect(compare).toBeEnabled());
+  fireEvent.click(compare);
+  await within(region).findByText("Couldn't build the comparison. Try another frame.");
+  await waitFor(async () => expect(await crashes()).toHaveLength(1));
+  expect((await crashes())[0].message).toBe("Couldn't build the comparison. Try another frame. (status 502)");
+});

@@ -3,6 +3,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { ScoreDisplay, type VideoPlayerHandle } from "@/components/ui";
 import { buildMarkers, fixSeekTime } from "@/lib/results/markers";
+import type { Store } from "@/lib/store/store";
 import type { ResultsView } from "@/lib/results/view";
 import styles from "./results.module.css";
 import { AllFixes } from "./sections/AllFixes";
@@ -19,9 +20,9 @@ import { ReplayMoments } from "./sections/ReplayMoments";
 import { ScoreNotes } from "./sections/ScoreNotes";
 import type { ProLine } from "./useResultsData";
 
-type Props = { view: ResultsView; techniqueName: string; videoUrl?: string; pro?: ProLine; badges?: string; coach?: ReactNode };
+type Props = { view: ResultsView; techniqueName: string; videoUrl?: string; pro?: ProLine; badges?: string; coach?: ReactNode; storeP?: Promise<Store> };
 
-export function ResultsBody({ view, techniqueName, videoUrl, pro, badges, coach }: Props) {
+export function ResultsBody({ view, techniqueName, videoUrl, pro, badges, coach, storeP }: Props) {
   const [showAnyway, setShowAnyway] = useState(false);
   const [duration, setDuration] = useState<number>();
   const player = useRef<VideoPlayerHandle>(null);
@@ -75,6 +76,7 @@ export function ResultsBody({ view, techniqueName, videoUrl, pro, badges, coach 
                 techniqueId={view.techniqueId}
                 proId={view.matchedProId}
                 proName={pro.short}
+                storeP={storeP}
                 phaseScores={Object.fromEntries(view.phases.map((p) => [p.name, p.score]))}
               />
             ) : null}
