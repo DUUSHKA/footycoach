@@ -8,6 +8,7 @@ import styles from "./results.module.css";
 import { AllFixes } from "./sections/AllFixes";
 import { BodyMechanics } from "./sections/BodyMechanics";
 import { ClosestPro } from "./sections/ClosestPro";
+import { DiagramSection } from "./diagram/DiagramSection";
 import { DrillPath } from "./sections/DrillPath";
 import { FixFirst } from "./sections/FixFirst";
 import { PhaseTiming } from "./sections/PhaseTiming";
@@ -68,6 +69,15 @@ export function ResultsBody({ view, techniqueName, videoUrl, pro, badges, coach 
             <AllFixes view={view} proName={pro?.short} />
             {detail ? <BodyMechanics mechanics={detail.bodyMechanics} measured={view.measurements} /> : null}
             {legacy ? null : <DrillPath view={view} />}
+            {videoUrl && pro && view.matchedProId && !legacy ? (
+              <DiagramSection
+                playerRef={player}
+                techniqueId={view.techniqueId}
+                proId={view.matchedProId}
+                proName={pro.short}
+                phaseScores={Object.fromEntries(view.phases.map((p) => [p.name, p.score]))}
+              />
+            ) : null}
           </div>
           {legacy ? null : coach}
         </>

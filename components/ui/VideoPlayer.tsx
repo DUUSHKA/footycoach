@@ -12,6 +12,8 @@ export interface Marker {
 
 export interface VideoPlayerHandle {
   seekTo(sec: number): void;
+  /** The underlying element, for capturing the current frame. */
+  getVideoElement(): HTMLVideoElement | null;
 }
 
 interface VideoPlayerProps {
@@ -32,7 +34,7 @@ export function VideoPlayer({ src, markers, durationSec, ref, onDuration }: Vide
     if (videoRef.current) videoRef.current.currentTime = sec;
   }
 
-  useImperativeHandle(ref, () => ({ seekTo }));
+  useImperativeHandle(ref, () => ({ seekTo, getVideoElement: () => videoRef.current }));
 
   const visible =
     duration && duration > 0 ? markers.filter((m) => m.timeSec >= 0 && m.timeSec <= duration) : [];
