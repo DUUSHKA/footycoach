@@ -33,7 +33,7 @@ export function DiagramSection({ playerRef, techniqueId, proId, proName, phaseSc
     const shot = video ? await captureFrame(video) : null;
     if (!shot) {
       setError(CAPTURE_FAILED);
-      await logCrash(storeP, "diagram", CAPTURE_FAILED);
+      void logCrash(storeP, "diagram", CAPTURE_FAILED); // best effort; never blocks the UI
       return;
     }
     setFrame(shot);
@@ -46,12 +46,13 @@ export function DiagramSection({ playerRef, techniqueId, proId, proName, phaseSc
     setBusy(true);
     setError(null);
     const res = await sendDiagram({ techniqueId, proId, phaseScores, image: { mediaType: "image/jpeg", base64: frame.base64 } });
+    setBusy(false);
     if (res.ok) setCard(res.diagram);
     else {
       setError(res.message);
-      await logCrash(storeP, "diagram", res.status ? `${res.message} (status ${res.status})` : res.message);
+      // Best effort and after the button is usable again, so a slow log write can't hold the UI.
+      void logCrash(storeP, "diagram", res.status ? `${res.message} (status ${res.status})` : res.message);
     }
-    setBusy(false);
   }
 
   return (

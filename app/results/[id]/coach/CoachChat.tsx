@@ -75,7 +75,8 @@ export function CoachChat({ mode, techniqueId, outcome, proName, storeP, sendVar
         { role: "assistant", text: res.message, failed: true },
       ]);
       setDraft((d) => d || text);
-      await logCrash(storeP, "coach-chat", res.status ? `${res.message} (status ${res.status})` : res.message);
+      // Best effort; never holds the input disabled while the log write finishes.
+      void logCrash(storeP, "coach-chat", res.status ? `${res.message} (status ${res.status})` : res.message);
     }
     setWaiting(false);
   }
