@@ -2,6 +2,7 @@ import type { ClipManifest } from "@/eval/manifest.schema";
 import type { StoredConsistencyResult } from "@/lib/engine/consistency/result";
 import type { AnyOutcome } from "@/lib/engine/modes";
 import type { AnalysisOutcome } from "@/lib/engine/result";
+import type { StoredSequenceResult } from "@/lib/engine/sequence/result";
 import { parseTimestamp } from "@/lib/time";
 
 export type Status = AnalysisOutcome["status"];
@@ -13,6 +14,8 @@ export interface ClipVerdict {
   medianScore?: number;
   /** Consistency clips only: median repsDetected over ok runs. */
   medianReps?: number;
+  /** Sequence clips: technique ids detected by the median run, in order. */
+  detectedTechniques?: string[];
   /** Only set when the manifest has expected.contactAt. */
   contactHit?: boolean;
   reasons: string[];
@@ -40,18 +43,79 @@ export function majorityStatus(outcomes: AnyOutcome[]): Status | null {
 type Scored = Extract<AnalysisOutcome, { status: "ok" }>;
 type ScoredConsistency = { status: "ok"; result: StoredConsistencyResult };
 
-// An ok run carries the result shape of the mode that produced it; these narrow by that shape.
-const isSingleOk = (o: AnyOutcome): o is Scored => o.status === "ok" && "overallScore" in o.result;
+type ScoredSequence = { status: "ok"; result: StoredSequenceResult };
+
+// clipPasses picks the scorer from the manifest mode; these only narrow the type inside it.
+// Sequence results also carry overallScore, so the single guard rules them out by `skills`.
+const isSingleOk = (o: AnyOutcome): o is Scored =>
+  o.status === "ok" && "overallScore" in o.result && !("skills" in o.result);
 const isConsistencyOk = (o: AnyOutcome): o is ScoredConsistency => o.status === "ok" && "repsDetected" in o.result;
+const isSequenceOk = (o: AnyOutcome): o is ScoredSequence => o.status === "ok" && "skills" in o.result;
 
 export function clipPasses(
   manifest: ClipManifest,
   outcomes: AnyOutcome[],
   signals: { slowMoFactor: number | null }[] = [],
 ): ClipVerdict {
-  return manifest.mode === "consistency"
-    ? consistencyPasses(manifest, outcomes)
-    : singlePasses(manifest, outcomes, signals);
+  if (manifest.mode === "consistency") return consistencyPasses(manifest, outcomes);
+  if (manifest.mode === "sequence") return sequencePasses(manifest, outcomes);
+  return singlePasses(manifest, outcomes, signals);
+}
+
+/** True when `expected` appears in `got` in order (other ids may sit between). */
+function isOrderedSubsequence(expected: string[], got: string[]): boolean {
+  let i = 0;
+  for (const id of got) if (i < expected.length && id === expected[i]) i++;
+  return i === expected.length;
+}
+
+/**
+ * Sequence clip: majority status; an ok run passes when expected.techniques is an ordered
+ * subsequence of the detected ids with at most one extra; most ok runs must pass;
+ * scoreRange is checked on the median overallScore.
+ */
+function sequencePasses(manifest: ClipManifest, outcomes: AnyOutcome[]): ClipVerdict {
+  const reasons: string[] = [];
+  const majority = majorityStatus(outcomes);
+  const verdict = (extra: Partial<ClipVerdict> = {}): ClipVerdict => ({
+    pass: reasons.length === 0,
+    majorityStatus: majority,
+    reasons,
+    ...extra,
+  });
+  if (!outcomes.length) {
+    reasons.push("no runs");
+    return verdict();
+  }
+  if (majority === null) {
+    reasons.push("no majority status");
+    return verdict();
+  }
+  const { expected } = manifest;
+  if (majority !== expected.status) reasons.push(`expected status ${expected.status}, got ${majority}`);
+  if (majority !== "ok") return verdict();
+
+  const oks = outcomes.filter(isSequenceOk);
+  const want = expected.techniques ?? [];
+  const detected = oks.map((o) => o.result.skills.map((s) => s.techniqueId));
+  const passing = detected.filter((ids) => isOrderedSubsequence(want, ids) && ids.length <= want.length + 1).length;
+  if (passing * 2 <= oks.length) {
+    reasons.push(`techniques: ${passing} of ${oks.length} ok runs matched [${want.join(", ")}] in order with at most one extra`);
+  }
+  const medianScore = median(oks.map((o) => o.result.overallScore));
+  if (expected.scoreRange && medianScore !== undefined) {
+    const [lo, hi] = expected.scoreRange;
+    if (medianScore < lo || medianScore > hi) reasons.push(`median score ${medianScore} outside ${lo}-${hi}`);
+  }
+  // Shown in the report: the run nearest the median score (tie -> lower score), as for single clips.
+  const target = medianScore ?? 0;
+  const medianIdx = oks
+    .map((o, i) => [o.result.overallScore, i] as const)
+    .sort((a, b) => Math.abs(a[0] - target) - Math.abs(b[0] - target) || a[0] - b[0])[0]?.[1];
+  return verdict({
+    medianScore,
+    ...(medianIdx === undefined ? {} : { detectedTechniques: detected[medianIdx] }),
+  });
 }
 
 /** Consistency clip: majority status, median repsDetected over ok runs, scoreRange on median sessionScore. */
@@ -123,7 +187,7 @@ function singlePasses(
   // The run whose score is nearest the reported median (tie -> lower score); its text is what
   // mustMention and contactAt check. With an odd count this is the exact median run.
   const target = medianScore ?? 0;
-  const medianRun = [...oks].sort(
+  const medianRun: Scored | undefined = [...oks].sort(
     (a, b) =>
       Math.abs(a.result.overallScore - target) - Math.abs(b.result.overallScore - target) ||
       a.result.overallScore - b.result.overallScore,
@@ -134,7 +198,7 @@ function singlePasses(
     if (medianScore < lo || medianScore > hi) reasons.push(`median score ${medianScore} outside ${lo}-${hi}`);
   }
   for (const term of expected.mustMention ?? []) {
-    const text = medianRun.result.improvements
+    const text = (medianRun?.result.improvements ?? [])
       .map((i) => `${i.phase} ${i.issue} ${i.fix} ${i.proComparison}`)
       .join(" ")
       .toLowerCase();
@@ -142,7 +206,7 @@ function singlePasses(
   }
   let contactHit: boolean | undefined;
   if (expected.contactAt !== undefined) {
-    const got = parseTimestamp(medianRun.result.contactAt);
+    const got = medianRun ? parseTimestamp(medianRun.result.contactAt) : null;
     contactHit = got !== null && Math.abs(got - expected.contactAt) <= CONTACT_TOLERANCE_SEC;
   }
   return verdict({ medianScore, ...(contactHit === undefined ? {} : { contactHit }) });

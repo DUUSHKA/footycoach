@@ -34,3 +34,32 @@ Optional manifest fields:
 Uploads are cached in `eval/.cache/uploads.json` (gitignored) per clip name and reused until 47 h old or until the file size changes.
 
 Reports go to `eval/runs/<ISO timestamp, colons as dashes>--<config label>.json` and `.md`. With `--compare` one pair labelled `compare` holds all three configs plus a comparison table. Cost prices tokens per model actually called (pre-checks at the pre-check model's rate), using `ENGINE_CONFIG` prices and `EXTRA_MODEL_PRICES` in `lib/engine/config/models.ts` for other models; an unknown model shows `n/a`. Cost per analysis divides by runs that returned an outcome; crashed runs are listed apart. The report has a Reps column ("expected / got", `-` for single clips). A bad manifest is reported and skipped (an error row).
+
+## Sequence clips
+
+A sequence clip has several different techniques back to back. Film it, then use a folder named `seq-<something>`:
+
+```json
+{
+  "name": "seq-cruyff-stepover-croqueta",
+  "techniqueId": "sequence",
+  "level": "intermediate",
+  "mode": "sequence",
+  "case": "sequence",
+  "expected": {
+    "status": "ok",
+    "techniques": ["cruyff_turn", "stepover", "croqueta"],
+    "scoreRange": [50, 80]
+  },
+  "hints": ["cruyff_turn", "stepover", "croqueta"],
+  "durationSec": 18
+}
+```
+
+- `mode` and `case` must both be `"sequence"`, and `techniqueId` must be `"sequence"`.
+- `expected.techniques` is required: ordered catalogue technique ids (see `content/techniques/`). `expected.status` is `ok`.
+- `hints` (optional): the ordered technique ids sent to the analysis as the player's hints.
+- `scoreRange` (optional): checked on the median `overallScore` of the ok runs.
+- Pass rule: an ok run passes when `expected.techniques` is an ordered subsequence of the detected technique ids (other ids may sit between) and at most one extra technique was detected. The clip passes when the majority status matches and more than half of the ok runs pass.
+- The report has a "Techniques (expected / got)" column with both id lists in order (the got list is from the median run); it is `-` for other clips.
+- Run one with `npm run eval -- --only seq-cruyff-stepover-croqueta`.

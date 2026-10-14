@@ -13,6 +13,9 @@ export interface ClipRow {
   /** Consistency clips: expected.reps and the median repsDetected over ok runs. */
   expectedReps?: number;
   medianReps?: number;
+  /** Sequence clips: expected.techniques and the ids the median run detected, in order. */
+  expectedTechniques?: string[];
+  detectedTechniques?: string[];
   baselineMedian?: number;
   contactHit?: boolean;
   pass: boolean;
@@ -111,6 +114,11 @@ const contactCell = (r: ClipRow) => (r.contactHit === undefined ? "-" : r.contac
 const repsCell = (r: ClipRow) =>
   r.expectedReps === undefined ? "-" : `${r.expectedReps} / ${r.medianReps ?? "-"}`;
 
+const techniquesCell = (r: ClipRow) =>
+  r.expectedTechniques === undefined
+    ? "-"
+    : `${r.expectedTechniques.join(", ")} / ${r.detectedTechniques?.join(", ") || "-"}`;
+
 function verdictCell(r: ClipRow): string {
   return r.pass ? "pass" : `FAIL (${r.reasons.join("; ")})`;
 }
@@ -122,13 +130,13 @@ export function renderMarkdown(runs: ConfigRun[], at: Date): string {
   for (const run of runs) {
     const s = summarize(run);
     out.push(`## ${run.label}`, "", `Model ${run.config.mainModel}, video ${run.config.videoProcessing}, ${run.runsPerClip} runs per clip.`, "");
-    out.push("| Clip | Expected | Got (majority) | Median score | Reps | Baseline median | Contact hit | Cost/analysis | Pass |");
-    out.push("| --- | --- | --- | --- | --- | --- | --- | --- | --- |");
+    out.push("| Clip | Expected | Got (majority) | Median score | Reps | Techniques (expected / got) | Baseline median | Contact hit | Cost/analysis | Pass |");
+    out.push("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
     for (const r of run.clips) {
       const cost = estimateCost(r.byModel);
       const perAnalysis = cost === null || !r.analyses ? null : cost / r.analyses;
       out.push(
-        `| ${r.name} | ${r.expectedStatus} | ${r.majorityStatus ?? "none"} | ${cell(r.medianScore)} | ${repsCell(r)} | ${cell(r.baselineMedian)} | ${contactCell(r)} | ${usd(perAnalysis)} | ${escape(verdictCell(r))} |`,
+        `| ${r.name} | ${r.expectedStatus} | ${r.majorityStatus ?? "none"} | ${cell(r.medianScore)} | ${repsCell(r)} | ${escape(techniquesCell(r))} | ${cell(r.baselineMedian)} | ${contactCell(r)} | ${usd(perAnalysis)} | ${escape(verdictCell(r))} |`,
       );
     }
     out.push(

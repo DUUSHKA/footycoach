@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { LevelSchema } from "@/content/schema";
+import { SEQUENCE_ID } from "@/lib/sequence/ids";
 
 export const EvalStatusSchema = z.enum(["ok", "refilm", "wrongTechnique"]);
 export type EvalStatus = z.infer<typeof EvalStatusSchema>;
@@ -12,6 +13,7 @@ const STATUS_BY_CASE = {
   fault: "ok",
   slow_motion: "ok",
   consistency: "ok",
+  sequence: "ok",
   wrong_technique: "wrongTechnique",
   poor_filming: "refilm",
 } as const;
@@ -21,7 +23,7 @@ export const ClipManifestSchema = z
     name: z.string().min(1),
     techniqueId: z.string().min(1),
     level: LevelSchema,
-    mode: z.enum(["single", "consistency"]),
+    mode: z.enum(["single", "consistency", "sequence"]),
     case: z.enum([
       "clean",
       "fault",
@@ -29,18 +31,23 @@ export const ClipManifestSchema = z
       "poor_filming",
       "slow_motion",
       "consistency",
+      "sequence",
     ]),
     expected: z.object({
       status: EvalStatusSchema,
       scoreRange: ScoreRangeSchema.optional(),
       mustMention: z.array(z.string().min(1)).optional(),
       reps: z.number().int().positive().optional(),
+      /** Sequence clips: ordered catalogue technique ids that must appear, in this order. */
+      techniques: z.array(z.string().min(1)).optional(),
       slowMotion: z.boolean().optional(),
       /** Seconds into the clip where ball contact happens (clear-contact clips only). */
       contactAt: z.number().min(0).optional(),
     }),
     /** Clip length in seconds; feeds the fps choice. Without it the eval passes null. */
     durationSec: z.number().positive().optional(),
+    /** Sequence clips: the player's ordered technique ids, sent as hints. */
+    hints: z.array(z.string().min(1)).optional(),
     baseline: z
       .object({
         runs: z.array(
@@ -85,6 +92,34 @@ export const ClipManifestSchema = z
         code: "custom",
         path: ["case"],
         message: 'Mode "consistency" needs case "consistency"',
+      });
+    }
+    if (m.case === "sequence" && m.mode !== "sequence") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["mode"],
+        message: 'A sequence case needs mode "sequence"',
+      });
+    }
+    if (m.mode === "sequence" && m.case !== "sequence") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["case"],
+        message: 'Mode "sequence" needs case "sequence"',
+      });
+    }
+    if (m.mode === "sequence" && m.techniqueId !== SEQUENCE_ID) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["techniqueId"],
+        message: `A sequence clip needs techniqueId "${SEQUENCE_ID}"`,
+      });
+    }
+    if (m.case === "sequence" && !m.expected.techniques?.length) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["expected", "techniques"],
+        message: "A sequence clip needs expected.techniques",
       });
     }
     const wanted = STATUS_BY_CASE[m.case];
