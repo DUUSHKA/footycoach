@@ -35,6 +35,12 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
+function beforeUnloadPrevented() {
+  const ev = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(ev);
+  return ev.defaultPrevented;
+}
+
 async function choose(file = clip()) {
   fireEvent.change(await screen.findByLabelText("Choose from library"), {
     target: { files: [file] },
@@ -80,9 +86,8 @@ it("shows stages, warns before leaving while busy, and opens the result", async 
   expect(screen.getByRole("button", { name: "Analyse" })).toBeDisabled();
   expect(run.mock.calls[0][1]).toBe(shot.id);
 
-  const ev = new Event("beforeunload", { cancelable: true });
-  window.dispatchEvent(ev);
-  expect(ev.defaultPrevented).toBe(true);
+  // The listener is attached in a passive effect, which can flush after the DOM update findBy* waits on.
+  await waitFor(() => expect(beforeUnloadPrevented()).toBe(true));
 
   await act(async () => gate.resolve({ ok: true, analysisId: "a1", newBadges: [] }));
   await waitFor(() => expect(push).toHaveBeenCalledWith("/results/a1"));
@@ -102,9 +107,8 @@ it("shows the error and keeps the selection so Analyse retries", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("Connection lost. Try again.");
   expect(screen.getByLabelText("Technique")).toHaveValue(shot.id);
 
-  const ev = new Event("beforeunload", { cancelable: true });
-  window.dispatchEvent(ev);
-  expect(ev.defaultPrevented).toBe(false);
+  // Cleanup of the listener is also a passive effect; wait for it rather than assuming it ran.
+  await waitFor(() => expect(beforeUnloadPrevented()).toBe(false));
 
   fireEvent.click(screen.getByRole("button", { name: "Analyse" }));
   await waitFor(() => expect(push).toHaveBeenCalledWith("/results/a2"));
