@@ -71,7 +71,7 @@ export function DrillCard({ drill, completions, now, onToggle, onError }: Props)
         </p>
       ) : null}
       <Button
-        variant={stats.doneToday ? "secondary" : "primary"}
+        variant="secondary"
         pressed={stats.doneToday}
         disabled={busy}
         onClick={toggle}

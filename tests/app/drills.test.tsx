@@ -169,3 +169,16 @@ it("acts on the day at click time when the page stays open past midnight", async
   const ids = (await store.drills.list()).map((d) => d.id);
   expect(ids).toContain("y");
 });
+
+const primaries = () => Array.from(document.querySelectorAll("button, a")).filter((e) => /primary/.test(e.className));
+
+it("renders no primary buttons on today's plan card or in a Library category", async () => {
+  view();
+  await screen.findByRole("heading", { name: "This week" });
+  expect(screen.getAllByRole("button", { name: "Mark done today" }).length).toBeGreaterThan(0);
+  expect(primaries()).toHaveLength(0);
+  fireEvent.click(screen.getByRole("tab", { name: "Library" }));
+  fireEvent.click(await screen.findByRole("tab", { name: "Shooting" }));
+  expect(screen.getAllByRole("button", { name: "Mark done today" }).length).toBeGreaterThan(0);
+  expect(primaries()).toHaveLength(0);
+});
