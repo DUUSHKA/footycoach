@@ -28,7 +28,6 @@ export function LibraryTab({
   const [category, setCategory] = useState<CategoryId>(initialCategory ?? CATEGORIES[0].id);
   const [filter, setFilter] = useState<Filter>("All");
   const { items, loading, failed, toggleToday, logError } = useDrillCompletions(storeP);
-  const today = now ?? new Date();
   const shown = useMemo(
     () => filterDrills(drills, { category, difficulty: filter === "All" ? undefined : (filter as Difficulty) }),
     [category, filter],
@@ -58,7 +57,7 @@ export function LibraryTab({
         <ul className={styles.list}>
           {shown.map((d) => (
             <li key={d.id}>
-              <DrillCard drill={d} completions={items} today={today} onToggle={toggleToday} onError={logError} />
+              <DrillCard drill={d} completions={items} now={now} onToggle={toggleToday} onError={logError} />
             </li>
           ))}
         </ul>

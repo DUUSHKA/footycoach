@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DrillsView } from "@/app/drills/DrillsView";
 import { techniqueIndex } from "@/content/client";
 import { drills } from "@/content/drills";
@@ -13,8 +13,15 @@ let storeP: Promise<Store>;
 const now = new Date(2026, 9, 14, 15, 0);
 
 beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(now);
   store = createStore(await openDb(`drills-test-${n++}`));
   storeP = Promise.resolve(store);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 const view = (technique?: string) => render(<DrillsView storeP={storeP} now={now} technique={technique} />);
@@ -92,4 +99,19 @@ it("links the techniques a drill trains and shows setup text", async () => {
   const c = card(firstShooting.name);
   expect(within(c).getByRole("link", { name: new RegExp(t.name) })).toHaveAttribute("href", `/technique/${t.id}`);
   expect(within(c).getByText(/Setup:/)).toBeInTheDocument();
+});
+
+it("acts on the day at click time when the page stays open past midnight", async () => {
+  const yesterday = new Date(2026, 9, 14, 9).toISOString();
+  await store.db.put("drills", { id: "y", userId: "local", schemaVersion: 1, drillId: firstShooting.id, completedAt: yesterday });
+  vi.setSystemTime(new Date(2026, 9, 14, 23, 50));
+  render(<DrillsView storeP={storeP} />);
+  fireEvent.click(await screen.findByRole("tab", { name: "Shooting" }));
+  const c = card(firstShooting.name);
+  expect(within(c).getByRole("button", { name: "Done today" })).toBeInTheDocument();
+  vi.setSystemTime(new Date(2026, 9, 15, 0, 5));
+  fireEvent.click(within(c).getByRole("button", { name: "Done today" }));
+  await waitFor(async () => expect(await store.drills.list()).toHaveLength(2));
+  const ids = (await store.drills.list()).map((d) => d.id);
+  expect(ids).toContain("y");
 });

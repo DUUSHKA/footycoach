@@ -13,16 +13,17 @@ import styles from "./drills.module.css";
 type Props = {
   drill: Drill;
   completions: DrillCompletion[];
-  today: Date;
+  now?: Date;
   onToggle: (drillId: string, day: string, done: boolean) => Promise<void>;
   onError: (err: unknown) => Promise<void>;
 };
 
 const isNone = (cones: string) => /^none( needed)?\.?$/i.test(cones.trim());
 
-export function DrillCard({ drill, completions, today, onToggle, onError }: Props) {
+export function DrillCard({ drill, completions, now, onToggle, onError }: Props) {
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const today = now ?? new Date();
   const stats = completionStats(completions, drill.id, today);
   const techniques = drill.techniqueIds.flatMap((id) => techniqueIndex.find((t) => t.id === id) ?? []);
 
@@ -30,7 +31,10 @@ export function DrillCard({ drill, completions, today, onToggle, onError }: Prop
     setBusy(true);
     setFailed(false);
     try {
-      await onToggle(drill.id, dayKey(today.toISOString()), stats.doneToday);
+      // Re-read the clock at click time so a page left open past midnight acts on the new day.
+      const clickNow = now ?? new Date();
+      const day = dayKey(clickNow.toISOString());
+      await onToggle(drill.id, day, completionStats(completions, drill.id, clickNow).doneToday);
     } catch (err) {
       setFailed(true);
       await onError(err);

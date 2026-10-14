@@ -90,6 +90,13 @@ describe("checkContent fixtures", () => {
     expect(issue?.ids.sort()).toEqual(["d2", "x"]);
   });
 
+  it("missing_technique when only the first drill technique is unknown", () => {
+    const b = clean();
+    b.drills.push(drill("d3", ["ghost", "t1"]));
+    const issue = checkContent(b).errors.find((i) => i.code === "missing_technique");
+    expect(issue?.ids).toEqual(["d3"]);
+  });
+
   it("missing_player", () => {
     const b = clean();
     b.pros.push(pro("x", "nobody", "t1"));
