@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { recentShots } from "@/lib/progress/shots";
 import { toShotView } from "@/lib/results/shotView";
 import { SHOT_ID } from "@/lib/shot/ids";

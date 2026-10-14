@@ -220,6 +220,13 @@ describe("sequence records stay out of per-technique features", () => {
     expect(levelProgress([...base, ...seqs])).toEqual(levelProgress(base));
     expect(techniqueLevel([...base, ...seqs], "power")).toEqual(techniqueLevel(base, "power"));
   });
+  it("weakest, untrained and categoryScores are unchanged", () => {
+    const a = techniqueStats([...base, ...seqs]);
+    const b = techniqueStats(base);
+    expect(weakest(a, techniqueIndex, 5)).toEqual(weakest(b, techniqueIndex, 5));
+    expect(untrained(a, techniqueIndex, 50)).toEqual(untrained(b, techniqueIndex, 50));
+    expect(categoryScores(a, techniqueIndex)).toEqual(categoryScores(b, techniqueIndex));
+  });
   it("weakPhases is unchanged", () => {
     const withPhases = [single_(50, { at: 1, result: okOutcome({ overallScore: 50, phaseScores: { "Run-up": 40 } }) })];
     expect(weakPhases([...withPhases, ...seqs])).toEqual(weakPhases(withPhases));
@@ -250,6 +257,13 @@ describe("shot records stay out of per-technique features", () => {
     expect(recommendLevel([...base, ...shots], "intermediate")).toEqual(recommendLevel(base, "intermediate"));
     expect(levelProgress([...base, ...shots])).toEqual(levelProgress(base));
     expect(techniqueLevel([...base, ...shots], "power")).toEqual(techniqueLevel(base, "power"));
+  });
+  it("weakest, untrained and categoryScores are unchanged", () => {
+    const a = techniqueStats([...base, ...shots]);
+    const b = techniqueStats(base);
+    expect(weakest(a, techniqueIndex, 5)).toEqual(weakest(b, techniqueIndex, 5));
+    expect(untrained(a, techniqueIndex, 50)).toEqual(untrained(b, techniqueIndex, 50));
+    expect(categoryScores(a, techniqueIndex)).toEqual(categoryScores(b, techniqueIndex));
   });
   it("weakPhases is unchanged", () => {
     const withPhases = [single_(50, { at: 1, result: okOutcome({ overallScore: 50, phaseScores: { "Run-up": 40 } }) })];
