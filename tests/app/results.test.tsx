@@ -88,7 +88,9 @@ it("renders the sections in order with the extra detail collapsed", async () => 
   expect(screen.getByText("40 of 50 frames")).toBeInTheDocument();
   expect(screen.getByText("Wall curls")).toBeInTheDocument();
   expect(screen.getByText("More hip drive.")).toBeInTheDocument();
-  expect(screen.queryByText(/Ask your coach/)).toBeNull();
+  const ask = screen.getByRole("button", { name: "Ask your coach" });
+  before(screen.getByRole("button", { name: SECTIONS.at(-1)! }), ask);
+  expect(screen.queryByRole("textbox", { name: "Your question" })).toBeNull();
   expect(screen.queryByText("This clip is no longer stored.")).toBeNull();
 });
 

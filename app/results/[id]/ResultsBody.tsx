@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { ScoreDisplay, type VideoPlayerHandle } from "@/components/ui";
 import { buildMarkers, fixSeekTime } from "@/lib/results/markers";
 import type { ResultsView } from "@/lib/results/view";
@@ -18,9 +18,9 @@ import { ReplayMoments } from "./sections/ReplayMoments";
 import { ScoreNotes } from "./sections/ScoreNotes";
 import type { ProLine } from "./useResultsData";
 
-type Props = { view: ResultsView; techniqueName: string; videoUrl?: string; pro?: ProLine; badges?: string };
+type Props = { view: ResultsView; techniqueName: string; videoUrl?: string; pro?: ProLine; badges?: string; coach?: ReactNode };
 
-export function ResultsBody({ view, techniqueName, videoUrl, pro, badges }: Props) {
+export function ResultsBody({ view, techniqueName, videoUrl, pro, badges, coach }: Props) {
   const [showAnyway, setShowAnyway] = useState(false);
   const [duration, setDuration] = useState<number>();
   const player = useRef<VideoPlayerHandle>(null);
@@ -69,6 +69,7 @@ export function ResultsBody({ view, techniqueName, videoUrl, pro, badges }: Prop
             {detail ? <BodyMechanics mechanics={detail.bodyMechanics} measured={view.measurements} /> : null}
             {legacy ? null : <DrillPath view={view} />}
           </div>
+          {legacy ? null : coach}
         </>
       )}
     </div>

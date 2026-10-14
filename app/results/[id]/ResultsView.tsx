@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { Store } from "@/lib/store/store";
 import { STORAGE_UNAVAILABLE, useStoreP } from "@/lib/store/useStoreP";
+import { CoachChat } from "./coach/CoachChat";
 import { DeleteSession } from "./DeleteSession";
 import { ConsistencyBody } from "./consistency/ConsistencyBody";
 import { ResultsBody } from "./ResultsBody";
@@ -24,11 +25,21 @@ export function ResultsView({ id, storeP: injected, loadPros, badges }: Props) {
       </div>
     );
   }
+  const coach =
+    data.outcome === undefined ? undefined : (
+      <CoachChat
+        mode={data.mode}
+        techniqueId={data.view.techniqueId}
+        outcome={data.outcome}
+        proName={data.pro?.short}
+        storeP={storeP}
+      />
+    );
   const body =
     data.mode === "consistency" ? (
-      <ConsistencyBody view={data.view} techniqueName={data.techniqueName} videoUrl={data.videoUrl} badges={badges} />
+      <ConsistencyBody view={data.view} techniqueName={data.techniqueName} videoUrl={data.videoUrl} badges={badges} coach={coach} />
     ) : (
-      <ResultsBody view={data.view} techniqueName={data.techniqueName} videoUrl={data.videoUrl} pro={data.pro} badges={badges} />
+      <ResultsBody view={data.view} techniqueName={data.techniqueName} videoUrl={data.videoUrl} pro={data.pro} badges={badges} coach={coach} />
     );
   return (
     <>
