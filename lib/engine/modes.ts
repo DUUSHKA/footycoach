@@ -11,6 +11,13 @@ import {
 import { applyLevel, gate } from "@/lib/engine/postprocess";
 import { SINGLE_PRECHECKS, slowMoCheck, wrongTechniqueCheck, type Precheck } from "@/lib/engine/prechecks";
 import { SINGLE_SECTIONS, type PromptSection } from "@/lib/engine/prompts/single";
+import { sequencePostProcess } from "@/lib/engine/sequence/postprocess";
+import { SEQUENCE_SECTIONS } from "@/lib/engine/sequence/prompt";
+import {
+  SequenceResultSchema,
+  type SequenceResult,
+  type StoredSequenceResult,
+} from "@/lib/engine/sequence/result";
 import {
   SingleResultSchema,
   type AnalysisOutcome,
@@ -34,6 +41,8 @@ export interface ModeConfig<R, O = AnalysisOutcome> {
   usesPros: boolean;
   /** Pose measurements go into the prompt. */
   usesMeasurements: boolean;
+  /** The clip is one chosen technique (false: the whole catalogue goes into the prompt). */
+  needsTechnique: boolean;
   /** Adjust the model's result before post-processing. */
   beforePostProcess?(raw: R, technique: Technique): R;
   /** Attach what the server knows besides the model's result. Mutates the outcome's result. */
@@ -54,6 +63,7 @@ export const SINGLE_MODE: ModeConfig<SingleResult> = {
   postProcess: (raw, ctx) => gate(applyLevel(raw, ctx.level), ctx.techniqueId),
   usesPros: true,
   usesMeasurements: true,
+  needsTechnique: true,
   // Space awareness (head up while carrying the ball) only applies to dribbling; for a
   // strike "head down" is correct, so drop it if the model returns it anyway.
   beforePostProcess: (raw, technique) =>
@@ -74,6 +84,18 @@ export const CONSISTENCY_MODE: ModeConfig<ConsistencyResult, AnalysisOutcome<Sto
   postProcess: consistencyPostProcess,
   usesPros: false,
   usesMeasurements: false,
+  needsTechnique: true,
+};
+
+export const SEQUENCE_MODE: ModeConfig<SequenceResult, AnalysisOutcome<StoredSequenceResult>> = {
+  id: "sequence",
+  prechecks: [slowMoCheck] as Precheck<unknown>[],
+  sections: SEQUENCE_SECTIONS,
+  schema: SequenceResultSchema,
+  postProcess: sequencePostProcess,
+  usesPros: false,
+  usesMeasurements: false,
+  needsTechnique: false,
 };
 
 export type ModeId = "single" | "consistency";

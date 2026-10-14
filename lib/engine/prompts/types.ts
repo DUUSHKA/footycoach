@@ -14,6 +14,8 @@ export interface PromptCtx {
   slowMoFactor: number | null;
   measurements: Measurements | null;
   videoProcessing: VideoProcessing;
+  /** Sequence mode only: the technique catalogue and the player's ordered hints (ids). */
+  sequence?: { catalogue: { id: string; name: string; category: string }[]; hints: string[] };
 }
 
 /** Returns the section text, or null to omit the section. */
