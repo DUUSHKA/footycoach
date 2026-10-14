@@ -4,7 +4,7 @@ import { beforeEach, expect, it } from "vitest";
 import { TechniqueView } from "@/app/technique/[id]/TechniqueView";
 import { createStore, openDb, type Store } from "@/lib/store/store";
 import type { AnalysisRecord } from "@/lib/store/types";
-import { consistencyOk, okOutcome, refilmOutcome } from "../results/fixtures";
+import { consistencyOk, okOutcome, refilmOutcome, sequenceOk } from "../results/fixtures";
 
 let n = 0;
 let store: Store;
@@ -100,4 +100,16 @@ it("lists up to 4 drills for the technique, linking to the drills page", async (
   expect(links.length).toBeGreaterThan(0);
   expect(links.length).toBeLessThanOrEqual(4);
   expect(links[0]).toHaveAttribute("href", "/drills?technique=power");
+});
+
+it("does not list sequence sessions", async () => {
+  await put("one", { createdAt: at(13, 8), result: okOutcome({ overallScore: 60 }) });
+  await put("seq-a", { mode: "sequence", techniqueId: "sequence", createdAt: at(13, 9), result: sequenceOk({ overallScore: 95 }) });
+  await put("seq-b", { mode: "sequence", createdAt: at(13, 10), result: sequenceOk({ overallScore: 95 }) });
+  view();
+  const links = await screen.findAllByRole("link", { name: /^One rep/ });
+  expect(links).toHaveLength(1);
+  const list = within(screen.getByRole("region", { name: "Today" })).getAllByRole("link");
+  expect(list.map((l) => l.getAttribute("href"))).toEqual(["/results/one"]);
+  expect(screen.getByText("Best 60 · Silver")).toBeInTheDocument();
 });

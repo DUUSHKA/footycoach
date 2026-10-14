@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { compareDetails, eligibleChoices, resolveSelection } from "@/lib/progress/compare";
 import type { AnalysisRecord } from "@/lib/store/types";
-import { consistencyOk, okOutcome } from "../results/fixtures";
+import { consistencyOk, okOutcome, sequenceOk } from "../results/fixtures";
 
 let n = 0;
 const day = (d: number) => new Date(2026, 9, d).toISOString();
@@ -138,5 +138,16 @@ describe("compareDetails", () => {
     expect(d.delta).toBe(25);
     expect(d.strengths[0]).toEqual(["Old"]);
     expect(d.nextSteps[0]).toBeUndefined();
+  });
+});
+
+describe("sequence records in compare", () => {
+  const seq = (id: string, d: number, techniqueId: string) =>
+    rec({ id, mode: "sequence", techniqueId, createdAt: day(d), result: sequenceOk({ overallScore: 95 }) });
+  it("eligibleChoices ignores them, even two of them", () => {
+    const base = [single("a", 1, 60), single("b", 2, 70)];
+    const extra = [seq("s1", 3, "sequence"), seq("s2", 4, "sequence"), seq("s3", 5, "power"), seq("s4", 6, "power")];
+    expect(eligibleChoices([...base, ...extra])).toEqual(eligibleChoices(base));
+    expect(eligibleChoices(extra)).toEqual([]);
   });
 });

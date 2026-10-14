@@ -4,7 +4,7 @@ import { beforeEach, expect, it } from "vitest";
 import { ProgressView } from "@/app/progress/ProgressView";
 import { createStore, openDb, type Store } from "@/lib/store/store";
 import type { AnalysisRecord } from "@/lib/store/types";
-import { consistencyOk, okOutcome } from "../results/fixtures";
+import { consistencyOk, okOutcome, sequenceOk, sequenceRefilm } from "../results/fixtures";
 
 let n = 0;
 let store: Store;
@@ -172,4 +172,47 @@ it("Gaps shows weakest techniques with drills, weak phases and untrained techniq
     "/technique/driven_curl",
     "/technique/chip",
   ]);
+});
+
+const seq = (id: string, createdAt: string, result = sequenceOk({ overallScore: 95 })) =>
+  put("sequence", createdAt, { id, mode: "sequence", result });
+
+it("Overview lists sequence sessions newest first, linking to their results, and leaves stats alone", async () => {
+  await seed();
+  await seq("seq-old", at(14));
+  await seq("seq-new", at(15), sequenceOk({ overallScore: 64 }));
+  view();
+  expect(await screen.findByText("5 scored sessions · 3 techniques trained")).toBeInTheDocument();
+  const panel = await openTab("Overview");
+  const rows = region(panel, "Sequences").getAllByRole("link");
+  expect(rows.map((r) => r.getAttribute("href"))).toEqual(["/results/seq-new", "/results/seq-old"]);
+  expect(rows[0]).toHaveTextContent("15 Oct 2026");
+  expect(rows[0]).toHaveTextContent("3 techniques");
+  expect(rows[0]).toHaveTextContent("Inside Foot Curl, Shoulder Drop, Driven Curl");
+  expect(rows[0]).toHaveTextContent("64");
+  expect(within(panel).queryByText("Sequence")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("tab", { name: "Scores" }));
+  expect(within(screen.getByRole("tabpanel", { name: "Scores" })).getAllByRole("row")).toHaveLength(4);
+});
+
+it("Overview shows a refilm sequence without a score", async () => {
+  await seed();
+  await seq("seq-re", at(15), sequenceRefilm());
+  view();
+  const panel = await openTab("Overview");
+  expect(region(panel, "Sequences").getByRole("link")).toHaveTextContent("Refilm");
+});
+
+it("Overview hides the Sequences block when there are none", async () => {
+  await seed();
+  view();
+  const panel = await openTab("Overview");
+  expect(within(panel).queryByRole("region", { name: "Sequences" })).not.toBeInTheDocument();
+});
+
+it("with only sequence sessions it shows the empty message and the Sequences list", async () => {
+  await seq("seq-only", at(15));
+  view();
+  expect(await screen.findByText("No scored sessions yet. Analyse a clip to see your progress.")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /3 techniques/ })).toHaveAttribute("href", "/results/seq-only");
 });

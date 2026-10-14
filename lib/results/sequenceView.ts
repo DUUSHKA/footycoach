@@ -46,7 +46,7 @@ type Stored = Extract<AnalysisOutcome<Raw>, { status: "ok" | "refilm" }>;
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 
-function asStored(r: AnalysisRecord): Stored | null {
+export function asStored(r: AnalysisRecord): Stored | null {
   if (r.mode !== "sequence" || r.legacy || !isObj(r.result)) return null;
   const o = r.result as { status?: unknown; result?: unknown };
   if (o.status !== "ok" && o.status !== "refilm") return null;

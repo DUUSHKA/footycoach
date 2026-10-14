@@ -25,7 +25,8 @@ function Row({ record }: { record: AnalysisRecord }) {
 
 /** Sessions grouped by local day, newest first. */
 export function SessionList({ records, now }: { records: AnalysisRecord[]; now: Date }) {
-  const sorted = [...records].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  // Sequence sessions have their own list on Progress; never show them as a single rep.
+  const sorted = records.filter((r) => r.mode !== "sequence").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const groups: { key: string; label: string; items: AnalysisRecord[] }[] = [];
   for (const r of sorted) {
     const key = dayKey(r.createdAt);

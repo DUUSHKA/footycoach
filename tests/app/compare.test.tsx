@@ -4,7 +4,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { CompareView } from "@/app/compare/CompareView";
 import { createStore, openDb, type Store } from "@/lib/store/store";
 import type { AnalysisRecord } from "@/lib/store/types";
-import { consistencyOk, okOutcome } from "../results/fixtures";
+import { consistencyOk, okOutcome, sequenceOk } from "../results/fixtures";
 
 let n = 0;
 let store: Store;
@@ -156,4 +156,14 @@ it("adds the local time to session options that would read the same", async () =
   view();
   const options = within(await screen.findByRole("combobox", { name: "Session A" })).getAllByRole("option");
   expect(options.map((o) => o.textContent)).toEqual(["3 Oct 2026 · 72 · 14:05", "3 Oct 2026 · 72 · 09:05", "1 Oct 2026 · 60"]);
+});
+
+it("treats sequence sessions as not comparable", async () => {
+  await put("s1", 1, { mode: "sequence", techniqueId: "sequence", result: sequenceOk({ overallScore: 95 }) });
+  await put("s2", 2, { mode: "sequence", techniqueId: "sequence", result: sequenceOk({ overallScore: 90 }) });
+  await put("s3", 3, { mode: "sequence", result: sequenceOk({ overallScore: 90 }) });
+  await put("s4", 4, { mode: "sequence", result: sequenceOk({ overallScore: 90 }) });
+  view();
+  expect(await screen.findByText("Compare needs at least two sessions of the same technique.")).toBeInTheDocument();
+  expect(screen.queryByRole("combobox", { name: "Technique" })).not.toBeInTheDocument();
 });

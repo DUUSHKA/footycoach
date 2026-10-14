@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Tabs } from "@/components/ui";
 import { scored } from "@/lib/progress/score";
+import { recentSequences } from "@/lib/progress/sequences";
 import { techniqueStats } from "@/lib/progress/stats";
 import { useBadges, useHistory, useProfile } from "@/lib/store/hooks";
 import type { Store } from "@/lib/store/store";
@@ -12,6 +13,7 @@ import { BadgesTab } from "./BadgesTab";
 import { GapsTab } from "./GapsTab";
 import { LevelTab } from "./LevelTab";
 import { OverviewTab } from "./OverviewTab";
+import { SequencesBlock } from "./SequencesBlock";
 import { ScoresTab } from "./ScoresTab";
 import styles from "./progress.module.css";
 
@@ -34,6 +36,7 @@ export function ProgressView({ storeP, now }: { storeP?: Promise<Store>; now?: D
   const records = history.items;
   const stats = useMemo(() => techniqueStats(records), [records]);
   const sessions = useMemo(() => scored(records).length, [records]);
+  const sequences = useMemo(() => recentSequences(records), [records]);
   const today = now ?? new Date();
 
   if (history.failed) return <p role="alert">{STORAGE_UNAVAILABLE}</p>;
@@ -45,6 +48,7 @@ export function ProgressView({ storeP, now }: { storeP?: Promise<Store>; now?: D
         <Link href="/" className={styles.link}>
           Back to Train
         </Link>
+        <SequencesBlock sequences={sequences} />
       </div>
     );
   }
@@ -61,7 +65,7 @@ export function ProgressView({ storeP, now }: { storeP?: Promise<Store>; now?: D
       </div>
       <Tabs label="Progress views" tabs={TABS} active={tab} onChange={setTab}>
         {tab === "scores" ? <ScoresTab stats={stats} /> : null}
-        {tab === "overview" ? <OverviewTab stats={stats} /> : null}
+        {tab === "overview" ? <OverviewTab stats={stats} sequences={sequences} /> : null}
         {tab === "level" ? <LevelTab records={records} stats={stats} profile={profile} now={today} /> : null}
         {tab === "badges" ? <BadgesTab badges={badges} stats={stats} now={today} /> : null}
         {tab === "gaps" ? <GapsTab records={records} stats={stats} /> : null}

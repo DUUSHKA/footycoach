@@ -4,7 +4,7 @@ import { drills } from "@/content/drills";
 import { drillCategory } from "@/lib/drills/library";
 import { REST_TEXT, weekStart, weeklyPlan } from "@/lib/drills/plan";
 import type { AnalysisRecord } from "@/lib/store/types";
-import { okOutcome } from "../results/fixtures";
+import { okOutcome, sequenceOk } from "../results/fixtures";
 
 const WEEK = new Date(2026, 9, 12); // Monday 12 Oct 2026
 let n = 0;
@@ -94,5 +94,20 @@ describe("weeklyPlan", () => {
     expect(new Set(techs.map((t) => t.category)).size).toBe(3);
     expect(techs.every((t) => t.difficulty === "Intermediate")).toBe(true);
     expect(plan.slice(3, 6).map((d) => d.techniqueId)).toEqual(ids);
+  });
+});
+
+describe("weeklyPlan with sequence records", () => {
+  it("ignores them", () => {
+    const seqs = [techniqueIndex[3].id, "sequence"].map((techniqueId, i) => ({
+      ...rec(techniqueId, 95, before),
+      id: `seq${i}`,
+      mode: "sequence" as const,
+      result: sequenceOk({ overallScore: 95 }),
+    }));
+    expect(weeklyPlan([...history, ...seqs], drills, techniqueIndex, WEEK)).toEqual(
+      weeklyPlan(history, drills, techniqueIndex, WEEK),
+    );
+    expect(weeklyPlan(seqs, drills, techniqueIndex, WEEK)).toEqual(weeklyPlan([], drills, techniqueIndex, WEEK));
   });
 });

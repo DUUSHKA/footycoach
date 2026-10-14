@@ -1,9 +1,10 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { techniqueIndex } from "@/content/client";
-import { BADGES, awardNewBadges } from "@/lib/progress/badges";
+import { BADGES, awardNewBadges, deriveBadges } from "@/lib/progress/badges";
 import { createStore, openDb, type Store } from "@/lib/store/store";
-import { okOutcome } from "../results/fixtures";
+import type { AnalysisRecord } from "@/lib/store/types";
+import { okOutcome, sequenceOk } from "../results/fixtures";
 
 let n = 0;
 let store: Store;
@@ -51,5 +52,21 @@ describe("awardNewBadges", () => {
 
   it("awards nothing for an empty history", async () => {
     expect(await awardNewBadges(store)).toEqual([]);
+  });
+});
+
+describe("sequence records and badges", () => {
+  it("do not count as sessions or training", () => {
+    const seqs = Array.from({ length: 25 }, (_, i) => ({
+      id: `seq${i}`,
+      userId: "local",
+      schemaVersion: 1,
+      mode: "sequence",
+      techniqueId: "sequence",
+      level: "intermediate",
+      result: sequenceOk({ overallScore: 95 }),
+      createdAt: new Date(2026, 9, 1 + (i % 20)).toISOString(),
+    })) as AnalysisRecord[];
+    expect(deriveBadges(seqs)).toEqual([]);
   });
 });

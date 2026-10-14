@@ -3,9 +3,11 @@ import { CategoryIdSchema } from "@/content/schema";
 import { Radar } from "@/components/ui";
 import { CATEGORY_LABELS } from "@/lib/progress/labels";
 import { categoryScores, type TechniqueStats } from "@/lib/progress/stats";
+import type { SequenceEntry } from "@/lib/progress/sequences";
+import { SequencesBlock } from "./SequencesBlock";
 import styles from "./progress.module.css";
 
-export function OverviewTab({ stats }: { stats: Map<string, TechniqueStats> }) {
+export function OverviewTab({ stats, sequences }: { stats: Map<string, TechniqueStats>; sequences: SequenceEntry[] }) {
   const scores = categoryScores(stats, techniqueIndex);
   const cats = CategoryIdSchema.options;
   return (
@@ -33,6 +35,7 @@ export function OverviewTab({ stats }: { stats: Map<string, TechniqueStats> }) {
           ))}
         </tbody>
       </table>
+      <SequencesBlock sequences={sequences} />
     </div>
   );
 }
