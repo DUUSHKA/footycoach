@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { getPlayer, getPros, getTechnique } from "@/content";
+import { MeasurementsSchema } from "@/lib/engine/measurementsSchema";
 import { ENGINE_CONFIG } from "@/lib/engine/config/models";
 import { generateJson } from "@/lib/engine/gemini";
 import { runAnalysis, type AnalyzeInput } from "@/lib/engine/run";
@@ -10,21 +11,6 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 
 const GEMINI_FILES_ORIGIN = "https://generativelanguage.googleapis.com/";
-
-const num = z.number().nullable();
-const MeasurementsSchema = z.object({
-  actionTimeSec: z.number(),
-  torsoLeanSetup: num,
-  torsoLeanAction: num,
-  torsoLeanFollow: num,
-  leftKneeAction: num,
-  rightKneeAction: num,
-  twistAction: num,
-  armSpreadAction: num,
-  headTiltAction: num,
-  framesTracked: z.number(),
-  framesTotal: z.number(),
-});
 
 const AnalyzeSchema = z.object({
   mode: z.enum(["single", "consistency"]),

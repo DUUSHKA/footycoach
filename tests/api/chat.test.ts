@@ -75,10 +75,20 @@ describe("POST /api/chat", () => {
     const turns = Array.from({ length: 25 }, (_, i) => ({ role: i % 2 === 0 ? "user" : "assistant", text: `t${i}` }));
     await post(body({ turns }));
     const sent = chatText.mock.calls[0][0].turns;
-    expect(sent).toHaveLength(20);
+    expect(sent).toHaveLength(19);
     expect(sent[0].text).toBe("t0");
-    expect(sent[1].text).toBe("t6");
+    expect(sent[1].text).toBe("t7");
+    expect(sent.map((t: { role: string }) => t.role).every((r: string, i: number) => r === (i % 2 === 0 ? "user" : "assistant"))).toBe(true);
     expect(sent.at(-1).text).toBe("t24");
+  });
+
+  it("400s on an oversized assistant turn or body, and merges same-role turns", async () => {
+    const long = body({ turns: [{ role: "user", text: "a" }, { role: "assistant", text: "y".repeat(4001) }, { role: "user", text: "b" }] });
+    expect((await post(long)).status).toBe(400);
+    const many = Array.from({ length: 90 }, (_, i) => ({ role: i % 2 === 0 ? "user" : "assistant", text: "q".repeat(i % 2 === 0 ? 1000 : 4000) }));
+    expect((await post(body({ turns: [...many, { role: "user", text: "last" }] }))).status).toBe(400);
+    await post(body({ turns: [{ role: "assistant", text: "hi" }, { role: "user", text: "a" }, { role: "user", text: "b" }] }));
+    expect(chatText.mock.calls[0][0].turns).toEqual([{ role: "user", text: "a\nb" }]);
   });
 
   it("503s with no provider", async () => {

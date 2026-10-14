@@ -16,14 +16,14 @@ const RULES = `You have the full analysis above as context. Answer concisely and
 const oneLine = (s: string, max = 80): string => s.replace(/\s+/g, " ").trim().slice(0, max);
 const has = (s: string | undefined): s is string => typeof s === "string" && s.trim().length > 0;
 const list = (xs: string[]): string => xs.filter(has).join("; ");
-const json = (v: unknown): string => JSON.stringify(v);
+const json = (v: unknown): string => JSON.stringify(v, (_k, x) => (x === null ? undefined : x));
 
 type Line = string | null | undefined | false;
 const join = (lines: Line[]): string => lines.filter((l): l is string => typeof l === "string" && l.length > 0).join("\n");
 
 function persona(profile: Profile | undefined): string {
   const name = profile ? oneLine(profile.name) : "";
-  const detail = [profile?.level ? oneLine(profile.level.replace("_", " ")) : "", profile?.position ? oneLine(profile.position) : ""].filter(Boolean);
+  const detail = [profile?.level ? oneLine(profile.level.split("_").join(" ")) : "", profile?.position ? oneLine(profile.position) : ""].filter(Boolean);
   return `You are an elite soccer coach reviewing a session analysis for ${name || "a player"}${detail.length ? ` (${detail.join(", ")})` : ""}.`;
 }
 

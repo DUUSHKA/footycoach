@@ -33,6 +33,15 @@ describe("coachSystemPrompt single", () => {
   });
 });
 
+describe("coachSystemPrompt null handling", () => {
+  it("omits null-valued keys from JSON dumps and spaces levels", () => {
+    const r = { ...single, timingAnalysis: { ...single.timingAnalysis, tip: null as unknown as string } };
+    const q = coachSystemPrompt({ techniqueId: "inside_foot_curl", mode: "single", outcome: r, profile: { ...profile, level: "semi_pro" } });
+    expect(q).not.toContain("null");
+    expect(q).toContain("semi pro");
+  });
+});
+
 describe("coachSystemPrompt consistency", () => {
   const p = coachSystemPrompt({ techniqueId: "inside_foot_curl", mode: "consistency", outcome: consistency, profile });
   it("includes reps and variance analysis", () => {
