@@ -15,8 +15,8 @@ import {
   type WrongTechniqueResult,
 } from "@/lib/engine/prechecks";
 import { buildPrompt, type PromptCtx } from "@/lib/engine/prompts/single";
-import { SEQUENCE_TECHNIQUE } from "@/lib/engine/sequence/result";
 import type { Measurements } from "@/lib/measure/types";
+import type { ShotMode } from "@/lib/shot/ids";
 import type { Profile } from "@/lib/store/types";
 
 export interface AnalyzeInput {
@@ -30,6 +30,8 @@ export interface AnalyzeInput {
   previous?: PromptCtx["previous"];
   /** Sequence mode only: the player's ordered technique ids. */
   hints?: string[];
+  /** Shot mode only (required there): the player's shot mode and distance in metres. */
+  shot?: { mode: ShotMode; distanceM: number | null };
 }
 
 export interface RunDeps {
@@ -77,15 +79,20 @@ export async function runAnalysis(input: AnalyzeInput, deps: RunDeps): Promise<R
     return r;
   }
 
-  // Sequence mode has no chosen technique: a placeholder stands in and the whole catalogue goes into the prompt.
-  const technique = mode.needsTechnique ? deps.content.getTechnique(input.techniqueId) : SEQUENCE_TECHNIQUE;
+  // Sequence and shot modes have no chosen technique: the mode's placeholder stands in (prompt context only).
+  const technique = mode.needsTechnique ? deps.content.getTechnique(input.techniqueId) : mode.placeholderTechnique;
   if (!technique) return done({ status: "error", message: "Unknown technique." });
-  const sequence: PromptCtx["sequence"] = mode.needsTechnique
-    ? undefined
-    : {
-        catalogue: deps.content.listTechniques().map(({ id, name, category }) => ({ id, name, category })),
-        hints: input.hints ?? [],
-      };
+  // Sequence mode: the whole catalogue goes into the prompt.
+  const sequence: PromptCtx["sequence"] =
+    mode.id === "sequence"
+      ? {
+          catalogue: deps.content.listTechniques().map(({ id, name, category }) => ({ id, name, category })),
+          hints: input.hints ?? [],
+        }
+      : undefined;
+  // Shot mode: the player's choice is required, never defaulted (the result would silently say "open play").
+  const shot = mode.id === "shot" ? input.shot : undefined;
+  if (mode.id === "shot" && !shot) return done({ status: "error", message: "Choose a shot mode." });
 
   const level = input.profile?.level ?? "intermediate";
   const { pros } = mode.usesPros
@@ -99,6 +106,7 @@ export async function runAnalysis(input: AnalyzeInput, deps: RunDeps): Promise<R
     previous: input.previous,
     measurements: mode.usesMeasurements ? input.measurements : null,
     sequence,
+    shot,
   };
 
   // Pre-checks: parallel, precheck model, always static video, no fps. A failure counts as no signal.
@@ -182,6 +190,7 @@ export async function runAnalysis(input: AnalyzeInput, deps: RunDeps): Promise<R
     matchedProId,
     measurements: base.measurements,
     slowMoFactor: signals.slowMoFactor,
+    shot,
   });
   return done(outcome);
 }

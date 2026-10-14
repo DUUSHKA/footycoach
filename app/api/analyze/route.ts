@@ -6,6 +6,7 @@ import { ENGINE_CONFIG } from "@/lib/engine/config/models";
 import { generateJson } from "@/lib/engine/gemini";
 import { runAnalysis, type AnalyzeInput } from "@/lib/engine/run";
 import { SEQUENCE_ID } from "@/lib/sequence/ids";
+import { SHOT_ID, SHOT_MODES } from "@/lib/shot/ids";
 import { ProfileSchema } from "@/lib/store/schemas";
 
 export const runtime = "nodejs";
@@ -14,7 +15,7 @@ export const maxDuration = 300;
 const GEMINI_FILES_ORIGIN = "https://generativelanguage.googleapis.com/";
 
 const AnalyzeSchema = z.object({
-  mode: z.enum(["single", "consistency", "sequence"]),
+  mode: z.enum(["single", "consistency", "sequence", "shot"]),
   techniqueId: z.string().min(1),
   // Only Gemini file URIs: the server never fetches an arbitrary URL on the client's behalf.
   fileUri: z.url().refine((u) => u.startsWith(GEMINI_FILES_ORIGIN)),
@@ -30,10 +31,15 @@ const AnalyzeSchema = z.object({
     .array(z.string().refine((id) => getTechnique(id) !== undefined))
     .max(8)
     .optional(),
-}).refine(
-  // A sequence clip is stored under the sentinel id, never a catalogue technique.
-  (b) => (b.mode === "sequence") === (b.techniqueId === SEQUENCE_ID),
-);
+  // Shot mode only (required there): distance in metres, 3–50 yd, or null when not given.
+  shot: z
+    .object({ mode: z.enum(SHOT_MODES), distanceM: z.number().min(2.7).max(46).nullable() })
+    .optional(),
+})
+  // Sequence and shot clips are stored under their sentinel ids, never a catalogue technique.
+  .refine((b) => (b.mode === "sequence") === (b.techniqueId === SEQUENCE_ID))
+  .refine((b) => (b.mode === "shot") === (b.techniqueId === SHOT_ID))
+  .refine((b) => (b.mode === "shot") === (b.shot !== undefined));
 
 export async function POST(req: Request): Promise<Response> {
   let raw: unknown;

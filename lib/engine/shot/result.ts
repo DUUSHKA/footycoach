@@ -1,7 +1,8 @@
 import "server-only";
 import { z } from "zod";
+import type { Technique } from "@/content/schema";
 import { score } from "@/lib/engine/result";
-import { MISSES, ZONES, type ShotMode, type Zone } from "@/lib/shot/ids";
+import { MISSES, SHOT_ID, ZONES, type ShotMode, type Zone } from "@/lib/shot/ids";
 
 const sentence = z.string();
 
@@ -52,4 +53,19 @@ export type StoredShotResult = ShotResult & {
   distanceM: number | null;
   slowMoFactor: number | null;
   corrections?: { zone?: Zone; contactTime?: string; arrivalTime?: string };
+};
+
+/**
+ * Placeholder for prompt context only; never stored or shown.
+ * The shot prompt never names the technique; the name still describes a shot in case one does.
+ */
+export const SHOT_TECHNIQUE: Technique = {
+  id: SHOT_ID,
+  name: "A shot at goal",
+  emoji: "🥅",
+  category: "shooting",
+  difficulty: "Intermediate",
+  phases: ["Approach", "Plant foot", "Contact", "Follow-through", "Body shape"],
+  checklist: ["The ball is struck once at the goal", "The ball can be followed to the goal"],
+  filmingTips: ["Film side-on to the shot, with the whole goal in frame."],
 };

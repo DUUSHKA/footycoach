@@ -15,8 +15,14 @@ import { sequencePostProcess } from "@/lib/engine/sequence/postprocess";
 import { SEQUENCE_SECTIONS } from "@/lib/engine/sequence/prompt";
 import { shotPostProcess } from "@/lib/engine/shot/postprocess";
 import { SHOT_SECTIONS } from "@/lib/engine/shot/prompt";
-import { ShotResultSchema, type ShotResult, type StoredShotResult } from "@/lib/engine/shot/result";
 import {
+  SHOT_TECHNIQUE,
+  ShotResultSchema,
+  type ShotResult,
+  type StoredShotResult,
+} from "@/lib/engine/shot/result";
+import {
+  SEQUENCE_TECHNIQUE,
   SequenceResultSchema,
   type SequenceResult,
   type StoredSequenceResult,
@@ -48,6 +54,8 @@ export interface ModeConfig<R, O = AnalysisOutcome> {
   usesMeasurements: boolean;
   /** The clip is one chosen technique (false: the whole catalogue goes into the prompt). */
   needsTechnique: boolean;
+  /** Stands in for the technique when needsTechnique is false; prompt context only. */
+  placeholderTechnique?: Technique;
   /** Adjust the model's result before post-processing. */
   beforePostProcess?(raw: R, technique: Technique): R;
   /** Attach what the server knows besides the model's result. Mutates the outcome's result. */
@@ -105,6 +113,7 @@ export const SEQUENCE_MODE: ModeConfig<SequenceResult, AnalysisOutcome<StoredSeq
   usesPros: false,
   usesMeasurements: false,
   needsTechnique: false,
+  placeholderTechnique: SEQUENCE_TECHNIQUE,
 };
 
 export const SHOT_MODE: ModeConfig<ShotResult, AnalysisOutcome<StoredShotResult>> = {
@@ -116,6 +125,7 @@ export const SHOT_MODE: ModeConfig<ShotResult, AnalysisOutcome<StoredShotResult>
   usesPros: false,
   usesMeasurements: false,
   needsTechnique: false,
+  placeholderTechnique: SHOT_TECHNIQUE,
   attach(outcome, { slowMoFactor, shot }) {
     if (outcome.status !== "ok" && outcome.status !== "refilm") return;
     outcome.result.slowMoFactor = slowMoFactor;
@@ -126,12 +136,15 @@ export const SHOT_MODE: ModeConfig<ShotResult, AnalysisOutcome<StoredShotResult>
   },
 };
 
-export type ModeId = "single" | "consistency" | "sequence";
-export type AnyOutcome = AnalysisOutcome<StoredResult | StoredConsistencyResult | StoredSequenceResult>;
+export type ModeId = "single" | "consistency" | "sequence" | "shot";
+export type AnyOutcome = AnalysisOutcome<
+  StoredResult | StoredConsistencyResult | StoredSequenceResult | StoredShotResult
+>;
 /** A mode as runAnalysis sees it: the raw result is opaque (the wrong-technique flag is read defensively). */
 export type RunMode = ModeConfig<object, AnyOutcome>;
 
 export function modeConfig(mode: ModeId): RunMode {
   if (mode === "sequence") return SEQUENCE_MODE as RunMode;
+  if (mode === "shot") return SHOT_MODE as RunMode;
   return mode === "consistency" ? (CONSISTENCY_MODE as RunMode) : (SINGLE_MODE as RunMode);
 }

@@ -1,4 +1,4 @@
-/** Shared fakes for the runAnalysis tests (single, consistency and sequence). */
+/** Shared fakes for the runAnalysis tests (single, consistency, sequence and shot). */
 import { vi } from "vitest";
 import type { Player, Pro, Technique } from "@/content/schema";
 import type { ConsistencyResult } from "@/lib/engine/consistency/result";
@@ -7,6 +7,7 @@ import type { GenerateArgs, GenerateResult } from "@/lib/engine/gemini";
 import { proScoresCheck, slowMoCheck, wrongTechniqueCheck } from "@/lib/engine/prechecks";
 import type { AnalysisOutcome, SingleResult, StoredResult } from "@/lib/engine/result";
 import type { SequenceResult } from "@/lib/engine/sequence/result";
+import type { ShotResult } from "@/lib/engine/shot/result";
 import type { AnalyzeInput, RunDeps } from "@/lib/engine/run";
 import type { Measurements } from "@/lib/measure/types";
 
@@ -174,6 +175,26 @@ export const sequenceResult = (over: Partial<SequenceResult> = {}): SequenceResu
   strengths: [],
   improvements: [],
   coachSummary: "",
+  confidenceScore: 80,
+  confidenceReason: "clear view",
+  ...over,
+});
+
+export const shotResult = (over: Partial<ShotResult> = {}): ShotResult => ({
+  ballVisible: true,
+  contactTime: "0:02.1",
+  arrivalTime: "0:02.5",
+  zone: "TR",
+  zoneEvidence: "net_movement",
+  shotType: "penalty",
+  power: 8,
+  trajectory: "flat",
+  curl: "none",
+  technique: { approach: "a", plantFoot: "p", contact: "c", followThrough: "f", bodyShape: "b" },
+  shotQuality: 74,
+  summary: "s",
+  tips: ["t"],
+  toNextLevel: "n",
   confidenceScore: 80,
   confidenceReason: "clear view",
   ...over,

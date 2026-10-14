@@ -2,13 +2,12 @@ import { describe, expect, it } from "vitest";
 import { SHOT_MODE } from "@/lib/engine/modes";
 import { slowMoCheck } from "@/lib/engine/prechecks";
 import { buildPrompt, type PromptCtx } from "@/lib/engine/prompts/single";
-import { SEQUENCE_TECHNIQUE } from "@/lib/engine/sequence/result";
 import { SHOT_SECTIONS } from "@/lib/engine/shot/prompt";
-import { ShotResultSchema } from "@/lib/engine/shot/result";
+import { SHOT_TECHNIQUE, ShotResultSchema } from "@/lib/engine/shot/result";
 import { MISSES, ZONES, type ShotMode } from "@/lib/shot/ids";
 
 const ctx = (over: Partial<PromptCtx> = {}): PromptCtx => ({
-  technique: SEQUENCE_TECHNIQUE,
+  technique: SHOT_TECHNIQUE,
   level: "intermediate",
   slowMoFactor: null,
   measurements: null,

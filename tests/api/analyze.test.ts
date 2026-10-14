@@ -67,7 +67,7 @@ describe("POST /api/analyze", () => {
     runAnalysis.mockResolvedValue({ outcome: { status: "error", message: "x" }, usage: {}, calls: 0, signals: {}, diagnostics: [] });
     expect((await post({ ...valid, mode: "consistency" })).status).toBe(200);
     expect(runAnalysis.mock.calls[0][0]).toMatchObject({ mode: "consistency" });
-    expect((await post({ ...valid, mode: "shot" })).status).toBe(400);
+    expect((await post({ ...valid, mode: "nope" })).status).toBe(400);
     expect(runAnalysis).toHaveBeenCalledTimes(1);
   });
 
@@ -88,6 +88,46 @@ describe("POST /api/analyze", () => {
       expect((await post({ ...seq, hints: ["not_a_technique"] })).status).toBe(400);
       expect((await post({ ...seq, hints: Array(9).fill("inside_foot_curl") })).status).toBe(400);
       expect((await post({ ...seq, techniqueId: "inside_foot_curl" })).status).toBe(400);
+      expect(runAnalysis).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("shot mode", () => {
+    const shot = { ...valid, mode: "shot", techniqueId: "shot", shot: { mode: "penalty", distanceM: 11 } };
+    const resolved = { outcome: { status: "error", message: "x" }, usage: {}, calls: 0, signals: {}, diagnostics: [] };
+
+    it("accepts the shot id with a shot choice and passes it on", async () => {
+      runAnalysis.mockResolvedValue(resolved);
+      expect((await post(shot)).status).toBe(200);
+      expect(runAnalysis.mock.calls[0][0]).toMatchObject({
+        mode: "shot",
+        techniqueId: "shot",
+        shot: { mode: "penalty", distanceM: 11 },
+      });
+      for (const distanceM of [null, 2.7, 46]) {
+        expect((await post({ ...shot, shot: { mode: "openplay", distanceM } })).status).toBe(200);
+      }
+      expect(runAnalysis).toHaveBeenCalledTimes(4);
+    });
+
+    it("400s for a missing shot, a bad shot mode, an out-of-range distance or another techniqueId", async () => {
+      const { shot: _s, ...noShot } = shot;
+      expect((await post(noShot)).status).toBe(400);
+      expect((await post({ ...shot, shot: { mode: "corner", distanceM: 11 } })).status).toBe(400);
+      expect((await post({ ...shot, shot: { mode: "penalty" } })).status).toBe(400);
+      for (const distanceM of [2.6, 46.1, -5]) {
+        expect((await post({ ...shot, shot: { mode: "penalty", distanceM } })).status).toBe(400);
+      }
+      expect((await post({ ...shot, techniqueId: "curl" })).status).toBe(400);
+      expect(runAnalysis).not.toHaveBeenCalled();
+    });
+
+    it("400s for a shot choice sent with another mode, or the shot id with another mode", async () => {
+      const choice = { mode: "penalty", distanceM: 11 };
+      expect((await post({ ...valid, shot: choice })).status).toBe(400);
+      expect((await post({ ...valid, mode: "consistency", shot: choice })).status).toBe(400);
+      expect((await post({ ...valid, mode: "sequence", techniqueId: "sequence", shot: choice })).status).toBe(400);
+      expect((await post({ ...valid, techniqueId: "shot" })).status).toBe(400);
       expect(runAnalysis).not.toHaveBeenCalled();
     });
   });
