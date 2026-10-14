@@ -4,7 +4,7 @@ import { drills } from "@/content/drills";
 import { drillCategory } from "@/lib/drills/library";
 import { REST_TEXT, weekStart, weeklyPlan } from "@/lib/drills/plan";
 import type { AnalysisRecord } from "@/lib/store/types";
-import { okOutcome, sequenceOk } from "../results/fixtures";
+import { okOutcome, sequenceOk, shotOk } from "../results/fixtures";
 
 const WEEK = new Date(2026, 9, 12); // Monday 12 Oct 2026
 let n = 0;
@@ -109,5 +109,20 @@ describe("weeklyPlan with sequence records", () => {
       weeklyPlan(history, drills, techniqueIndex, WEEK),
     );
     expect(weeklyPlan(seqs, drills, techniqueIndex, WEEK)).toEqual(weeklyPlan([], drills, techniqueIndex, WEEK));
+  });
+});
+
+describe("weeklyPlan with shot records", () => {
+  it("ignores them", () => {
+    const shots = [techniqueIndex[3].id, "shot"].map((techniqueId, i) => ({
+      ...rec(techniqueId, 95, before),
+      id: `shot${i}`,
+      mode: "shot" as const,
+      result: shotOk(),
+    }));
+    expect(weeklyPlan([...history, ...shots], drills, techniqueIndex, WEEK)).toEqual(
+      weeklyPlan(history, drills, techniqueIndex, WEEK),
+    );
+    expect(weeklyPlan(shots, drills, techniqueIndex, WEEK)).toEqual(weeklyPlan([], drills, techniqueIndex, WEEK));
   });
 });

@@ -6,7 +6,7 @@ import { weakest } from "@/lib/progress/gaps";
 import { previousScored, scoreOf, scored } from "@/lib/progress/score";
 import { categoryScores, skillTier, techniqueStats, untrained, weakPhases } from "@/lib/progress/stats";
 import type { AnalysisRecord } from "@/lib/store/types";
-import { consistency, okOutcome, refilmOutcome, sequenceOk, single } from "../results/fixtures";
+import { consistency, okOutcome, refilmOutcome, sequenceOk, shotOk, single } from "../results/fixtures";
 
 let n = 0;
 const rec = (over: Partial<AnalysisRecord> & { at?: number }): AnalysisRecord => {
@@ -228,5 +228,36 @@ describe("sequence records stay out of per-technique features", () => {
     const latest = single_(90, { at: 100 });
     expect(previousScored([...base, ...seqs], latest)?.score).toBe(80);
     expect(previousScored(seqs, latest)).toBeUndefined();
+  });
+});
+
+describe("shot records stay out of per-technique features", () => {
+  const shots = [
+    rec({ mode: "shot", techniqueId: "shot", result: shotOk(), at: 50 }),
+    // Defensive: even a shot record that carries a catalogue id must not count.
+    rec({ mode: "shot", techniqueId: "power", result: shotOk(), at: 51 }),
+  ];
+  const base = [single_(60, { at: 1 }), single_(70, { at: 2 }), single_(80, { at: 3 }), cons(55, { at: 4 })];
+
+  it("scoreOf is null and scored drops them", () => {
+    for (const s of shots) expect(scoreOf(s)).toBeNull();
+    expect(scored([...base, ...shots])).toEqual(scored(base));
+  });
+  it("techniqueStats, recentScores, recommendLevel and levelProgress are unchanged", () => {
+    expect(techniqueStats([...base, ...shots])).toEqual(techniqueStats(base));
+    expect(techniqueStats([...base, ...shots]).has("shot")).toBe(false);
+    expect(recentScores([...base, ...shots])).toEqual(recentScores(base));
+    expect(recommendLevel([...base, ...shots], "intermediate")).toEqual(recommendLevel(base, "intermediate"));
+    expect(levelProgress([...base, ...shots])).toEqual(levelProgress(base));
+    expect(techniqueLevel([...base, ...shots], "power")).toEqual(techniqueLevel(base, "power"));
+  });
+  it("weakPhases is unchanged", () => {
+    const withPhases = [single_(50, { at: 1, result: okOutcome({ overallScore: 50, phaseScores: { "Run-up": 40 } }) })];
+    expect(weakPhases([...withPhases, ...shots])).toEqual(weakPhases(withPhases));
+  });
+  it("previousScored for a single record skips them", () => {
+    const latest = single_(90, { at: 100 });
+    expect(previousScored([...base, ...shots], latest)?.score).toBe(80);
+    expect(previousScored(shots, latest)).toBeUndefined();
   });
 });

@@ -4,7 +4,7 @@ import { beforeEach, expect, it } from "vitest";
 import { TechniqueView } from "@/app/technique/[id]/TechniqueView";
 import { createStore, openDb, type Store } from "@/lib/store/store";
 import type { AnalysisRecord } from "@/lib/store/types";
-import { consistencyOk, okOutcome, refilmOutcome, sequenceOk } from "../results/fixtures";
+import { consistencyOk, okOutcome, refilmOutcome, sequenceOk, shotOk } from "../results/fixtures";
 
 let n = 0;
 let store: Store;
@@ -106,6 +106,18 @@ it("does not list sequence sessions", async () => {
   await put("one", { createdAt: at(13, 8), result: okOutcome({ overallScore: 60 }) });
   await put("seq-a", { mode: "sequence", techniqueId: "sequence", createdAt: at(13, 9), result: sequenceOk({ overallScore: 95 }) });
   await put("seq-b", { mode: "sequence", createdAt: at(13, 10), result: sequenceOk({ overallScore: 95 }) });
+  view();
+  const links = await screen.findAllByRole("link", { name: /^One rep/ });
+  expect(links).toHaveLength(1);
+  const list = within(screen.getByRole("region", { name: "Today" })).getAllByRole("link");
+  expect(list.map((l) => l.getAttribute("href"))).toEqual(["/results/one"]);
+  expect(screen.getByText("Best 60 · Silver")).toBeInTheDocument();
+});
+
+it("does not list shot sessions", async () => {
+  await put("one", { createdAt: at(13, 8), result: okOutcome({ overallScore: 60 }) });
+  await put("shot-a", { mode: "shot", techniqueId: "shot", createdAt: at(13, 9), result: shotOk() });
+  await put("shot-b", { mode: "shot", createdAt: at(13, 10), result: shotOk() });
   view();
   const links = await screen.findAllByRole("link", { name: /^One rep/ });
   expect(links).toHaveLength(1);

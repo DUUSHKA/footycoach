@@ -4,10 +4,20 @@ import { Radar } from "@/components/ui";
 import { CATEGORY_LABELS } from "@/lib/progress/labels";
 import { categoryScores, type TechniqueStats } from "@/lib/progress/stats";
 import type { SequenceEntry } from "@/lib/progress/sequences";
+import type { ShotEntry } from "@/lib/progress/shots";
 import { SequencesBlock } from "./SequencesBlock";
+import { ShotsBlock } from "./ShotsBlock";
 import styles from "./progress.module.css";
 
-export function OverviewTab({ stats, sequences }: { stats: Map<string, TechniqueStats>; sequences: SequenceEntry[] }) {
+export function OverviewTab({
+  stats,
+  sequences,
+  shots,
+}: {
+  stats: Map<string, TechniqueStats>;
+  sequences: SequenceEntry[];
+  shots: ShotEntry[];
+}) {
   const scores = categoryScores(stats, techniqueIndex);
   const cats = CategoryIdSchema.options;
   return (
@@ -36,6 +46,7 @@ export function OverviewTab({ stats, sequences }: { stats: Map<string, Technique
         </tbody>
       </table>
       <SequencesBlock sequences={sequences} />
+      <ShotsBlock shots={shots} />
     </div>
   );
 }

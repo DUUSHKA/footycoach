@@ -4,7 +4,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { CompareView } from "@/app/compare/CompareView";
 import { createStore, openDb, type Store } from "@/lib/store/store";
 import type { AnalysisRecord } from "@/lib/store/types";
-import { consistencyOk, okOutcome, sequenceOk } from "../results/fixtures";
+import { consistencyOk, okOutcome, sequenceOk, shotOk } from "../results/fixtures";
 
 let n = 0;
 let store: Store;
@@ -163,6 +163,16 @@ it("treats sequence sessions as not comparable", async () => {
   await put("s2", 2, { mode: "sequence", techniqueId: "sequence", result: sequenceOk({ overallScore: 90 }) });
   await put("s3", 3, { mode: "sequence", result: sequenceOk({ overallScore: 90 }) });
   await put("s4", 4, { mode: "sequence", result: sequenceOk({ overallScore: 90 }) });
+  view();
+  expect(await screen.findByText("Compare needs at least two sessions of the same technique.")).toBeInTheDocument();
+  expect(screen.queryByRole("combobox", { name: "Technique" })).not.toBeInTheDocument();
+});
+
+it("treats shot sessions as not comparable", async () => {
+  await put("h1", 1, { mode: "shot", techniqueId: "shot", result: shotOk() });
+  await put("h2", 2, { mode: "shot", techniqueId: "shot", result: shotOk() });
+  await put("h3", 3, { mode: "shot", result: shotOk() });
+  await put("h4", 4, { mode: "shot", result: shotOk() });
   view();
   expect(await screen.findByText("Compare needs at least two sessions of the same technique.")).toBeInTheDocument();
   expect(screen.queryByRole("combobox", { name: "Technique" })).not.toBeInTheDocument();

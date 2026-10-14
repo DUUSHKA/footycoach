@@ -4,7 +4,7 @@ import { techniqueIndex } from "@/content/client";
 import { BADGES, awardNewBadges, deriveBadges } from "@/lib/progress/badges";
 import { createStore, openDb, type Store } from "@/lib/store/store";
 import type { AnalysisRecord } from "@/lib/store/types";
-import { okOutcome, sequenceOk } from "../results/fixtures";
+import { okOutcome, sequenceOk, shotOk } from "../results/fixtures";
 
 let n = 0;
 let store: Store;
@@ -68,5 +68,21 @@ describe("sequence records and badges", () => {
       createdAt: new Date(2026, 9, 1 + (i % 20)).toISOString(),
     })) as AnalysisRecord[];
     expect(deriveBadges(seqs)).toEqual([]);
+  });
+});
+
+describe("shot records and badges", () => {
+  it("do not count as sessions or training", () => {
+    const shots = Array.from({ length: 25 }, (_, i) => ({
+      id: `shot${i}`,
+      userId: "local",
+      schemaVersion: 1,
+      mode: "shot",
+      techniqueId: "shot",
+      level: "intermediate",
+      result: shotOk(),
+      createdAt: new Date(2026, 9, 1 + (i % 20)).toISOString(),
+    })) as AnalysisRecord[];
+    expect(deriveBadges(shots)).toEqual([]);
   });
 });

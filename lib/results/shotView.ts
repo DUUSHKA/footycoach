@@ -106,7 +106,7 @@ function speedView(r: Raw, contactTime: string, arrivalTime: string) {
     ...(s.capped ? { flag: CAP_FLAG } : {}),
     ...(s.source === "estimated" && r.distanceM === null ? { hint: DISTANCE_HINT } : {}),
   };
-  return { mps: s.mps, view };
+  return { mps: s.mps, mph: s.mph, view };
 }
 
 function extrasOf(r: Raw): ShotView["extras"] {
@@ -133,6 +133,25 @@ function extrasOf(r: Raw): ShotView["extras"] {
     };
   }
   return undefined;
+}
+
+/** The few facts a Progress row shows, from the same corrected zone, speed and keeper maths as the results page. */
+export function shotRowFacts(record: AnalysisRecord) {
+  const stored = asStored(record);
+  if (!stored) return null;
+  const r = stored.result;
+  const { zone, contactTime, arrivalTime } = effective(r);
+  const speed = speedView(r, contactTime, arrivalTime);
+  const semipro = keeperOutcomes({ zone, speedMps: speed.mps, distanceM: r.distanceM, mode: r.mode }).find(
+    (k) => k.levelId === "semipro",
+  );
+  return {
+    mode: r.mode,
+    zone,
+    mph: Math.round(speed.mph),
+    source: speed.view.source,
+    goalChanceSemiPro: semipro?.goalChance ?? 0,
+  };
 }
 
 export function toShotView(record: AnalysisRecord): ShotView | null {

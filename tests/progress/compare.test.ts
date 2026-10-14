@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { compareDetails, eligibleChoices, resolveSelection } from "@/lib/progress/compare";
 import type { AnalysisRecord } from "@/lib/store/types";
-import { consistencyOk, okOutcome, sequenceOk } from "../results/fixtures";
+import { consistencyOk, okOutcome, sequenceOk, shotOk } from "../results/fixtures";
 
 let n = 0;
 const day = (d: number) => new Date(2026, 9, d).toISOString();
@@ -147,6 +147,17 @@ describe("sequence records in compare", () => {
   it("eligibleChoices ignores them, even two of them", () => {
     const base = [single("a", 1, 60), single("b", 2, 70)];
     const extra = [seq("s1", 3, "sequence"), seq("s2", 4, "sequence"), seq("s3", 5, "power"), seq("s4", 6, "power")];
+    expect(eligibleChoices([...base, ...extra])).toEqual(eligibleChoices(base));
+    expect(eligibleChoices(extra)).toEqual([]);
+  });
+});
+
+describe("shot records in compare", () => {
+  const shotR = (id: string, d: number, techniqueId: string) =>
+    rec({ id, mode: "shot", techniqueId, createdAt: day(d), result: shotOk() });
+  it("eligibleChoices ignores them, even two of them", () => {
+    const base = [single("a", 1, 60), single("b", 2, 70)];
+    const extra = [shotR("s1", 3, "shot"), shotR("s2", 4, "shot"), shotR("s3", 5, "power"), shotR("s4", 6, "power")];
     expect(eligibleChoices([...base, ...extra])).toEqual(eligibleChoices(base));
     expect(eligibleChoices(extra)).toEqual([]);
   });

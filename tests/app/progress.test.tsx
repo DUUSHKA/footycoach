@@ -4,7 +4,7 @@ import { beforeEach, expect, it } from "vitest";
 import { ProgressView } from "@/app/progress/ProgressView";
 import { createStore, openDb, type Store } from "@/lib/store/store";
 import type { AnalysisRecord } from "@/lib/store/types";
-import { consistencyOk, okOutcome, sequenceOk, sequenceRefilm } from "../results/fixtures";
+import { consistencyOk, okOutcome, sequenceOk, sequenceRefilm, shotOk, shotRefilm } from "../results/fixtures";
 
 let n = 0;
 let store: Store;
@@ -215,4 +215,49 @@ it("with only sequence sessions it shows the empty message and the Sequences lis
   view();
   expect(await screen.findByText("No scored sessions yet. Analyse a clip to see your progress.")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: /3 techniques/ })).toHaveAttribute("href", "/results/seq-only");
+});
+
+const shotAt = (id: string, createdAt: string, result = shotOk()) => put("shot", createdAt, { id, mode: "shot", result });
+
+it("Overview lists shot sessions newest first, linking to their results, and leaves stats alone", async () => {
+  await seed();
+  await shotAt("shot-old", at(14));
+  await shotAt("shot-new", at(15), shotOk({ mode: "penalty", zone: "BL" }));
+  view();
+  expect(await screen.findByText("5 scored sessions · 3 techniques trained")).toBeInTheDocument();
+  const panel = await openTab("Overview");
+  const rows = region(panel, "Shots").getAllByRole("link");
+  expect(rows.map((r) => r.getAttribute("href"))).toEqual(["/results/shot-new", "/results/shot-old"]);
+  expect(rows[0]).toHaveTextContent("15 Oct 2026");
+  expect(rows[0]).toHaveTextContent("Penalty");
+  expect(rows[0]).toHaveTextContent("Bottom left");
+  expect(rows[0]).toHaveTextContent("62 mph");
+  expect(rows[0]).toHaveTextContent("Measured");
+  expect(rows[0]).toHaveTextContent(/vs semi-pro: \d+%/);
+  expect(rows[1]).toHaveTextContent("Open play");
+  expect(within(panel).queryByText("Shot")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("tab", { name: "Scores" }));
+  expect(within(screen.getByRole("tabpanel", { name: "Scores" })).getAllByRole("row")).toHaveLength(4);
+});
+
+it("Overview shows a refilm shot", async () => {
+  await seed();
+  await shotAt("shot-re", at(15), shotRefilm());
+  view();
+  const panel = await openTab("Overview");
+  expect(region(panel, "Shots").getByRole("link")).toHaveAttribute("href", "/results/shot-re");
+});
+
+it("Overview hides the Shots block when there are none", async () => {
+  await seed();
+  view();
+  const panel = await openTab("Overview");
+  expect(within(panel).queryByRole("region", { name: "Shots" })).not.toBeInTheDocument();
+});
+
+it("with only shot sessions it shows the empty message and the Shots list", async () => {
+  await shotAt("shot-only", at(15));
+  view();
+  expect(await screen.findByText("No scored sessions yet. Analyse a clip to see your progress.")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /Open play/ })).toHaveAttribute("href", "/results/shot-only");
 });

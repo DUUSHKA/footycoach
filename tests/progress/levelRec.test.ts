@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { levelBanner, moveLevel, stayLevel } from "@/lib/progress/levelRec";
 import type { AnalysisRecord, Profile } from "@/lib/store/types";
-import { okOutcome, sequenceOk } from "../results/fixtures";
+import { okOutcome, sequenceOk, shotOk } from "../results/fixtures";
 
 let n = 0;
 const rec = (score: number, techniqueId: string, createdAt: string): AnalysisRecord => ({
@@ -87,5 +87,21 @@ describe("sequence records and the level banner", () => {
     expect(levelBanner([...high, ...seqs], profile)).toEqual(levelBanner(high, profile));
     const dismissed = { ...profile, levelRecDismissedAt: at(10) };
     expect(levelBanner([...high, ...seqs], dismissed)).toBeNull();
+  });
+});
+
+describe("shot records and the level banner", () => {
+  const shots: AnalysisRecord[] = Array.from({ length: 6 }, (_, i) => ({
+    ...rec(0, "shot", at(20 + i)),
+    mode: "shot",
+    result: shotOk(),
+  }));
+  it("do not create a recommendation", () => {
+    expect(levelBanner(shots, profile)).toBeNull();
+  });
+  it("do not change one or count as a newer scored session", () => {
+    expect(levelBanner([...high, ...shots], profile)).toEqual(levelBanner(high, profile));
+    const dismissed = { ...profile, levelRecDismissedAt: at(10) };
+    expect(levelBanner([...high, ...shots], dismissed)).toBeNull();
   });
 });
