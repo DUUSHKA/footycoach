@@ -1,0 +1,129 @@
+<!doctype html>
+<!-- Spike only (not app code). Serve this folder over http (ES module imports do not load from file://):
+     npx http-server scripts/spike/ball-track -p 8090   then open http://localhost:8090/mediapipe.html -->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ball track spike: MediaPipe</title>
+  <style>
+    body { font: 14px system-ui, sans-serif; margin: 16px; max-width: 900px; }
+    label { display: block; margin: 6px 0; }
+    video, canvas { max-width: 100%; }
+    #log { white-space: pre-wrap; font-family: ui-monospace, monospace; background: #f4f4f4; padding: 8px; }
+  </style>
+</head>
+<body>
+  <h1>Ball track spike: MediaPipe Object Detector</h1>
+  <label>Clip file <input id="file" type="file" accept="video/*" /></label>
+  <label>Clip name (the eval/clips folder, e.g. shot-openplay-11m-tl) <input id="name" size="40" /></label>
+  <label>Step rate (frames per second to sample; 30, or the native rate such as 60 / 120 / 240)
+    <input id="fps" type="number" value="30" min="1" max="960" /></label>
+  <label>Model
+    <select id="model">
+      <option value="efficientdet_lite0">EfficientDet-Lite0</option>
+      <option value="efficientdet_lite2">EfficientDet-Lite2</option>
+    </select></label>
+  <button id="run" disabled>Track</button>
+  <p id="status">Loading MediaPipe…</p>
+  <video id="video" muted playsinline></video>
+  <canvas id="canvas"></canvas>
+  <div id="log"></div>
+
+  <script type="module">
+    import { FilesetResolver, ObjectDetector } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+    import { proposeTimes } from "./heuristic.mjs";
+
+    const WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
+    const MODEL_URL = (id) => `https://storage.googleapis.com/mediapipe-models/object_detector/${id}/float16/1/${id}.tflite`;
+    const SCORE_THRESHOLD = 0.2;
+    const $ = (id) => document.getElementById(id);
+    const video = $("video");
+    const canvas = $("canvas");
+    const ctx = canvas.getContext("2d");
+    const status = (s) => ($("status").textContent = s);
+
+    const vision = await FilesetResolver.forVisionTasks(WASM);
+    const detectors = {};
+    async function detectorFor(id) {
+      detectors[id] ??= await ObjectDetector.createFromOptions(vision, {
+        baseOptions: { modelAssetPath: MODEL_URL(id) },
+        runningMode: "IMAGE",
+        scoreThreshold: SCORE_THRESHOLD,
+        categoryAllowlist: ["sports ball"],
+        maxResults: 5,
+      });
+      return detectors[id];
+    }
+    status("Ready. Pick a clip.");
+
+    $("file").addEventListener("change", () => {
+      const f = $("file").files[0];
+      if (!f) return;
+      video.src = URL.createObjectURL(f);
+      $("run").disabled = false;
+    });
+
+    const seek = (t) =>
+      new Promise((resolve) => {
+        video.addEventListener("seeked", resolve, { once: true });
+        video.currentTime = t;
+      });
+
+    $("run").addEventListener("click", async () => {
+      $("run").disabled = true;
+      const fps = Number($("fps").value) || 30;
+      const model = $("model").value;
+      const detector = await detectorFor(model);
+      if (video.readyState < 1) await new Promise((r) => video.addEventListener("loadedmetadata", r, { once: true }));
+      const W = video.videoWidth;
+      const H = video.videoHeight;
+      canvas.width = W;
+      canvas.height = H;
+      const n = Math.floor(video.duration * fps);
+      const frames = [];
+      const started = performance.now();
+      for (let i = 0; i < n; i++) {
+        const t = i / fps;
+        await seek(t);
+        ctx.drawImage(video, 0, 0, W, H);
+        // Keep only "sports ball" (allowlist above), best score per frame.
+        const best = detector.detect(canvas).detections
+          .filter((d) => d.categories.some((c) => c.categoryName === "sports ball" && c.score >= SCORE_THRESHOLD))
+          .sort((a, b) => b.categories[0].score - a.categories[0].score)[0];
+        if (best) {
+          const b = best.boundingBox;
+          frames.push({ t, x: b.originX / W, y: b.originY / H, w: b.width / W, h: b.height / H, score: best.categories[0].score });
+          ctx.strokeStyle = "red";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(b.originX, b.originY, b.width, b.height);
+        } else {
+          frames.push({ t, x: null, y: null, w: null, h: null, score: null });
+        }
+        if (i % 10 === 0) status(`Frame ${i + 1} / ${n}`);
+      }
+      const ms = Math.round(performance.now() - started);
+      const { contact, arrival } = proposeTimes(frames);
+      const found = frames.filter((f) => f.x !== null).length;
+      const out = {
+        clip: $("name").value || "unnamed",
+        source: `mediapipe-${model}`,
+        fps,
+        width: W,
+        height: H,
+        contact,
+        arrival,
+        elapsedMs: ms,
+        frames,
+      };
+      $("log").textContent = `Ball found in ${found} / ${n} frames in ${ms} ms.\nProposed contact ${contact?.toFixed(3) ?? "none"} s, arrival ${arrival?.toFixed(3) ?? "none"} s.`;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }));
+      a.download = `${out.clip}.mediapipe.json`;
+      a.click();
+      status("Done. Move the downloaded JSON into scripts/spike/ball-track/out/.");
+      $("run").disabled = false;
+    });
+  </script>
+</body>
+</html>
