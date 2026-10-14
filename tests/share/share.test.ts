@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cardFilename, cardModel } from "@/lib/share/cardModel";
 import { drawCard, readPalette, type Palette } from "@/lib/share/drawCard";
-import { shareOrSave } from "@/lib/share/shareImage";
+import { renderCardBlob, shareOrSave } from "@/lib/share/shareImage";
 import type { AnalysisRecord } from "@/lib/store/types";
 import { consistencyOk, consistencyRefilm, okOutcome, refilmOutcome } from "../results/fixtures";
 
@@ -128,4 +128,10 @@ it("falls back to saving when sharing fails otherwise", async () => {
   const nav = { canShare: () => true, share: vi.fn().mockRejectedValue(new Error("boom")) } as unknown as Navigator;
   expect(await shareOrSave(blob, "a.png", "t", nav, doc)).toBe("saved");
   expect(click).toHaveBeenCalledOnce();
+});
+
+it("renderCardBlob rejects when the canvas has no 2D context", async () => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  const model = cardModel(rec(okOutcome()));
+  await expect(renderCardBlob(model!)).rejects.toThrow("Canvas is not available");
 });

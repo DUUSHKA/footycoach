@@ -225,3 +225,14 @@ it("is absent on legacy records", async () => {
   await screen.findByRole("heading", { level: 1 });
   expect(screen.queryByRole("button", { name: "Ask your coach" })).toBeNull();
 });
+
+it("demotes Send to secondary while the delete confirm is open", async () => {
+  const id = await save(okOutcome());
+  render(<ResultsView id={id} storeP={storeP} />);
+  await open();
+  expect(screen.getByRole("button", { name: "Send" }).className).toMatch(/primary/);
+  fireEvent.click(screen.getByRole("button", { name: "Delete this session" }));
+  expect(screen.getByRole("button", { name: "Send" }).className).toMatch(/secondary/);
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.getByRole("button", { name: "Send" }).className).toMatch(/primary/);
+});

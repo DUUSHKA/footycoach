@@ -1,7 +1,7 @@
-import type { DiagramCard as Card } from "@/lib/coach/sendDiagram";
+import type { Diagram } from "@/lib/engine/chat/diagram";
 import styles from "./diagram.module.css";
 
-export function DiagramCard({ card }: { card: Card }) {
+export function DiagramCard({ card }: { card: Diagram }) {
   return (
     <div className={styles.card}>
       <h3 className={styles.title}>{card.title}</h3>

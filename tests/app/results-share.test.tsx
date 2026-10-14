@@ -94,3 +94,13 @@ it("shows an error and logs a crash when the image can't be made", async () => {
   expect(await screen.findByText("Couldn't create the image.")).toBeInTheDocument();
   await waitFor(async () => expect((await store.crashLog.list()).some((c) => c.context === "share")).toBe(true));
 });
+
+it("shows an error and logs a share crash when saving the card throws", async () => {
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {
+    throw new Error("disk full");
+  });
+  render(<ResultsView id={await save(okOutcome())} storeP={storeP} />);
+  fireEvent.click(await shareBtn());
+  expect(await screen.findByText("Couldn't create the image.")).toBeInTheDocument();
+  await waitFor(async () => expect((await store.crashLog.list()).some((c) => c.context === "share" && c.message === "disk full")).toBe(true));
+});

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import type { Store } from "@/lib/store/store";
 import { STORAGE_UNAVAILABLE, useStoreP } from "@/lib/store/useStoreP";
 import { CoachChat } from "./coach/CoachChat";
@@ -16,6 +17,7 @@ type Props = { id: string; storeP?: Promise<Store>; loadPros?: LoadPros; badges?
 export function ResultsView({ id, storeP: injected, loadPros, badges }: Props) {
   const { storeP, failed } = useStoreP(injected);
   const data = useResultsData(id, storeP, loadPros);
+  const [deleting, setDeleting] = useState(false);
   if (failed) return <p role="alert">{STORAGE_UNAVAILABLE}</p>;
   if (data.kind === "loading") return null;
   if (data.kind === "missing") {
@@ -33,7 +35,7 @@ export function ResultsView({ id, storeP: injected, loadPros, badges }: Props) {
         techniqueId={data.view.techniqueId}
         outcome={data.outcome}
         proName={data.pro?.short}
-        sendVariant={data.view.refilm ? "secondary" : "primary"}
+        sendVariant={data.view.refilm || deleting ? "secondary" : "primary"}
         storeP={storeP}
       />
     );
@@ -47,7 +49,7 @@ export function ResultsView({ id, storeP: injected, loadPros, badges }: Props) {
     <>
       {body}
       <ShareButton record={data.record} proName={data.pro?.short} storeP={storeP} />
-      <DeleteSession id={id} techniqueId={data.view.techniqueId} storeP={storeP} />
+      <DeleteSession id={id} techniqueId={data.view.techniqueId} storeP={storeP} onAsking={setDeleting} />
     </>
   );
 }

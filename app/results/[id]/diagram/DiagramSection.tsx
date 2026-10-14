@@ -2,7 +2,8 @@
 
 import { useState, type RefObject } from "react";
 import { Button, Section, type VideoPlayerHandle } from "@/components/ui";
-import { sendDiagram, type DiagramCard as Card } from "@/lib/coach/sendDiagram";
+import { sendDiagram } from "@/lib/coach/sendDiagram";
+import type { Diagram } from "@/lib/engine/chat/diagram";
 import { logCrash } from "@/lib/store/crashLog";
 import type { Store } from "@/lib/store/store";
 import { captureFrame, type CapturedFrame } from "@/lib/video/captureFrame";
@@ -23,7 +24,7 @@ const CAPTURE_FAILED = "Couldn't capture this frame.";
 /** Collapsed "Compare with <pro>": capture a frame of the clip, then ask /api/diagram for a six-checkpoint card. */
 export function DiagramSection({ playerRef, techniqueId, proId, proName, phaseScores, storeP }: Props) {
   const [frame, setFrame] = useState<CapturedFrame | null>(null);
-  const [card, setCard] = useState<Card | null>(null);
+  const [card, setCard] = useState<Diagram | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 

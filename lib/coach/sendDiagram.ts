@@ -1,10 +1,5 @@
 // Browser side of the technique comparison: posts a captured frame to /api/diagram.
-export type DiagramCard = {
-  title: string;
-  checkpoints: { label: string; proTechnique: string; playerFocus: string; phase: string; score: number }[];
-  keyDifference: string;
-  visualCue: string;
-};
+import type { Diagram } from "@/lib/engine/chat/diagram";
 
 export type DiagramRequest = {
   techniqueId: string;
@@ -13,7 +8,7 @@ export type DiagramRequest = {
   image: { mediaType: "image/jpeg"; base64: string };
 };
 
-export type DiagramResult = { ok: true; diagram: DiagramCard } | { ok: false; message: string; status?: number };
+export type DiagramResult = { ok: true; diagram: Diagram } | { ok: false; message: string; status?: number };
 
 const LOST = "Connection lost. Try again.";
 const UNAVAILABLE = "The comparison isn't available right now. Try again later.";
@@ -36,7 +31,7 @@ export async function sendDiagram(req: DiagramRequest, fetchImpl: typeof fetch =
   } catch {
     // Fall through to the generic message.
   }
-  if (res.ok && typeof body.diagram === "object" && body.diagram !== null) return { ok: true, diagram: body.diagram as DiagramCard };
+  if (res.ok && typeof body.diagram === "object" && body.diagram !== null) return { ok: true, diagram: body.diagram as Diagram };
   const message = typeof body.message === "string" && body.message ? body.message : UNAVAILABLE;
   return { ok: false, message, status: res.status };
 }

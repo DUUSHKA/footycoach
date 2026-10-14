@@ -5,12 +5,10 @@ import type { z } from "zod";
 import { CHAT_CONFIG, resolveProvider, type ChatProvider } from "@/lib/engine/config/chat";
 import { toResponseJsonSchema } from "@/lib/engine/result";
 
+import type { ChatTurn } from "@/lib/coach/sendChat";
+
 export type { ChatProvider };
 
-export interface ChatTurn {
-  role: "user" | "assistant";
-  text: string;
-}
 
 export interface ImageInput {
   mediaType: "image/jpeg";

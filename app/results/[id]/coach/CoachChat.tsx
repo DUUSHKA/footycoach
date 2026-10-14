@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui";
+import { MAX_USER_CHARS } from "@/lib/coach/limits";
 import { sendChat, type ChatTurn } from "@/lib/coach/sendChat";
 import { logCrash } from "@/lib/store/crashLog";
 import type { Store } from "@/lib/store/store";
@@ -14,8 +15,6 @@ type Props = { mode: "single" | "consistency"; techniqueId: string; outcome: unk
 };
 /** `failed` messages are shown but never sent back as history. */
 type Message = ChatTurn & { failed?: boolean };
-
-const MAX_CHARS = 1000;
 
 const composing = (e: React.KeyboardEvent) => e.nativeEvent.isComposing || e.keyCode === 229;
 /** Enter sends only with a mouse or keyboard; on touch screens it inserts a newline. */
@@ -118,7 +117,7 @@ export function CoachChat({ mode, techniqueId, outcome, proName, storeP, sendVar
           ref={input}
           className={styles.input}
           value={draft}
-          maxLength={MAX_CHARS}
+          maxLength={MAX_USER_CHARS}
           rows={3}
           disabled={waiting}
           onChange={(e) => setDraft(e.target.value)}

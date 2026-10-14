@@ -7,10 +7,13 @@ import { logCrash } from "@/lib/store/crashLog";
 import type { Store } from "@/lib/store/store";
 import styles from "./results.module.css";
 
-type Props = { id: string; techniqueId: string; storeP?: Promise<Store> };
+type Props = { id: string; techniqueId: string; storeP?: Promise<Store>; onAsking?: (asking: boolean) => void };
 
-/** Secondary "Delete this session" button with an inline confirm. While the confirm is open, Delete is the only emphasised action. */
-export function DeleteSession({ id, techniqueId, storeP }: Props) {
+/**
+ * Secondary "Delete this session" button with an inline confirm. While the confirm is open, Delete is the
+ * only emphasised action: `onAsking` lets the screen demote other primaries (the coach Send button).
+ */
+export function DeleteSession({ id, techniqueId, storeP, onAsking }: Props) {
   const router = useRouter();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -24,7 +27,8 @@ export function DeleteSession({ id, techniqueId, storeP }: Props) {
     if (asking) cancelRef.current?.focus();
     else if (wasAsking.current) openRef.current?.focus();
     wasAsking.current = asking;
-  }, [asking]);
+    onAsking?.(asking);
+  }, [asking, onAsking]);
 
   async function remove() {
     if (!storeP) return;

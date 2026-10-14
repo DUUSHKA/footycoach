@@ -2,7 +2,9 @@ import "server-only";
 import { z } from "zod";
 import { getTechnique } from "@/content";
 import { coachSystemPrompt } from "@/lib/engine/chat/coachPrompt";
-import { chatText, type ChatTurn } from "@/lib/engine/chat/providers";
+import { MAX_ASSISTANT_CHARS, MAX_TURNS, MAX_USER_CHARS } from "@/lib/coach/limits";
+import type { ChatTurn } from "@/lib/coach/sendChat";
+import { chatText } from "@/lib/engine/chat/providers";
 import { CHAT_EFFORT, CHAT_MAX_TOKENS, resolveProvider } from "@/lib/engine/config/chat";
 import { ConsistencyResultSchema } from "@/lib/engine/consistency/result";
 import { MeasurementsSchema } from "@/lib/engine/measurementsSchema";
@@ -12,9 +14,6 @@ import { ProfileSchema } from "@/lib/store/schemas";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-const MAX_TURNS = 20;
-const MAX_CHARS = 1000;
-const MAX_ASSISTANT_CHARS = 4000;
 const MAX_BODY_CHARS = 200_000;
 const BAD = { message: "That request wasn't valid." };
 const TOO_LONG = { message: "That message is too long." };
@@ -76,7 +75,7 @@ export async function POST(req: Request): Promise<Response> {
   if (data.turns.some((t) => t.role === "assistant" && t.text.length > MAX_ASSISTANT_CHARS)) {
     return Response.json(BAD, { status: 400 });
   }
-  if (data.turns.some((t) => t.role === "user" && t.text.length > MAX_CHARS)) {
+  if (data.turns.some((t) => t.role === "user" && t.text.length > MAX_USER_CHARS)) {
     return Response.json(TOO_LONG, { status: 400 });
   }
   if (!resolveProvider()) return Response.json(UNAVAILABLE, { status: 503 });

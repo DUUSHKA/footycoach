@@ -20,6 +20,7 @@ type Prepared = { record: AnalysisRecord; proName?: string; blob?: Blob; filenam
 export function ShareButton({ record, proName, storeP }: Props) {
   const [prepared, setPrepared] = useState<Prepared>();
   const [saved, setSaved] = useState<string>();
+  const [saveFailed, setSaveFailed] = useState(false);
   const live = useRef(true);
   const shareable = cardModel(record, undefined, proName) !== null;
 
@@ -62,17 +63,21 @@ export function ShareButton({ record, proName, storeP }: Props) {
   function share() {
     if (!ready?.blob) return;
     setSaved(undefined);
+    setSaveFailed(false);
     // No awaits before shareOrSave reaches navigator.share.
     const { filename } = ready;
     shareOrSave(ready.blob, filename, ready.title).then(
       (result) => {
         if (live.current && result === "saved") setSaved(`Saved ${filename}`);
       },
-      () => undefined,
+      (err) => {
+        if (live.current) setSaveFailed(true);
+        void logCrash(storeP, "share", err);
+      },
     );
   }
 
-  const status = ready?.failed ? "Couldn't create the image." : saved;
+  const status = ready?.failed || saveFailed ? "Couldn't create the image." : saved;
   return (
     <div className={styles.share}>
       <Button variant="secondary" onClick={share} disabled={!ready?.blob}>

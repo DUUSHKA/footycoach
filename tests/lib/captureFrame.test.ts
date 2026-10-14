@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { captureFrame } from "@/lib/video/captureFrame";
 
-const video = (w: number, h: number) => ({ videoWidth: w, videoHeight: h }) as HTMLVideoElement;
+const video = (w: number, h: number) => ({ videoWidth: w, videoHeight: h, readyState: 4 }) as HTMLVideoElement;
 
 function stubCanvas(toDataURL: (type: string, q: number) => string) {
   const drawImage = vi.fn();
@@ -42,5 +42,14 @@ describe("captureFrame", () => {
     vi.restoreAllMocks();
     stubCanvas(() => "data:,");
     expect(await captureFrame(video(640, 480))).toBeNull();
+  });
+});
+
+describe("captureFrame readiness", () => {
+  it("returns null while the video has no current frame data", async () => {
+    stubCanvas(() => "data:image/jpeg;base64,QUJD");
+    const v = { videoWidth: 1280, videoHeight: 720, readyState: 1 } as HTMLVideoElement;
+    expect(await captureFrame(v)).toBeNull();
+    expect(await captureFrame({ ...v, readyState: 2 } as HTMLVideoElement)).not.toBeNull();
   });
 });

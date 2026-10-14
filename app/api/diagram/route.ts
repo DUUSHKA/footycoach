@@ -1,5 +1,7 @@
 import "server-only";
 import { z } from "zod";
+import { getTechnique } from "@/content";
+import { MAX_FRAME_BASE64 } from "@/lib/coach/limits";
 import { DiagramSchema, diagramSystemPrompt, diagramUserText } from "@/lib/engine/chat/diagram";
 import { chatJson } from "@/lib/engine/chat/providers";
 import { DIAGRAM_MAX_TOKENS, resolveProvider } from "@/lib/engine/config/chat";
@@ -7,9 +9,8 @@ import { DIAGRAM_MAX_TOKENS, resolveProvider } from "@/lib/engine/config/chat";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-const MAX_BASE64 = 300 * 1024;
 // The frame plus a small JSON envelope; anything larger is not a legitimate request.
-const MAX_BODY_CHARS = MAX_BASE64 + 20_000;
+const MAX_BODY_CHARS = MAX_FRAME_BASE64 + 20_000;
 const BAD = { message: "That request wasn't valid." };
 const NOT_JPEG = { message: "That image isn't supported." };
 const TOO_BIG = { message: "That frame is too large." };
@@ -37,9 +38,12 @@ export async function POST(req: Request): Promise<Response> {
   if (!parsed.success) return Response.json(BAD, { status: 400 });
   const { image, ...input } = parsed.data;
   if (image.mediaType !== "image/jpeg") return Response.json(NOT_JPEG, { status: 400 });
-  if (image.base64.length > MAX_BASE64) return Response.json(TOO_BIG, { status: 413 });
+  if (image.base64.length > MAX_FRAME_BASE64) return Response.json(TOO_BIG, { status: 413 });
   if (!/^[A-Za-z0-9+/]+={0,2}$/.test(image.base64)) return Response.json(NOT_JPEG, { status: 400 });
-  const text = diagramUserText(input);
+  // The browser's phase names are untrusted: keep only the technique's own phases (at most 12).
+  const phases = new Set(getTechnique(input.techniqueId)?.phases);
+  const phaseScores = Object.fromEntries(Object.entries(input.phaseScores).filter(([name]) => phases.has(name)).slice(0, 12));
+  const text = diagramUserText({ ...input, phaseScores });
   if (!text) return Response.json(BAD, { status: 400 });
   if (!resolveProvider()) return Response.json(UNAVAILABLE, { status: 503 });
 

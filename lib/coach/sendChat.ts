@@ -1,4 +1,6 @@
 // Browser side of the coach chat: posts the stored outcome and the conversation to /api/chat.
+import { MAX_ASSISTANT_CHARS, MAX_TURNS } from "./limits";
+
 export type ChatTurn = { role: "user" | "assistant"; text: string };
 
 export type ChatRequest = {
@@ -11,11 +13,8 @@ export type ChatRequest = {
 
 export type ChatResult = { ok: true; reply: string } | { ok: false; message: string; status?: number };
 
-const MAX_TURNS = 20;
 const LOST = "Connection lost. Try again.";
 const UNAVAILABLE = "The coach isn't available right now. Try again later.";
-
-const MAX_ASSISTANT_CHARS = 4000;
 
 /** At most 20 turns: the first user message plus the newest ones, starting with an assistant turn so roles alternate. */
 export function trimTurns(turns: ChatTurn[]): ChatTurn[] {
