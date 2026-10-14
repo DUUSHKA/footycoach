@@ -17,6 +17,10 @@ export function getTechnique(id: string): Technique | undefined {
   return techniquesById.get(id);
 }
 
+export function listTechniques(): Technique[] {
+  return contentBundle.techniques;
+}
+
 export function getPlayer(id: string): Player | undefined {
   return playersById.get(id);
 }

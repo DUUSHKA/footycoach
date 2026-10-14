@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { getPlayer, getPros, getTechnique } from "@/content";
+import { getPlayer, getPros, getTechnique, listTechniques } from "@/content";
 import { ClipManifestSchema, type ClipManifest } from "@/eval/manifest.schema";
 import { withOverrides } from "@/lib/engine/config/models";
 import { generateJson } from "@/lib/engine/gemini";
@@ -91,7 +91,7 @@ export interface EvalClipDeps {
 const defaultDeps: EvalClipDeps = {
   runAnalysis,
   generate: generateJson,
-  content: { getTechnique, getPros, getPlayer },
+  content: { getTechnique, getPros, getPlayer, listTechniques },
 };
 
 export async function evalClip(

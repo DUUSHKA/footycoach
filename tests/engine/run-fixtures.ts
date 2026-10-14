@@ -1,4 +1,4 @@
-/** Shared fakes for the runAnalysis tests (single and consistency). */
+/** Shared fakes for the runAnalysis tests (single, consistency and sequence). */
 import { vi } from "vitest";
 import type { Player, Pro, Technique } from "@/content/schema";
 import type { ConsistencyResult } from "@/lib/engine/consistency/result";
@@ -6,6 +6,7 @@ import { ENGINE_CONFIG } from "@/lib/engine/config/models";
 import type { GenerateArgs, GenerateResult } from "@/lib/engine/gemini";
 import { proScoresCheck, slowMoCheck, wrongTechniqueCheck } from "@/lib/engine/prechecks";
 import type { AnalysisOutcome, SingleResult, StoredResult } from "@/lib/engine/result";
+import type { SequenceResult } from "@/lib/engine/sequence/result";
 import type { AnalyzeInput, RunDeps } from "@/lib/engine/run";
 import type { Measurements } from "@/lib/measure/types";
 
@@ -33,6 +34,10 @@ export const pro = (id: string, playerId: string): Pro => ({
 export const players: Player[] = [
   { id: "ronaldo", name: "Cristiano Ronaldo", short: "CR7", gender: "m" },
   { id: "messi", name: "Lionel Messi", short: "Messi", gender: "m" },
+];
+export const catalogue: Technique[] = [
+  technique,
+  { ...technique, id: "elastico", name: "Elastico", category: "dribbling" },
 ];
 export const twoPros = [pro("ronaldo_power", "ronaldo"), pro("messi_curl", "messi")];
 
@@ -98,17 +103,19 @@ export function setup(canned: Canned = {}, opts: { pros?: Pro[]; config?: RunDep
     return responses.main;
   }) as unknown as RunDeps["generate"];
   const getPros = vi.fn(() => ({ pros: opts.pros ?? twoPros, fallback: false }));
+  const getTechnique = vi.fn((id: string) => (id === technique.id ? technique : undefined));
   const deps: RunDeps = {
     generate,
     config: opts.config ?? ENGINE_CONFIG,
     content: {
-      getTechnique: (id: string) => (id === technique.id ? technique : undefined),
+      getTechnique,
       getPros,
       getPlayer: (id: string) => players.find((p) => p.id === id),
+      listTechniques: () => catalogue,
     },
   };
   const mainCall = () => calls.find((c) => c.model === deps.config.main.id);
-  return { deps, calls, mainCall, getPros };
+  return { deps, calls, mainCall, getPros, getTechnique };
 }
 
 export const input = (over: Partial<AnalyzeInput> = {}): AnalyzeInput => ({
@@ -146,3 +153,28 @@ export const consistencyResult = (over: Partial<ConsistencyResult> = {}): Consis
 
 /** Narrow a runAnalysis outcome to single-rep; the tests calling it ran mode "single". */
 export const single = (o: AnalysisOutcome<unknown>): AnalysisOutcome<StoredResult> => o as AnalysisOutcome<StoredResult>;
+
+export const sequenceResult = (over: Partial<SequenceResult> = {}): SequenceResult => ({
+  skills: [
+    {
+      techniqueId: "power_shot",
+      startTime: "0:01.0",
+      endTime: "0:02.0",
+      score: 70,
+      quality: "decent",
+      keyObservation: "a",
+      improvement: "b",
+      phaseScores: { approach: 70, execution: 70, followThrough: 70, bodyShape: 70, timing: 70 },
+    },
+  ],
+  transitions: [],
+  overallScore: 68,
+  sequenceRating: "competent",
+  flowAnalysis: "",
+  strengths: [],
+  improvements: [],
+  coachSummary: "",
+  confidenceScore: 80,
+  confidenceReason: "clear view",
+  ...over,
+});

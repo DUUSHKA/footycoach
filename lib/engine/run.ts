@@ -1,5 +1,5 @@
 import "server-only";
-import type { getPlayer, getPros, getTechnique } from "@/content";
+import type { getPlayer, getPros, getTechnique, listTechniques } from "@/content";
 import { fpsForClip } from "@/lib/engine/config/fps";
 import type { ENGINE_CONFIG } from "@/lib/engine/config/models";
 import type { GenerateArgs, generateJson, GenerateResult, Usage } from "@/lib/engine/gemini";
@@ -15,6 +15,7 @@ import {
   type WrongTechniqueResult,
 } from "@/lib/engine/prechecks";
 import { buildPrompt, type PromptCtx } from "@/lib/engine/prompts/single";
+import { SEQUENCE_TECHNIQUE } from "@/lib/engine/sequence/result";
 import type { Measurements } from "@/lib/measure/types";
 import type { Profile } from "@/lib/store/types";
 
@@ -27,12 +28,19 @@ export interface AnalyzeInput {
   measurements: Measurements | null;
   profile?: Profile;
   previous?: PromptCtx["previous"];
+  /** Sequence mode only: the player's ordered technique ids. */
+  hints?: string[];
 }
 
 export interface RunDeps {
   generate: typeof generateJson;
   config: typeof ENGINE_CONFIG;
-  content: { getTechnique: typeof getTechnique; getPros: typeof getPros; getPlayer: typeof getPlayer };
+  content: {
+    getTechnique: typeof getTechnique;
+    getPros: typeof getPros;
+    getPlayer: typeof getPlayer;
+    listTechniques: typeof listTechniques;
+  };
 }
 
 export interface RunOutput {
@@ -69,8 +77,15 @@ export async function runAnalysis(input: AnalyzeInput, deps: RunDeps): Promise<R
     return r;
   }
 
-  const technique = deps.content.getTechnique(input.techniqueId);
+  // Sequence mode has no chosen technique: a placeholder stands in and the whole catalogue goes into the prompt.
+  const technique = mode.needsTechnique ? deps.content.getTechnique(input.techniqueId) : SEQUENCE_TECHNIQUE;
   if (!technique) return done({ status: "error", message: "Unknown technique." });
+  const sequence: PromptCtx["sequence"] = mode.needsTechnique
+    ? undefined
+    : {
+        catalogue: deps.content.listTechniques().map(({ id, name, category }) => ({ id, name, category })),
+        hints: input.hints ?? [],
+      };
 
   const level = input.profile?.level ?? "intermediate";
   const { pros } = mode.usesPros
@@ -83,6 +98,7 @@ export async function runAnalysis(input: AnalyzeInput, deps: RunDeps): Promise<R
     level,
     previous: input.previous,
     measurements: mode.usesMeasurements ? input.measurements : null,
+    sequence,
   };
 
   // Pre-checks: parallel, precheck model, always static video, no fps. A failure counts as no signal.
@@ -146,7 +162,7 @@ export async function runAnalysis(input: AnalyzeInput, deps: RunDeps): Promise<R
   }
 
   if (preFlagged && wrong) {
-    if (main.value.wrongTechniqueDetected) {
+    if ((main.value as { wrongTechniqueDetected?: unknown }).wrongTechniqueDetected === true) {
       return done({
         status: "wrongTechnique",
         detected: wrong.detectedTechnique,
@@ -160,7 +176,7 @@ export async function runAnalysis(input: AnalyzeInput, deps: RunDeps): Promise<R
   }
 
   const raw = mode.beforePostProcess ? mode.beforePostProcess(main.value, technique) : main.value;
-  const outcome = mode.postProcess(raw, { techniqueId: input.techniqueId, level });
+  const outcome = mode.postProcess(raw, { techniqueId: technique.id, level });
   mode.attach?.(outcome, { proScores: proScores?.scores ?? null, matchedProId, measurements: base.measurements });
   return done(outcome);
 }

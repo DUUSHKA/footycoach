@@ -67,8 +67,29 @@ describe("POST /api/analyze", () => {
     runAnalysis.mockResolvedValue({ outcome: { status: "error", message: "x" }, usage: {}, calls: 0, signals: {}, diagnostics: [] });
     expect((await post({ ...valid, mode: "consistency" })).status).toBe(200);
     expect(runAnalysis.mock.calls[0][0]).toMatchObject({ mode: "consistency" });
-    expect((await post({ ...valid, mode: "sequence" })).status).toBe(400);
+    expect((await post({ ...valid, mode: "shot" })).status).toBe(400);
     expect(runAnalysis).toHaveBeenCalledTimes(1);
+  });
+
+  describe("sequence mode", () => {
+    const seq = { ...valid, mode: "sequence", techniqueId: "sequence" };
+    const resolved = { outcome: { status: "error", message: "x" }, usage: {}, calls: 0, signals: {}, diagnostics: [] };
+
+    it("accepts the sequence id with known hints and passes them on", async () => {
+      runAnalysis.mockResolvedValue(resolved);
+      const hints = ["inside_foot_curl", "inside_foot_curl"];
+      expect((await post({ ...seq, hints })).status).toBe(200);
+      expect(runAnalysis.mock.calls[0][0]).toMatchObject({ mode: "sequence", techniqueId: "sequence", hints });
+      expect(runAnalysis.mock.calls[0][1].content).toHaveProperty("listTechniques");
+      expect((await post(seq)).status).toBe(200);
+    });
+
+    it("400s for an unknown hint, 9 hints, or another techniqueId", async () => {
+      expect((await post({ ...seq, hints: ["not_a_technique"] })).status).toBe(400);
+      expect((await post({ ...seq, hints: Array(9).fill("inside_foot_curl") })).status).toBe(400);
+      expect((await post({ ...seq, techniqueId: "inside_foot_curl" })).status).toBe(400);
+      expect(runAnalysis).not.toHaveBeenCalled();
+    });
   });
 
   it("400s on invalid JSON", async () => {

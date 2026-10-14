@@ -98,11 +98,12 @@ export const SEQUENCE_MODE: ModeConfig<SequenceResult, AnalysisOutcome<StoredSeq
   needsTechnique: false,
 };
 
-export type ModeId = "single" | "consistency";
-export type AnyOutcome = AnalysisOutcome<StoredResult | StoredConsistencyResult>;
-/** A mode as runAnalysis sees it: only the wrong-technique flag of the raw result is read. */
-export type RunMode = ModeConfig<{ wrongTechniqueDetected: boolean }, AnyOutcome>;
+export type ModeId = "single" | "consistency" | "sequence";
+export type AnyOutcome = AnalysisOutcome<StoredResult | StoredConsistencyResult | StoredSequenceResult>;
+/** A mode as runAnalysis sees it: the raw result is opaque (the wrong-technique flag is read defensively). */
+export type RunMode = ModeConfig<object, AnyOutcome>;
 
 export function modeConfig(mode: ModeId): RunMode {
-  return mode === "consistency" ? CONSISTENCY_MODE : SINGLE_MODE;
+  if (mode === "sequence") return SEQUENCE_MODE as RunMode;
+  return mode === "consistency" ? (CONSISTENCY_MODE as RunMode) : (SINGLE_MODE as RunMode);
 }
