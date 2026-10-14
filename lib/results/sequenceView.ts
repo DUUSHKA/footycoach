@@ -65,7 +65,8 @@ export function toSequenceView(record: AnalysisRecord): SequenceView | null {
   const stored = asStored(record);
   if (!stored) return null;
   const r = stored.result;
-  const weakest = weakestIndex(r.skills);
+  // Ruling 5a-4: a weakest technique only exists when two or more were detected.
+  const weakest = r.skills.length >= 2 ? weakestIndex(r.skills) : -1;
   const techniques: SequenceTechniqueView[] = r.skills.map((s, i) => {
     const tech = techniqueIndex.find((t) => t.id === s.techniqueId);
     return {

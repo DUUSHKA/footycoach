@@ -141,6 +141,14 @@ it("marks the weakest technique as a fix marker", async () => {
   expect(video.currentTime).toBe(5);
 });
 
+it("gives a single detected technique a contact marker, not a fix", async () => {
+  const id = await save(sequenceOk({ skills: sequence().skills.slice(0, 1), transitions: [] }), { video: true });
+  const { container } = render(<ResultsView id={id} storeP={storeP} />);
+  await screen.findByRole("heading", { name: SUMMARY });
+  loadMetadata(container);
+  expect(screen.getByRole("button", { name: "Inside Foot Curl" }).className).not.toMatch(/fix/);
+});
+
 it("hides the transitions list when there are none", async () => {
   const id = await save(sequenceOk({ skills: sequence().skills.slice(0, 1), transitions: [] }));
   render(<ResultsView id={id} storeP={storeP} />);

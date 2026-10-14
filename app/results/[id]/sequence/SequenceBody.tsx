@@ -38,7 +38,7 @@ export function SequenceBody({ view, techniqueName, videoUrl }: Props) {
         <>
           <Replay
             src={videoUrl}
-            markers={buildSequenceMarkers(view.techniques, duration)}
+            markers={duration === undefined ? [] : buildSequenceMarkers(view.techniques, duration)}
             playerRef={player}
             onDuration={setDuration}
           />
@@ -55,9 +55,7 @@ export function SequenceBody({ view, techniqueName, videoUrl }: Props) {
           </Card>
           <TechniqueList techniques={view.techniques} seekable={seekable} onSeek={seek} />
           <Transitions transitions={view.transitions} />
-          <div>
-            <StrengthsImprove strengths={view.strengths} improvements={view.improvements} />
-          </div>
+          <StrengthsImprove strengths={view.strengths} improvements={view.improvements} />
         </>
       )}
     </div>

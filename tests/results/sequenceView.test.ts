@@ -62,6 +62,13 @@ describe("toSequenceView", () => {
     expect(v.techniques.map((t) => t.weakest)).toEqual([true, undefined, undefined]);
   });
 
+  it("marks no weakest technique and no fix marker when only one is detected", () => {
+    const v = toSequenceView(rec(sequenceOk({ skills: sequence().skills.slice(1, 2), transitions: [] })))!;
+    expect(v.techniques).toHaveLength(1);
+    expect(v.techniques[0].weakest).toBeUndefined();
+    expect(buildSequenceMarkers(v.techniques, 9)).toEqual([{ id: "skill-1", timeSec: 3, label: "Shoulder Drop", kind: "contact" }]);
+  });
+
   it("carries the refilm reason and at most four tips", () => {
     const v = toSequenceView(rec(sequenceRefilm()))!;
     expect(v.status).toBe("refilm");
