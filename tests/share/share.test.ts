@@ -59,14 +59,22 @@ it("reads the palette from the colour tokens", () => {
   el.remove();
 });
 
+it("falls back to default colours when a token is empty", () => {
+  const el = document.createElement("div");
+  document.body.append(el);
+  expect(readPalette(el).accent).toMatch(/^#/);
+  el.remove();
+});
+
 it("draws the technique, score and wordmark", () => {
   const texts: string[] = [];
+  const widths: Record<string, number | undefined> = {};
   const arcs: number[] = [];
   const ctx = new Proxy(
     {},
     {
       get: (_t, prop) =>
-        prop === "fillText" ? (s: string) => texts.push(s) : prop === "arc" ? (...a: number[]) => arcs.push(a[4]) : () => {},
+        prop === "fillText" ? (s: string, _x: number, _y: number, w?: number) => (texts.push(s), (widths[s] = w)) : prop === "arc" ? (...a: number[]) => arcs.push(a[4]) : () => {},
       set: () => true,
     },
   ) as unknown as CanvasRenderingContext2D;
@@ -78,6 +86,8 @@ it("draws the technique, score and wordmark", () => {
   expect(texts).toContain("FootyCoach");
   expect(texts).toContain("Closest to Messi");
   expect(texts).toContain("K · Elite");
+  expect(widths[model.technique]).toBeGreaterThan(0);
+  expect(widths["K · Elite"]).toBeGreaterThan(0);
   expect(arcs[1]).toBeCloseTo(-Math.PI / 2 + Math.PI);
 });
 

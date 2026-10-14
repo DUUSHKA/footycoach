@@ -12,11 +12,21 @@ const TOKENS: [keyof Palette, string][] = [
   ["border", "--color-border"],
 ];
 
+// Used only when a token cannot be read (e.g. the stylesheet is not applied).
+const FALLBACK_PALETTE: Palette = {
+  bg: "#f7f8f7",
+  surface: "#ffffff",
+  text: "#111714",
+  muted: "#5f6b65",
+  accent: "#1F7A4D",
+  border: "#dde2df",
+};
+
 const FALLBACK_FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 export function readPalette(el: Element = document.documentElement): Palette {
   const css = getComputedStyle(el);
-  return Object.fromEntries(TOKENS.map(([key, name]) => [key, css.getPropertyValue(name).trim()])) as Palette;
+  return Object.fromEntries(TOKENS.map(([key, name]) => [key, css.getPropertyValue(name).trim() || FALLBACK_PALETTE[key]])) as Palette;
 }
 
 export function readFont(el: Element = document.documentElement): string {
@@ -32,10 +42,11 @@ export function drawCard(
 ): void {
   const u = size / 1080;
   const cx = size / 2;
-  const text = (s: string, y: number, px: number, color: string, weight = "400") => {
+  const text = (s: string, y: number, px: number, color: string, weight = "400", fit = false) => {
     ctx.fillStyle = color;
     ctx.font = `${weight} ${Math.round(px * u)}px ${font}`;
-    ctx.fillText(s, cx, y * u);
+    if (fit) ctx.fillText(s, cx, y * u, size - 120 * u);
+    else ctx.fillText(s, cx, y * u);
   };
 
   ctx.fillStyle = palette.bg;
@@ -46,7 +57,7 @@ export function drawCard(
 
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  text(model.technique, 150, 64, palette.text, "700");
+  text(model.technique, 150, 64, palette.text, "700", true);
 
   const ringY = 480 * u;
   const radius = 220 * u;
@@ -66,8 +77,8 @@ export function drawCard(
   text(model.scoreText, 480, 180, palette.text, "700");
 
   if (model.tierLabel) text(model.tierLabel, 790, 56, palette.accent, "700");
-  if (model.subtitle) text(model.subtitle, 860, 40, palette.muted);
-  text(model.nameLine, 930, 40, palette.text);
+  if (model.subtitle) text(model.subtitle, 860, 40, palette.muted, "400", true);
+  text(model.nameLine, 930, 40, palette.text, "400", true);
   text(model.dateLine, 985, 32, palette.muted);
   text("FootyCoach", 1038, 30, palette.accent, "700");
 }

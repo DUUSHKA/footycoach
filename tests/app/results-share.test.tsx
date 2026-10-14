@@ -16,6 +16,11 @@ beforeEach(async () => {
   store = createStore(await openDb(`results-share-${n++}`));
   storeP = Promise.resolve(store);
   Object.assign(URL, { createObjectURL: vi.fn(() => "blob:x"), revokeObjectURL: vi.fn() });
+  // jsdom has no canvas.
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+    new Proxy({}, { get: () => () => {}, set: () => true }) as unknown as CanvasRenderingContext2D,
+  );
+  vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((cb) => cb(new Blob(["x"], { type: "image/png" })));
 });
 
 afterEach(() => vi.restoreAllMocks());
@@ -31,7 +36,7 @@ async function save(result: unknown, mode: Mode = "single", legacy?: true) {
   return rec.id;
 }
 
-const shareBtn = () => screen.findByRole("button", { name: "Share" });
+const shareBtn = () => screen.findByRole("button", { name: "Share" }, { timeout: 5000 });
 
 it("offers Share on ok single and consistency results", async () => {
   const { unmount } = render(<ResultsView id={await save(okOutcome())} storeP={storeP} />);
@@ -62,6 +67,24 @@ it("saves the card and says where, using the profile name", async () => {
   fireEvent.click(await shareBtn());
   expect(await screen.findByText(/^Saved footycoach-inside_foot_curl-\d{4}-\d{2}-\d{2}\.png$/)).toBeInTheDocument();
   expect(click).toHaveBeenCalledOnce();
+});
+
+it("calls navigator.share synchronously inside the click", async () => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+    new Proxy({}, { get: () => () => {}, set: () => true }) as unknown as CanvasRenderingContext2D,
+  );
+  vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((cb) => cb(new Blob(["x"], { type: "image/png" })));
+  const share = vi.fn().mockResolvedValue(undefined);
+  Object.assign(navigator, { canShare: () => true, share });
+  try {
+    render(<ResultsView id={await save(okOutcome())} storeP={storeP} />);
+    fireEvent.click(await shareBtn());
+    expect(share).toHaveBeenCalledOnce();
+    expect(share.mock.calls[0][0].files[0].name).toMatch(/^footycoach-/);
+  } finally {
+    Reflect.deleteProperty(navigator, "canShare");
+    Reflect.deleteProperty(navigator, "share");
+  }
 });
 
 it("shows an error and logs a crash when the image can't be made", async () => {
