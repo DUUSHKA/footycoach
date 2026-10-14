@@ -3,14 +3,18 @@ import styles from "./sections.module.css";
 
 type Props = {
   techniqueId: string;
-  /** Set for a consistency record so "Film again" opens the analyse screen in that mode. */
-  mode?: "consistency";
+  /** Set for a consistency or sequence record so "Film again" opens the analyse screen in that mode. */
+  mode?: "consistency" | "sequence";
   refilm: { reason: string; filmingTips: string[] };
   onShowAnyway?: () => void;
 };
 
 export function RefilmCard({ techniqueId, mode, refilm, onShowAnyway }: Props) {
-  const href = `/analyze?technique=${encodeURIComponent(techniqueId)}${mode ? `&mode=${mode}` : ""}`;
+  // A sequence clip has no single technique to preselect.
+  const href =
+    mode === "sequence"
+      ? "/analyze?mode=sequence"
+      : `/analyze?technique=${encodeURIComponent(techniqueId)}${mode ? `&mode=${mode}` : ""}`;
   return (
     <Card>
       <div className={styles.stack}>

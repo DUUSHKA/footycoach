@@ -1,5 +1,6 @@
 import type { AnalysisOutcome, SingleResult } from "@/lib/engine/result";
 import type { StoredConsistencyResult } from "@/lib/engine/consistency/result";
+import type { StoredSequenceResult } from "@/lib/engine/sequence/result";
 import type { Measurements } from "@/lib/measure/types";
 
 export const single = (over: Partial<SingleResult> = {}): SingleResult => ({
@@ -92,4 +93,39 @@ export const consistencyRefilm = (): AnalysisOutcome<StoredConsistencyResult> =>
   reason: "The reps were hard to tell apart.",
   filmingTips: ["Pause between reps"],
   result: consistency({ confidenceScore: 42 }),
+});
+
+const phases = (n: number) => ({ approach: n, execution: n + 1, followThrough: n + 2, bodyShape: n + 3, timing: n + 4 });
+
+export const sequence = (over: Partial<StoredSequenceResult> = {}): StoredSequenceResult => ({
+  skills: [
+    { techniqueId: "inside_foot_curl", startTime: "0:01.0", endTime: "0:02.5", score: 74, quality: "clean", keyObservation: "Wrapped the foot round the ball", improvement: "Open the hips earlier", phaseScores: phases(40) },
+    { techniqueId: "shoulder_drop", startTime: "0:03.0", endTime: "0:04.5", score: 52, quality: "rough", keyObservation: "Drop was too small", improvement: "Sell the fake with the shoulder", phaseScores: phases(30) },
+    { techniqueId: "driven_curl", startTime: "0:05.0", endTime: "0:06.5", score: 66, quality: "decent", keyObservation: "Good contact through the ball", improvement: "Land on the striking foot", phaseScores: phases(35) },
+  ],
+  transitions: [
+    { fromSkill: 1, toSkill: 2, quality: "smooth", score: 71, observation: "Quick reset after the curl" },
+    { fromSkill: 2, toSkill: 3, quality: "hesitant", score: 55, observation: "Paused before the strike" },
+  ],
+  overallScore: 64,
+  sequenceRating: "competent",
+  flowAnalysis: "The chain holds together until the last link.",
+  strengths: ["Clean first touch"],
+  improvements: ["Keep the tempo up"],
+  coachSummary: "A solid run of three moves.",
+  confidenceScore: 82,
+  confidenceReason: "Whole body in frame",
+  ...over,
+});
+
+export const sequenceOk = (over: Partial<StoredSequenceResult> = {}): AnalysisOutcome<StoredSequenceResult> => ({
+  status: "ok",
+  result: sequence(over),
+});
+
+export const sequenceRefilm = (): AnalysisOutcome<StoredSequenceResult> => ({
+  status: "refilm",
+  reason: "The ball left the frame.",
+  filmingTips: ["Film side-on at waist height, 3–5 m away.", "Film in good light."],
+  result: sequence({ confidenceScore: 40 }),
 });

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { loadProsForCategory, techniqueIndex } from "@/content/client";
 import { previousScored } from "@/lib/progress/score";
 import { toConsistencyView, type ConsistencyView } from "@/lib/results/consistencyView";
+import { toSequenceView, type SequenceView } from "@/lib/results/sequenceView";
 import { toView, type ResultsView } from "@/lib/results/view";
 import type { Store } from "@/lib/store/store";
 import type { AnalysisRecord } from "@/lib/store/types";
@@ -16,10 +17,18 @@ export type ResultsData =
   | { kind: "missing" }
   | ({ kind: "ready"; record: AnalysisRecord; techniqueName: string; videoUrl?: string; pro?: ProLine; outcome?: unknown } & ModeView);
 
-type ModeView = { mode: "single"; view: ResultsView } | { mode: "consistency"; view: ConsistencyView };
+type ModeView =
+  | { mode: "single"; view: ResultsView }
+  | { mode: "consistency"; view: ConsistencyView }
+  | { mode: "sequence"; view: SequenceView };
 
 /** Picks the adapter for the record's mode; the previous record is always of the same mode. */
 function viewOf(record: AnalysisRecord, previous?: AnalysisRecord): ModeView | null {
+  if (record.mode === "sequence") {
+    // Sequence results have no delta, so no previous record is needed.
+    const view = toSequenceView(record);
+    return view && { mode: "sequence", view };
+  }
   if (record.mode === "consistency") {
     const view = toConsistencyView(record, previous);
     return view && { mode: "consistency", view };
@@ -69,7 +78,10 @@ export function useResultsData(
       const store = await storeP;
       const record = await store.analyses.get(id);
       if (!record) return live && setData({ kind: "missing" });
-      const history = await optional("history", () => store.analyses.list({ techniqueId: record.techniqueId }));
+      const sequence = record.mode === "sequence";
+      const history = sequence
+        ? undefined
+        : await optional("history", () => store.analyses.list({ techniqueId: record.techniqueId }));
       const previous = history ? previousScored(history, record)?.record : undefined;
       const modeView = viewOf(record, previous);
       if (!modeView) return live && setData({ kind: "missing" });
@@ -79,7 +91,9 @@ export function useResultsData(
       const pro = proId ? await optional("pro", () => findPro(record.techniqueId, proId, loadPros)) : undefined;
       if (!live) return;
       if (blob) videoUrl = URL.createObjectURL(blob);
-      const techniqueName = techniqueIndex.find((t) => t.id === record.techniqueId)?.name ?? "Analysis";
+      const techniqueName = sequence
+        ? "Sequence"
+        : (techniqueIndex.find((t) => t.id === record.techniqueId)?.name ?? "Analysis");
       setData({ kind: "ready", record, ...modeView, techniqueName, videoUrl, pro, outcome: record.legacy ? undefined : record.result });
     })().catch((err) => {
       console.error(err);
