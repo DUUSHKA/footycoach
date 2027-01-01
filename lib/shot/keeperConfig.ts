@@ -1,5 +1,5 @@
 // Browser-safe: no server-only imports.
-// Keeper-simulation and shot-speed constants. Konrad tunes these; tests pin the formula, not their realism.
+// Keeper-simulation and shot-speed constants. Tuned by hand; tests pin the formula, not their realism.
 import type { Zone } from "./ids";
 
 export type KeeperLevel = {

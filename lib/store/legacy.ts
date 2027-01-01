@@ -1,4 +1,4 @@
-// Import of the old app's localStorage dump (see old-app-patch/exportLegacy.ts).
+// Import of the old app's localStorage dump (every footycoach_* key as one JSON object).
 //
 // Field mapping (from old/app/lib/storage.ts and old/app/lib/types.ts):
 // - footycoach_gemini_v1  SkillHistory { [skillId]: {score, date, ...}[] }

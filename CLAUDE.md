@@ -1,13 +1,14 @@
 # FootyCoach
 
-AI soccer-coaching web app: a player films a technique, uploads it, and gets a scored biomechanical analysis plus a comparison to professional players. Single user for now (Konrad), run locally and reached from a phone via a fixed ngrok domain.
+AI soccer-coaching web app: a player films a technique, uploads it, and gets a scored biomechanical analysis plus a comparison to professional players. Single user for now, run locally and reached from a phone via a fixed ngrok domain.
 
-This is a from-scratch rewrite. `old/` holds the previous app: read it for reference, never modify it.
+This is a from-scratch rewrite of an earlier version. The old app is not in this repo; `old/` is gitignored, and the few scripts and tests that need it are skipped without it.
 
 ## Docs
 - Design spec: `docs/superpowers/specs/2026-10-04-footycoach-rewrite-design.md`
 - Spec addendum (model selection, input to phase 2): `docs/superpowers/specs/2026-10-04-addendum-model-selection.md`
-- Current plan: `docs/superpowers/plans/2026-10-14-phase5b-shot-analyser.md`
+- Phase plans (all executed; code comments cite their rulings): `docs/superpowers/plans/`
+- Decision records: `docs/decisions/`
 
 ## Stack
 Next.js 16.1.x (App Router), React 19, TypeScript strict, Zod, idb (IndexedDB), Vitest + jsdom + Testing Library, CSS Modules. Node 20+. Developed on Windows / PowerShell.

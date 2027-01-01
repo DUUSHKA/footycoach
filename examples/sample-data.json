@@ -1,0 +1,654 @@
+{
+  "app": "footycoach",
+  "formatVersion": 1,
+  "exportedAt": "2026-12-28T16:00:00.000Z",
+  "profile": {
+    "userId": "local",
+    "schemaVersion": 1,
+    "id": "profile",
+    "name": "Sample player",
+    "foot": "right",
+    "level": "intermediate",
+    "units": "metric",
+    "proGender": "all"
+  },
+  "analyses": [
+    {
+      "userId": "local",
+      "schemaVersion": 1,
+      "id": "sample-1",
+      "mode": "single",
+      "techniqueId": "inside_foot_curl",
+      "level": "intermediate",
+      "result": {
+        "status": "ok",
+        "result": {
+          "wrongTechniqueDetected": false,
+          "wrongTechniqueReason": "",
+          "insufficientEvidence": false,
+          "checklistItemsVisible": 6,
+          "confidenceScore": 82,
+          "confidenceReason": "Sample data: full body and ball in frame throughout.",
+          "overallScore": 58,
+          "phaseScores": {
+            "Plant Foot": 49,
+            "Body Openness": 62,
+            "Inside Foot Contact": 61,
+            "Follow-Through Sweep": 53,
+            "Ball Placement": 64,
+            "Hip Rotation": 59
+          },
+          "contactAt": "0:01.8",
+          "timingAnalysis": {
+            "observation": "The plant foot lands just before the hips start to open.",
+            "score": 55,
+            "tip": "Let the hips open as the plant foot lands."
+          },
+          "ballContact": {
+            "zone": "Lower outside half",
+            "surface": "Inside of the foot",
+            "quality": "clean",
+            "score": 61,
+            "feedback": "Clean strike with enough wrap to bend the ball."
+          },
+          "summary": "Good contact and a full sweep. The plant foot lands a little too close to the ball, which limits how far the hips can open.",
+          "strengths": [
+            "Head stays steady through contact",
+            "Follow-through sweeps across the body"
+          ],
+          "proSimilarities": [
+            "Open body shape before contact"
+          ],
+          "improvements": [
+            {
+              "phase": "Plant Foot",
+              "issue": "Plant foot lands too close to the ball",
+              "fix": "Leave about a foot's width between your plant foot and the ball",
+              "proComparison": "More space at the plant gives the hips room to open",
+              "timestamp": "0:01.6"
+            },
+            {
+              "phase": "Follow-Through Sweep",
+              "issue": "The sweep slows down after contact",
+              "fix": "Keep the leg moving until it crosses your body",
+              "proComparison": "The follow-through finishes across the body",
+              "timestamp": "0:02.1"
+            }
+          ],
+          "bodyMechanics": {
+            "bodyLean": "Slight lean over the ball at contact",
+            "hipRotation": "Hips open late",
+            "armPosition": "Opposite arm out for balance",
+            "headPosition": "Eyes on the ball through contact"
+          },
+          "keyDeltas": [
+            "Plant foot spacing",
+            "Hip rotation speed"
+          ],
+          "replayCues": [
+            {
+              "timestamp": "0:01.6",
+              "label": "Plant",
+              "observation": "Foot lands close to the ball",
+              "tip": "Aim for a wider plant"
+            }
+          ],
+          "whatWouldMake90": "A wider plant with the hips opening earlier, repeated on every rep.",
+          "focusDrill": {
+            "name": "Gate plants",
+            "description": "Place two cones beside the ball and land your plant foot between them.",
+            "reps": "3 x 10"
+          },
+          "personalizedTip": "Slow your last two steps so the plant is deliberate.",
+          "nextStep": "Film five reps in a row and compare the plant foot.",
+          "matchedProId": "messi_curl",
+          "measurements": {
+            "actionTimeSec": 1.8,
+            "torsoLeanSetup": 6,
+            "torsoLeanAction": 14,
+            "torsoLeanFollow": 19,
+            "leftKneeAction": 148,
+            "rightKneeAction": 131,
+            "twistAction": 27,
+            "armSpreadAction": 1.6,
+            "headTiltAction": 9,
+            "framesTracked": 12,
+            "framesTotal": 12
+          }
+        }
+      },
+      "createdAt": "2026-11-30T16:00:00.000Z"
+    },
+    {
+      "userId": "local",
+      "schemaVersion": 1,
+      "id": "sample-2",
+      "mode": "single",
+      "techniqueId": "inside_foot_curl",
+      "level": "intermediate",
+      "result": {
+        "status": "ok",
+        "result": {
+          "wrongTechniqueDetected": false,
+          "wrongTechniqueReason": "",
+          "insufficientEvidence": false,
+          "checklistItemsVisible": 6,
+          "confidenceScore": 82,
+          "confidenceReason": "Sample data: full body and ball in frame throughout.",
+          "overallScore": 61,
+          "phaseScores": {
+            "Plant Foot": 52,
+            "Body Openness": 65,
+            "Inside Foot Contact": 64,
+            "Follow-Through Sweep": 56,
+            "Ball Placement": 67,
+            "Hip Rotation": 62
+          },
+          "contactAt": "0:01.8",
+          "timingAnalysis": {
+            "observation": "The plant foot lands just before the hips start to open.",
+            "score": 58,
+            "tip": "Let the hips open as the plant foot lands."
+          },
+          "ballContact": {
+            "zone": "Lower outside half",
+            "surface": "Inside of the foot",
+            "quality": "clean",
+            "score": 64,
+            "feedback": "Clean strike with enough wrap to bend the ball."
+          },
+          "summary": "Good contact and a full sweep. The plant foot lands a little too close to the ball, which limits how far the hips can open.",
+          "strengths": [
+            "Head stays steady through contact",
+            "Follow-through sweeps across the body"
+          ],
+          "proSimilarities": [
+            "Open body shape before contact"
+          ],
+          "improvements": [
+            {
+              "phase": "Plant Foot",
+              "issue": "Plant foot lands too close to the ball",
+              "fix": "Leave about a foot's width between your plant foot and the ball",
+              "proComparison": "More space at the plant gives the hips room to open",
+              "timestamp": "0:01.6"
+            },
+            {
+              "phase": "Follow-Through Sweep",
+              "issue": "The sweep slows down after contact",
+              "fix": "Keep the leg moving until it crosses your body",
+              "proComparison": "The follow-through finishes across the body",
+              "timestamp": "0:02.1"
+            }
+          ],
+          "bodyMechanics": {
+            "bodyLean": "Slight lean over the ball at contact",
+            "hipRotation": "Hips open late",
+            "armPosition": "Opposite arm out for balance",
+            "headPosition": "Eyes on the ball through contact"
+          },
+          "keyDeltas": [
+            "Plant foot spacing",
+            "Hip rotation speed"
+          ],
+          "replayCues": [
+            {
+              "timestamp": "0:01.6",
+              "label": "Plant",
+              "observation": "Foot lands close to the ball",
+              "tip": "Aim for a wider plant"
+            }
+          ],
+          "whatWouldMake90": "A wider plant with the hips opening earlier, repeated on every rep.",
+          "focusDrill": {
+            "name": "Gate plants",
+            "description": "Place two cones beside the ball and land your plant foot between them.",
+            "reps": "3 x 10"
+          },
+          "personalizedTip": "Slow your last two steps so the plant is deliberate.",
+          "nextStep": "Film five reps in a row and compare the plant foot.",
+          "matchedProId": "messi_curl",
+          "measurements": {
+            "actionTimeSec": 1.8,
+            "torsoLeanSetup": 6,
+            "torsoLeanAction": 14,
+            "torsoLeanFollow": 19,
+            "leftKneeAction": 148,
+            "rightKneeAction": 131,
+            "twistAction": 27,
+            "armSpreadAction": 1.6,
+            "headTiltAction": 9,
+            "framesTracked": 12,
+            "framesTotal": 12
+          }
+        }
+      },
+      "createdAt": "2026-12-04T16:00:00.000Z"
+    },
+    {
+      "userId": "local",
+      "schemaVersion": 1,
+      "id": "sample-3",
+      "mode": "single",
+      "techniqueId": "driven_curl",
+      "level": "intermediate",
+      "result": {
+        "status": "ok",
+        "result": {
+          "wrongTechniqueDetected": false,
+          "wrongTechniqueReason": "",
+          "insufficientEvidence": false,
+          "checklistItemsVisible": 6,
+          "confidenceScore": 82,
+          "confidenceReason": "Sample data: full body and ball in frame throughout.",
+          "overallScore": 55,
+          "phaseScores": {
+            "Run-Up Angle": 46,
+            "Plant Foot": 59,
+            "Instep Contact": 58,
+            "Follow-Through Height": 50,
+            "Ball Trajectory": 61,
+            "Power Generation": 56
+          },
+          "contactAt": "0:01.8",
+          "timingAnalysis": {
+            "observation": "The plant foot lands just before the hips start to open.",
+            "score": 52,
+            "tip": "Let the hips open as the plant foot lands."
+          },
+          "ballContact": {
+            "zone": "Lower outside half",
+            "surface": "Instep",
+            "quality": "clean",
+            "score": 58,
+            "feedback": "Clean strike with enough wrap to bend the ball."
+          },
+          "summary": "Good contact and a full sweep. The plant foot lands a little too close to the ball, which limits how far the hips can open.",
+          "strengths": [
+            "Head stays steady through contact",
+            "Follow-through sweeps across the body"
+          ],
+          "proSimilarities": [
+            "Open body shape before contact"
+          ],
+          "improvements": [
+            {
+              "phase": "Plant Foot",
+              "issue": "Plant foot lands too close to the ball",
+              "fix": "Leave about a foot's width between your plant foot and the ball",
+              "proComparison": "More space at the plant gives the hips room to open",
+              "timestamp": "0:01.6"
+            },
+            {
+              "phase": "Follow-Through Height",
+              "issue": "The sweep slows down after contact",
+              "fix": "Keep the leg moving until it crosses your body",
+              "proComparison": "The follow-through finishes across the body",
+              "timestamp": "0:02.1"
+            }
+          ],
+          "bodyMechanics": {
+            "bodyLean": "Slight lean over the ball at contact",
+            "hipRotation": "Hips open late",
+            "armPosition": "Opposite arm out for balance",
+            "headPosition": "Eyes on the ball through contact"
+          },
+          "keyDeltas": [
+            "Plant foot spacing",
+            "Hip rotation speed"
+          ],
+          "replayCues": [
+            {
+              "timestamp": "0:01.6",
+              "label": "Plant",
+              "observation": "Foot lands close to the ball",
+              "tip": "Aim for a wider plant"
+            }
+          ],
+          "whatWouldMake90": "A wider plant with the hips opening earlier, repeated on every rep.",
+          "focusDrill": {
+            "name": "Gate plants",
+            "description": "Place two cones beside the ball and land your plant foot between them.",
+            "reps": "3 x 10"
+          },
+          "personalizedTip": "Slow your last two steps so the plant is deliberate.",
+          "nextStep": "Film five reps in a row and compare the plant foot.",
+          "measurements": {
+            "actionTimeSec": 1.8,
+            "torsoLeanSetup": 6,
+            "torsoLeanAction": 14,
+            "torsoLeanFollow": 19,
+            "leftKneeAction": 148,
+            "rightKneeAction": 131,
+            "twistAction": 27,
+            "armSpreadAction": 1.6,
+            "headTiltAction": 9,
+            "framesTracked": 12,
+            "framesTotal": 12
+          }
+        }
+      },
+      "createdAt": "2026-12-08T16:00:00.000Z"
+    },
+    {
+      "userId": "local",
+      "schemaVersion": 1,
+      "id": "sample-4",
+      "mode": "single",
+      "techniqueId": "inside_foot_curl",
+      "level": "intermediate",
+      "result": {
+        "status": "ok",
+        "result": {
+          "wrongTechniqueDetected": false,
+          "wrongTechniqueReason": "",
+          "insufficientEvidence": false,
+          "checklistItemsVisible": 6,
+          "confidenceScore": 82,
+          "confidenceReason": "Sample data: full body and ball in frame throughout.",
+          "overallScore": 66,
+          "phaseScores": {
+            "Plant Foot": 57,
+            "Body Openness": 70,
+            "Inside Foot Contact": 69,
+            "Follow-Through Sweep": 61,
+            "Ball Placement": 72,
+            "Hip Rotation": 67
+          },
+          "contactAt": "0:01.8",
+          "timingAnalysis": {
+            "observation": "The plant foot lands just before the hips start to open.",
+            "score": 63,
+            "tip": "Let the hips open as the plant foot lands."
+          },
+          "ballContact": {
+            "zone": "Lower outside half",
+            "surface": "Inside of the foot",
+            "quality": "clean",
+            "score": 69,
+            "feedback": "Clean strike with enough wrap to bend the ball."
+          },
+          "summary": "Good contact and a full sweep. The plant foot lands a little too close to the ball, which limits how far the hips can open.",
+          "strengths": [
+            "Head stays steady through contact",
+            "Follow-through sweeps across the body"
+          ],
+          "proSimilarities": [
+            "Open body shape before contact"
+          ],
+          "improvements": [
+            {
+              "phase": "Plant Foot",
+              "issue": "Plant foot lands too close to the ball",
+              "fix": "Leave about a foot's width between your plant foot and the ball",
+              "proComparison": "More space at the plant gives the hips room to open",
+              "timestamp": "0:01.6"
+            },
+            {
+              "phase": "Follow-Through Sweep",
+              "issue": "The sweep slows down after contact",
+              "fix": "Keep the leg moving until it crosses your body",
+              "proComparison": "The follow-through finishes across the body",
+              "timestamp": "0:02.1"
+            }
+          ],
+          "bodyMechanics": {
+            "bodyLean": "Slight lean over the ball at contact",
+            "hipRotation": "Hips open late",
+            "armPosition": "Opposite arm out for balance",
+            "headPosition": "Eyes on the ball through contact"
+          },
+          "keyDeltas": [
+            "Plant foot spacing",
+            "Hip rotation speed"
+          ],
+          "replayCues": [
+            {
+              "timestamp": "0:01.6",
+              "label": "Plant",
+              "observation": "Foot lands close to the ball",
+              "tip": "Aim for a wider plant"
+            }
+          ],
+          "whatWouldMake90": "A wider plant with the hips opening earlier, repeated on every rep.",
+          "focusDrill": {
+            "name": "Gate plants",
+            "description": "Place two cones beside the ball and land your plant foot between them.",
+            "reps": "3 x 10"
+          },
+          "personalizedTip": "Slow your last two steps so the plant is deliberate.",
+          "nextStep": "Film five reps in a row and compare the plant foot.",
+          "matchedProId": "messi_curl",
+          "measurements": {
+            "actionTimeSec": 1.8,
+            "torsoLeanSetup": 6,
+            "torsoLeanAction": 14,
+            "torsoLeanFollow": 19,
+            "leftKneeAction": 148,
+            "rightKneeAction": 131,
+            "twistAction": 27,
+            "armSpreadAction": 1.6,
+            "headTiltAction": 9,
+            "framesTracked": 12,
+            "framesTotal": 12
+          }
+        }
+      },
+      "createdAt": "2026-12-12T16:00:00.000Z"
+    },
+    {
+      "userId": "local",
+      "schemaVersion": 1,
+      "id": "sample-5",
+      "mode": "consistency",
+      "techniqueId": "inside_foot_curl",
+      "level": "intermediate",
+      "result": {
+        "status": "ok",
+        "result": {
+          "wrongTechniqueDetected": false,
+          "wrongTechniqueReason": "",
+          "confidenceScore": 78,
+          "confidenceReason": "Sample data: all reps in frame.",
+          "repsDetected": 3,
+          "reps": [
+            {
+              "repNumber": 1,
+              "startTime": "0:01.0",
+              "endTime": "0:02.5",
+              "score": 64,
+              "quality": "decent",
+              "keyObservation": "Plant foot drifted wide"
+            },
+            {
+              "repNumber": 2,
+              "startTime": "0:03.0",
+              "endTime": "0:04.5",
+              "score": 76,
+              "quality": "clean",
+              "keyObservation": "Hips opened on time"
+            },
+            {
+              "repNumber": 3,
+              "startTime": "0:05.0",
+              "endTime": "0:06.5",
+              "score": 57,
+              "quality": "rough",
+              "keyObservation": "Leaned back at contact"
+            }
+          ],
+          "consistencyScore": 68,
+          "consistencyRating": "fairly consistent",
+          "bestRep": 2,
+          "worstRep": 3,
+          "whatVaries": [
+            "Plant foot distance"
+          ],
+          "whatStaysSolid": [
+            "Head over the ball"
+          ],
+          "varianceAnalysis": "The plant foot moves when the run-up speeds up.",
+          "coachVerdict": "Same shape each time, but the plant wanders.",
+          "focusDrill": {
+            "name": "Gate plants",
+            "description": "Land your plant foot between two cones.",
+            "reps": "4 x 8"
+          },
+          "nextStep": "Slow the run-up.",
+          "sessionScore": 67
+        }
+      },
+      "createdAt": "2026-12-16T16:00:00.000Z"
+    },
+    {
+      "userId": "local",
+      "schemaVersion": 1,
+      "id": "sample-6",
+      "mode": "shot",
+      "techniqueId": "shot",
+      "level": "intermediate",
+      "result": {
+        "status": "ok",
+        "result": {
+          "ballVisible": true,
+          "contactTime": "0:02.1",
+          "arrivalTime": "0:02.8",
+          "zone": "TR",
+          "zoneEvidence": "net_movement",
+          "shotType": "set_up",
+          "power": 7,
+          "trajectory": "curling_left",
+          "curl": "moderate",
+          "technique": {
+            "approach": "Angled run-up of four steps",
+            "plantFoot": "Beside the ball",
+            "contact": "Struck with the instep",
+            "followThrough": "Landed on the kicking foot",
+            "bodyShape": "Slight lean over the ball"
+          },
+          "shotQuality": 74,
+          "summary": "A well-struck shot into the top corner.",
+          "tips": [
+            "Lock the ankle",
+            "Strike through the middle of the ball"
+          ],
+          "toNextLevel": "Add dip by striking slightly higher on the ball.",
+          "confidenceScore": 81,
+          "confidenceReason": "Sample data: goal and ball in frame throughout.",
+          "mode": "openplay",
+          "distanceM": 16.5,
+          "slowMoFactor": null
+        }
+      },
+      "createdAt": "2026-12-20T16:00:00.000Z"
+    },
+    {
+      "userId": "local",
+      "schemaVersion": 1,
+      "id": "sample-7",
+      "mode": "single",
+      "techniqueId": "inside_foot_curl",
+      "level": "intermediate",
+      "result": {
+        "status": "ok",
+        "result": {
+          "wrongTechniqueDetected": false,
+          "wrongTechniqueReason": "",
+          "insufficientEvidence": false,
+          "checklistItemsVisible": 6,
+          "confidenceScore": 82,
+          "confidenceReason": "Sample data: full body and ball in frame throughout.",
+          "overallScore": 72,
+          "phaseScores": {
+            "Plant Foot": 63,
+            "Body Openness": 76,
+            "Inside Foot Contact": 75,
+            "Follow-Through Sweep": 67,
+            "Ball Placement": 78,
+            "Hip Rotation": 73
+          },
+          "contactAt": "0:01.8",
+          "timingAnalysis": {
+            "observation": "The plant foot lands just before the hips start to open.",
+            "score": 69,
+            "tip": "Let the hips open as the plant foot lands."
+          },
+          "ballContact": {
+            "zone": "Lower outside half",
+            "surface": "Inside of the foot",
+            "quality": "clean",
+            "score": 75,
+            "feedback": "Clean strike with enough wrap to bend the ball."
+          },
+          "summary": "Good contact and a full sweep. The plant foot lands a little too close to the ball, which limits how far the hips can open.",
+          "strengths": [
+            "Head stays steady through contact",
+            "Follow-through sweeps across the body"
+          ],
+          "proSimilarities": [
+            "Open body shape before contact"
+          ],
+          "improvements": [
+            {
+              "phase": "Plant Foot",
+              "issue": "Plant foot lands too close to the ball",
+              "fix": "Leave about a foot's width between your plant foot and the ball",
+              "proComparison": "More space at the plant gives the hips room to open",
+              "timestamp": "0:01.6"
+            },
+            {
+              "phase": "Follow-Through Sweep",
+              "issue": "The sweep slows down after contact",
+              "fix": "Keep the leg moving until it crosses your body",
+              "proComparison": "The follow-through finishes across the body",
+              "timestamp": "0:02.1"
+            }
+          ],
+          "bodyMechanics": {
+            "bodyLean": "Slight lean over the ball at contact",
+            "hipRotation": "Hips open late",
+            "armPosition": "Opposite arm out for balance",
+            "headPosition": "Eyes on the ball through contact"
+          },
+          "keyDeltas": [
+            "Plant foot spacing",
+            "Hip rotation speed"
+          ],
+          "replayCues": [
+            {
+              "timestamp": "0:01.6",
+              "label": "Plant",
+              "observation": "Foot lands close to the ball",
+              "tip": "Aim for a wider plant"
+            }
+          ],
+          "whatWouldMake90": "A wider plant with the hips opening earlier, repeated on every rep.",
+          "focusDrill": {
+            "name": "Gate plants",
+            "description": "Place two cones beside the ball and land your plant foot between them.",
+            "reps": "3 x 10"
+          },
+          "personalizedTip": "Slow your last two steps so the plant is deliberate.",
+          "nextStep": "Film five reps in a row and compare the plant foot.",
+          "matchedProId": "messi_curl",
+          "measurements": {
+            "actionTimeSec": 1.8,
+            "torsoLeanSetup": 6,
+            "torsoLeanAction": 14,
+            "torsoLeanFollow": 19,
+            "leftKneeAction": 148,
+            "rightKneeAction": 131,
+            "twistAction": 27,
+            "armSpreadAction": 1.6,
+            "headTiltAction": 9,
+            "framesTracked": 12,
+            "framesTotal": 12
+          }
+        }
+      },
+      "createdAt": "2026-12-27T16:00:00.000Z"
+    }
+  ],
+  "drills": [],
+  "badges": []
+}

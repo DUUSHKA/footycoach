@@ -1,1 +1,1 @@
-legacy-export.json is synthetic; replace with a trimmed real export from Konrad's phone and re-run tests.
+legacy-export.json is synthetic: made-up data in the old app's localStorage format.
