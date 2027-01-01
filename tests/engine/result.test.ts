@@ -74,7 +74,10 @@ describe("SingleResultSchema", () => {
 });
 
 describe("toResponseJsonSchema", () => {
-  const js = toResponseJsonSchema(SingleResultSchema) as { required: string[] };
+  const js = toResponseJsonSchema(SingleResultSchema) as {
+    required: string[];
+    properties: { phaseScores: { additionalProperties: { type: string; minimum: number; maximum: number } } };
+  };
 
   it("strips $schema, propertyNames and boolean additionalProperties at every depth", () => {
     expect(hasKey(js, "$schema")).toBe(false);
@@ -89,7 +92,7 @@ describe("toResponseJsonSchema", () => {
   });
 
   it("keeps the phaseScores value schema", () => {
-    const ps = (js as any).properties.phaseScores;
+    const ps = js.properties.phaseScores;
     expect(ps.additionalProperties.type).toBe("integer");
     expect(ps.additionalProperties.minimum).toBe(0);
     expect(ps.additionalProperties.maximum).toBe(100);

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
 import { techniqueIndex } from "@/content/client";
 import { drills } from "@/content/drills";
 import { Section } from "@/components/ui";
@@ -31,14 +30,10 @@ export function PlanTab({ storeP, now }: { storeP?: Promise<Store>; now?: Date }
   const completions = useDrillCompletions(storeP);
   const today = now ?? new Date();
   const start = weekStart(today);
-  const startKey = dayKey(start.toISOString());
-  const plan = useMemo(
-    () => weeklyPlan(history.items, drills, techniqueIndex, new Date(`${startKey}T00:00`), prof.profile),
-    [history.items, prof.profile, startKey],
-  );
 
   if (history.failed || prof.failed || completions.failed) return <p role="alert">{STORAGE_UNAVAILABLE}</p>;
   if (history.loading || prof.loading || completions.loading) return null;
+  const plan = weeklyPlan(history.items, drills, techniqueIndex, start, prof.profile);
   const todayKey = dayKey(today.toISOString());
   const nameOf = (id?: string) => techniqueIndex.find((t) => t.id === id)?.name;
 
