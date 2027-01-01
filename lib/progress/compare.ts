@@ -73,7 +73,7 @@ type Side = { phases: { name: string; score: number }[]; strengths: string[]; ne
 function sideOf(record: AnalysisRecord): Side {
   if (record.mode === "consistency" && !record.legacy) {
     const v = toConsistencyView(record);
-    return { phases: [], strengths: v?.whatStaysSolid ?? [], nextStep: v?.nextStep, consistency: v?.score };
+    return { phases: [], strengths: v?.whatStaysSolid ?? [], nextStep: v?.nextStep, consistency: v?.consistency };
   }
   const v = toView(record);
   return { phases: v?.phases ?? [], strengths: v?.strengths ?? [], nextStep: v?.nextStep };

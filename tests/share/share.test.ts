@@ -33,11 +33,11 @@ it("falls back to Player and the record level without a profile", () => {
   expect(cardModel(rec(okOutcome()))!.nameLine).toBe("Player · Beginner");
 });
 
-it("builds a consistency card from the consistency score and rating", () => {
+it("builds a consistency card from the session score, its tier and the rating", () => {
   const m = cardModel(rec(consistencyOk(), "consistency"))!;
-  expect(m.scoreText).toBe("68");
-  expect(m.tierLabel).toBe("Fairly consistent");
-  expect(m.subtitle).toBe("3 reps");
+  expect(m.scoreText).toBe("69");
+  expect(m.tierLabel).toBe("Silver");
+  expect(m.subtitle).toBe("3 reps · Fairly consistent");
 });
 
 it("returns nothing for refilm, legacy or unreadable results", () => {

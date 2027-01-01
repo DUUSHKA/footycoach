@@ -18,7 +18,10 @@ export type RepView = {
 export type ConsistencyView = {
   status: "ok" | "refilm";
   techniqueId: string;
+  /** How good the reps were: the one score used in history, progress and compare. */
   score: number;
+  /** How alike the reps were; `rating` puts it in words. */
+  consistency: number;
   rating: string;
   delta?: number;
   confidence: number;
@@ -42,7 +45,8 @@ function asStored(r: AnalysisRecord): Stored | null {
   if (r.mode !== "consistency" || r.legacy || !isObj(r.result)) return null;
   const o = r.result as { status?: unknown; result?: unknown };
   if (o.status !== "ok" && o.status !== "refilm") return null;
-  if (!isObj(o.result) || typeof o.result.consistencyScore !== "number" || !Array.isArray(o.result.reps)) return null;
+  if (!isObj(o.result) || !Array.isArray(o.result.reps)) return null;
+  if (typeof o.result.sessionScore !== "number" || typeof o.result.consistencyScore !== "number") return null;
   return r.result as Stored;
 }
 
@@ -69,13 +73,14 @@ export function toConsistencyView(record: AnalysisRecord, previous?: AnalysisRec
   const stored = asStored(record);
   if (!stored) return null;
   const r = stored.result;
-  const prev = previous && isComparableConsistency(previous) ? asStored(previous)?.result.consistencyScore : undefined;
+  const prev = previous && isComparableConsistency(previous) ? asStored(previous)?.result.sessionScore : undefined;
   return {
     status: stored.status,
     techniqueId: record.techniqueId,
-    score: r.consistencyScore,
+    score: r.sessionScore,
+    consistency: r.consistencyScore,
     rating: sentence(r.consistencyRating),
-    ...(prev === undefined ? {} : { delta: r.consistencyScore - prev }),
+    ...(prev === undefined ? {} : { delta: r.sessionScore - prev }),
     confidence: r.confidenceScore,
     confidenceReason: r.confidenceReason,
     repsDetected: r.repsDetected,

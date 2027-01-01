@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { scoreOf } from "@/lib/progress/score";
 import { isComparableConsistency, toConsistencyView } from "@/lib/results/consistencyView";
 import { buildRepMarkers } from "@/lib/results/markers";
 import type { AnalysisRecord } from "@/lib/store/types";
@@ -37,7 +38,8 @@ describe("toConsistencyView", () => {
     expect(v).toEqual({
       status: "ok",
       techniqueId: "inside_foot_curl",
-      score: 68,
+      score: 69,
+      consistency: 68,
       rating: "Fairly consistent",
       confidence: 78,
       confidenceReason: "All reps in frame",
@@ -54,6 +56,11 @@ describe("toConsistencyView", () => {
       drill: { name: "Gate plants", description: "Plant between two cones", reps: "4x8" },
       nextStep: "Slow the run-up.",
     });
+  });
+
+  it("shows the same score as history, progress and compare", () => {
+    const r = rec(consistencyOk({ consistencyScore: 40, sessionScore: 83 }));
+    expect(toConsistencyView(r)!.score).toBe(scoreOf(r));
   });
 
   it("sentence-cases every rating and quality", () => {
@@ -76,7 +83,8 @@ describe("toConsistencyView", () => {
 
   it("computes the delta against the previous consistency record only", () => {
     const prev = rec(consistencyOk({ consistencyScore: 60, sessionScore: 90 }), { id: "c0" });
-    expect(toConsistencyView(rec(consistencyOk()), prev)!.delta).toBe(8);
+    // By session score (69 - 90), not consistency score (68 - 60).
+    expect(toConsistencyView(rec(consistencyOk()), prev)!.delta).toBe(-21);
     const single = rec(okOutcome({ overallScore: 50 }), { id: "s0", mode: "single" });
     expect(toConsistencyView(rec(consistencyOk()), single)!.delta).toBeUndefined();
     expect(toConsistencyView(rec(consistencyOk()))!.delta).toBeUndefined();

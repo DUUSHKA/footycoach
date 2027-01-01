@@ -18,6 +18,11 @@ export type CardModel = {
   dateLine: string;
 };
 
+function scoreAndTier(score: number): Pick<CardModel, "scoreText" | "tierLabel"> {
+  const tier = skillTier(score);
+  return { scoreText: String(score), ...(tier ? { tierLabel: TIER_LABELS[tier] } : {}) };
+}
+
 export function cardModel(
   record: AnalysisRecord,
   profile?: Pick<Profile, "name" | "level">,
@@ -32,15 +37,13 @@ export function cardModel(
     const v = toConsistencyView(record);
     if (!v || v.status !== "ok") return null;
     const reps = `${v.repsDetected} ${v.repsDetected === 1 ? "rep" : "reps"}`;
-    return { ...common, scoreText: String(v.score), tierLabel: v.rating, subtitle: reps };
+    return { ...common, ...scoreAndTier(v.score), subtitle: `${reps} · ${v.rating}` };
   }
   const v = toView(record);
   if (!v || v.status !== "ok") return null;
-  const tier = skillTier(v.score);
   return {
     ...common,
-    scoreText: String(v.score),
-    ...(tier ? { tierLabel: TIER_LABELS[tier] } : {}),
+    ...scoreAndTier(v.score),
     subtitle: proName ? `Closest to ${proName}` : "",
   };
 }

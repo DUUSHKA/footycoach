@@ -53,14 +53,15 @@ it("renders the consistency view in order with every field on screen", async () 
   const { container } = render(<ResultsView id={id} storeP={storeP} />);
   const verdict = await screen.findByRole("heading", { name: "Coach's verdict" });
   const list = screen.getByRole("list", { name: "Reps" });
-  const order = [container.querySelector("video")!, screen.getByText("68"), verdict, list, ...SECTIONS.map((name) => screen.getByRole("button", { name }))];
+  const order = [container.querySelector("video")!, screen.getByText("69"), verdict, list, ...SECTIONS.map((name) => screen.getByRole("button", { name }))];
   order.slice(1).forEach((el, i) => before(order[i], el));
   for (const name of SECTIONS) {
     expect(screen.getByRole("button", { name })).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(screen.getByRole("button", { name }));
   }
   const texts = [
-    "Fairly consistent",
+    "Session score",
+    "Consistency 68 · Fairly consistent",
     "78% confidence",
     "All reps in frame",
     "3 reps detected",
@@ -120,7 +121,7 @@ it("marks the weakest rep as a fix marker", async () => {
 });
 
 it("compares with the previous consistency session, not a newer single one", async () => {
-  await save(consistencyOk({ consistencyScore: 60 }));
+  await save(consistencyOk({ consistencyScore: 30, sessionScore: 61 }));
   await save(okOutcome({ overallScore: 90 }), { mode: "single" });
   const id = await save(consistencyOk());
   render(<ResultsView id={id} storeP={storeP} />);
@@ -128,8 +129,8 @@ it("compares with the previous consistency session, not a newer single one", asy
 });
 
 it("skips a repless refilm session when comparing", async () => {
-  await save(consistencyOk({ consistencyScore: 60 }));
-  await save({ status: "refilm", reason: "r", filmingTips: ["t"], result: consistency({ reps: [], repsDetected: 0, consistencyScore: 10 }) });
+  await save(consistencyOk({ consistencyScore: 30, sessionScore: 61 }));
+  await save({ status: "refilm", reason: "r", filmingTips: ["t"], result: consistency({ reps: [], repsDetected: 0, consistencyScore: 10, sessionScore: 0 }) });
   const id = await save(consistencyOk());
   render(<ResultsView id={id} storeP={storeP} />);
   expect(await screen.findByText("+8")).toBeInTheDocument();
@@ -143,7 +144,7 @@ it("shows 1 rep detected in the singular", async () => {
 
 it("compares a single analysis with the previous single one, skipping consistency sessions", async () => {
   await save(okOutcome({ overallScore: 66 }), { mode: "single" });
-  await save(consistencyOk({ consistencyScore: 20 }));
+  await save(consistencyOk({ sessionScore: 20 }));
   const id = await save(okOutcome({ overallScore: 72 }), { mode: "single" });
   render(<ResultsView id={id} storeP={storeP} />);
   expect(await screen.findByText("+6")).toBeInTheDocument();
@@ -160,7 +161,7 @@ it("shows the refilm card first with a consistency film-again link", async () =>
   );
   expect(screen.queryByRole("heading", { name: "Coach's verdict" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Show the analysis anyway" }));
-  before(screen.getByRole("heading", { name: "We couldn't see enough" }), screen.getByText("68"));
+  before(screen.getByRole("heading", { name: "We couldn't see enough" }), screen.getByText("69"));
   expect(screen.getByRole("heading", { name: "Coach's verdict" })).toBeInTheDocument();
 });
 

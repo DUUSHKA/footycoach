@@ -44,7 +44,8 @@ export function ConsistencyBody({ view, techniqueName, videoUrl, badges, coach }
             onDuration={setDuration}
           />
           <div className={own.score}>
-            <ScoreDisplay score={view.score} label={view.rating} delta={view.delta} deltaNote="since last time" confidence={view.confidence} size="hero" />
+            <ScoreDisplay score={view.score} label="Session score" delta={view.delta} deltaNote="since last time" confidence={view.confidence} size="hero" />
+            <p className={shared.text}>{`Consistency ${view.consistency} · ${view.rating}`}</p>
             <NewBadges ids={badges} />
             <p className={shared.muted}>{`${view.repsDetected} ${view.repsDetected === 1 ? "rep" : "reps"} detected`}</p>
             <p className={shared.muted}>{view.confidenceReason}</p>
