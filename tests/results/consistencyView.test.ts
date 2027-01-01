@@ -55,7 +55,21 @@ describe("toConsistencyView", () => {
       coachVerdict: "Same shape, the plant wanders.",
       drill: { name: "Gate plants", description: "Plant between two cones", reps: "4x8" },
       nextStep: "Slow the run-up.",
+      fix: { phase: "Plant Foot", issue: "Your plant foot landed wide on rep 3", fix: "Land it level with the ball" },
+      fixAt: "0:05.0",
     });
+  });
+
+  it("builds the fix for older sessions from what varies and the next step, without repeating the next step", () => {
+    const v = toConsistencyView(rec(consistencyOk({ topFix: undefined })))!;
+    expect(v.fix).toEqual({ phase: "", issue: "Plant foot distance", fix: "Slow the run-up." });
+    expect(v.nextStep).toBe("");
+  });
+
+  it("has no fix when there is nothing to base it on", () => {
+    const blank = { phase: "", issue: " ", fix: "" };
+    expect(toConsistencyView(rec(consistencyOk({ topFix: blank, whatVaries: [] })))!.fix).toBeUndefined();
+    expect(toConsistencyView(rec(consistencyOk({ topFix: undefined, reps: [] })))!.fix).toBeUndefined();
   });
 
   it("shows the same score as history, progress and compare", () => {

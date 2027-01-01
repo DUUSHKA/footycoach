@@ -26,6 +26,7 @@ const result = (over: Partial<ConsistencyResult> = {}): ConsistencyResult => ({
   whatStaysSolid: [],
   varianceAnalysis: "v",
   coachVerdict: "c",
+  topFix: { phase: "p", issue: "i", fix: "f" },
   focusDrill: { name: "n", description: "d", reps: "r" },
   nextStep: "next",
   ...over,

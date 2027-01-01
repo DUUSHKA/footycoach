@@ -144,7 +144,8 @@ export async function runAnalysis(input: AnalyzeInput, deps: RunDeps): Promise<R
   const fixedFps = deps.config.videoProcessing === "fixedFps";
   if (fixedFps) {
     const fps = fpsForClip(input.durationSec, signals.slowMoFactor);
-    signals.fps = mode.minFps === undefined ? fps : Math.max(fps ?? 0, mode.minFps);
+    const floor = Math.max(mode.minFps ?? 0, (mode.minRealFps ?? 0) / (signals.slowMoFactor ?? 1));
+    signals.fps = floor > 0 ? Math.max(fps ?? 0, floor) : fps;
   }
 
   const matchedProId = pickPro(proScores, pros);

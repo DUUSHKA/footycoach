@@ -25,7 +25,7 @@ const SingleStored = SingleResultSchema.extend({
   matchedProId: z.string().optional(),
   measurements: MeasurementsSchema.optional(),
 });
-const ConsistencyStored = ConsistencyResultSchema.extend({ sessionScore: z.number() });
+const ConsistencyStored = ConsistencyResultSchema.partial({ topFix: true }).extend({ sessionScore: z.number() });
 
 const outcome = <R extends z.ZodType>(result: R) => z.object({ status: z.enum(["ok", "refilm"]), result });
 

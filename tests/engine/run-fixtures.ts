@@ -147,6 +147,7 @@ export const consistencyResult = (over: Partial<ConsistencyResult> = {}): Consis
   whatStaysSolid: [],
   varianceAnalysis: "",
   coachVerdict: "",
+  topFix: { phase: "", issue: "", fix: "" },
   focusDrill: { name: "", description: "", reps: "" },
   nextStep: "",
   ...over,

@@ -458,7 +458,7 @@
               "endTime": "0:02.5",
               "score": 64,
               "quality": "decent",
-              "keyObservation": "Plant foot drifted wide"
+              "keyObservation": "Your plant foot landed wide of the ball, so you had to reach for the contact."
             },
             {
               "repNumber": 2,
@@ -466,7 +466,7 @@
               "endTime": "0:04.5",
               "score": 76,
               "quality": "clean",
-              "keyObservation": "Hips opened on time"
+              "keyObservation": "Your plant foot landed level with the ball and your hips opened on time."
             },
             {
               "repNumber": 3,
@@ -474,7 +474,7 @@
               "endTime": "0:06.5",
               "score": 57,
               "quality": "rough",
-              "keyObservation": "Leaned back at contact"
+              "keyObservation": "Your plant foot landed behind the ball and your chest leaned back at contact."
             }
           ],
           "consistencyScore": 68,
@@ -482,19 +482,26 @@
           "bestRep": 2,
           "worstRep": 3,
           "whatVaries": [
-            "Plant foot distance"
+            "Where your plant foot lands: wide on rep 1, behind the ball on rep 3",
+            "Chest position at contact: over the ball on rep 2, leaning back on rep 3"
           ],
           "whatStaysSolid": [
-            "Head over the ball"
+            "Your head stays down through contact",
+            "You strike with the inside of the foot every time"
           ],
-          "varianceAnalysis": "The plant foot moves when the run-up speeds up.",
-          "coachVerdict": "Same shape each time, but the plant wanders.",
+          "varianceAnalysis": "This is repeatability, not ability: rep 2 shows you can already do it. The plant foot moves most on reps 1 and 3, where your run-up was faster.",
+          "coachVerdict": "On rep 2 your plant foot landed level with the ball and your hips opened on time. On rep 3 it landed behind the ball, so your chest leaned back at contact.",
+          "topFix": {
+            "phase": "Plant Foot",
+            "issue": "Your plant foot lands in a different place on reps 1 and 3",
+            "fix": "Shorten your last two steps and land your plant foot level with the ball, about a foot to the side."
+          },
           "focusDrill": {
             "name": "Gate plants",
-            "description": "Land your plant foot between two cones.",
+            "description": "Set two cones a foot-length apart, level with the ball and about a foot to its side. Land your plant foot between them on every strike. It is working when you stop touching the cones at full run-up speed.",
             "reps": "4 x 8"
           },
-          "nextStep": "Slow the run-up.",
+          "nextStep": "Film five more reps from the side and check that your plant foot lands level with the ball each time.",
           "sessionScore": 67
         }
       },

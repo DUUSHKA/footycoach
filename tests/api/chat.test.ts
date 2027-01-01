@@ -44,6 +44,9 @@ describe("POST /api/chat", () => {
   it("accepts a refilm outcome and a consistency outcome", async () => {
     expect((await post(body({ outcome: { status: "refilm", result: single } }))).status).toBe(200);
     const c = await post(body({ mode: "consistency", outcome: { status: "ok", result: consistency } }));
+    const older = { ...consistency, topFix: undefined };
+    const o = await post(body({ mode: "consistency", outcome: { status: "ok", result: older } }));
+    expect(o.status).toBe(c.status);
     expect(c.status).toBe(200);
     expect(chatText.mock.calls[1][0].system).toContain("Fatigue shows by rep two.");
   });

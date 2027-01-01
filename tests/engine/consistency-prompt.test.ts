@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getPlayer, getPros } from "@/content";
 import type { Technique } from "@/content/schema";
 import { ConsistencyResultSchema } from "@/lib/engine/consistency/result";
 import { CONSISTENCY_SECTIONS } from "@/lib/engine/consistency/prompt";
@@ -65,6 +66,43 @@ describe("CONSISTENCY_SECTIONS", () => {
     expect(p).toContain("Absolute scoring");
     expect(p).toMatch(/ceiling/i);
     expect(p).toMatch(/repeatability/i);
+  });
+
+  it("gives the technique's checklist and phases to judge against", () => {
+    const p = prompt();
+    expect(p).toContain("1. Plant foot beside ball?");
+    expect(p).toContain("Run-up, Plant foot, Lace contact");
+  });
+
+  it("gives pro cues as a picture of good form, without naming a pro to compare with", () => {
+    const pro = { ...getPros("inside_foot_curl", "all").pros[0], cues: ["Open the hips early"] };
+    const p = prompt({ pro, proPlayer: getPlayer(pro.playerId) });
+    expect(p).toContain("Open the hips early");
+    expect(p).not.toContain(getPlayer(pro.playerId)!.name);
+    expect(prompt()).not.toContain("GOOD FORM CUES");
+  });
+
+  it("asks for one specific fix, tied to what was visible in the best and weakest reps", () => {
+    const p = prompt();
+    expect(p).toMatch(/topFix[^\n]*phase[^\n]*issue[^\n]*fix/);
+    expect(p).toMatch(/best rep[^\n]*weakest rep/i);
+    expect(p).toMatch(/only what you can see/i);
+  });
+
+  it("lets reps be the same instead of pushing for a made-up difference", () => {
+    const p = prompt();
+    expect(p).toMatch(/do not invent a difference/i);
+    expect(p).toMatch(/identical reps are a valid finding/i);
+  });
+
+  it("keeps ball flight and filming advice to what this video supports", () => {
+    const p = prompt();
+    expect(p).toMatch(/do not say the ball went high, low or wide/i);
+    expect(p).toMatch(/camera angle only if this video/i);
+  });
+
+  it("only names a left or right foot when the profile gives it", () => {
+    expect(prompt()).toMatch(/"plant foot" and "kicking foot"/);
   });
 
   it("adds the slow-mo note only when slow motion", () => {

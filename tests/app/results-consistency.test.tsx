@@ -46,14 +46,14 @@ function loadMetadata(container: HTMLElement, seconds = 9) {
 const before = (a: Element, b: Element) =>
   expect(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-const SECTIONS = ["What varies and what stays solid", "Drill and next step"];
+const SECTIONS = ["What varies and what stays solid"];
 
 it("renders the consistency view in order with every field on screen", async () => {
   const id = await save(consistencyOk(), { video: true });
   const { container } = render(<ResultsView id={id} storeP={storeP} />);
   const verdict = await screen.findByRole("heading", { name: "Coach's verdict" });
   const list = screen.getByRole("list", { name: "Reps" });
-  const order = [container.querySelector("video")!, screen.getByText("69"), verdict, list, ...SECTIONS.map((name) => screen.getByRole("button", { name }))];
+  const order = [container.querySelector("video")!, screen.getByText("69"), screen.getByRole("heading", { name: "Fix this first" }), screen.getByRole("heading", { name: "Practise this" }), verdict, list, ...SECTIONS.map((name) => screen.getByRole("button", { name }))];
   order.slice(1).forEach((el, i) => before(order[i], el));
   for (const name of SECTIONS) {
     expect(screen.getByRole("button", { name })).toHaveAttribute("aria-expanded", "false");
@@ -69,6 +69,8 @@ it("renders the consistency view in order with every field on screen", async () 
     "The plant foot moves when you rush.",
     "Plant foot distance",
     "Head over the ball",
+    "Your plant foot landed wide on rep 3",
+    "Land it level with the ball",
     "Gate plants",
     "Plant between two cones",
     "4x8",
@@ -117,6 +119,10 @@ it("marks the weakest rep as a fix marker", async () => {
   expect(screen.getByRole("button", { name: "Rep 3" }).className).toMatch(/fix/);
   expect(screen.getByRole("button", { name: "Rep 2" }).className).not.toMatch(/fix/);
   fireEvent.click(screen.getByRole("button", { name: "Show me rep 3" }));
+  expect((container.querySelector("video") as HTMLVideoElement).currentTime).toBe(5);
+  // The fix card jumps to the same weakest rep.
+  fireEvent.click(screen.getByRole("button", { name: "Show me rep 2" }));
+  fireEvent.click(screen.getByRole("button", { name: "Show me" }));
   expect((container.querySelector("video") as HTMLVideoElement).currentTime).toBe(5);
 });
 
@@ -178,7 +184,7 @@ it("leaves out the varies and solid section when both lists are empty", async ()
   render(<ResultsView id={id} storeP={storeP} />);
   await screen.findByRole("heading", { name: "Coach's verdict" });
   expect(screen.queryByRole("button", { name: "What varies and what stays solid" })).toBeNull();
-  expect(screen.getByRole("button", { name: "Drill and next step" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Practise this" })).toBeInTheDocument();
 });
 
 it("shows the new-badge line on a consistency result", async () => {

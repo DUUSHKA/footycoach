@@ -48,7 +48,7 @@ export interface ModeConfig<R, O = AnalysisOutcome> {
   sections: PromptSection[];
   schema: z.ZodType<R>;
   postProcess(raw: R, ctx: RunCtx): O;
-  /** Pros are matched, scored and described in the prompt. */
+  /** Pros are looked up for the prompt; matching one also needs the proScores pre-check. */
   usesPros: boolean;
   /** Pose measurements go into the prompt. */
   usesMeasurements: boolean;
@@ -59,6 +59,8 @@ export interface ModeConfig<R, O = AnalysisOutcome> {
   needsTechnique: boolean;
   /** Main-call fps floor when videoProcessing is fixedFps (also replaces an omitted fps). */
   minFps?: number;
+  /** Same floor, but per second of real movement: a 2x slow-motion clip needs half of it. */
+  minRealFps?: number;
   /** Stands in for the technique when needsTechnique is false; prompt context only. */
   placeholderTechnique?: Technique;
   /** Adjust the model's result before post-processing. */
@@ -104,9 +106,12 @@ export const CONSISTENCY_MODE: ModeConfig<ConsistencyResult, AnalysisOutcome<Sto
   sections: CONSISTENCY_SECTIONS,
   schema: ConsistencyResultSchema,
   postProcess: consistencyPostProcess,
-  usesPros: false,
+  // Only the cues reach the prompt; no pro is matched or attached.
+  usesPros: true,
   usesMeasurements: false,
   needsTechnique: true,
+  // Plant to contact takes about 0.1 s. Live runs at 4 fps made up plant-foot errors; 24 fps missed reps.
+  minRealFps: 10,
 };
 
 export const SEQUENCE_MODE: ModeConfig<SequenceResult, AnalysisOutcome<StoredSequenceResult>> = {

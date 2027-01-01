@@ -5,12 +5,13 @@ import { Card, ScoreDisplay, type VideoPlayerHandle } from "@/components/ui";
 import type { ConsistencyView } from "@/lib/results/consistencyView";
 import { buildRepMarkers, fixSeekTime } from "@/lib/results/markers";
 import styles from "../results.module.css";
+import { FixFirst } from "../sections/FixFirst";
 import { NewBadges } from "../sections/NewBadges";
 import { RefilmCard } from "../sections/RefilmCard";
 import { MissingClip, Replay } from "../sections/Replay";
 import shared from "../sections/sections.module.css";
 import own from "./consistency.module.css";
-import { DrillNext, VariesSolid } from "./ConsistencySections";
+import { DrillCard, VariesSolid } from "./ConsistencySections";
 import { RepList } from "./RepList";
 
 type Props = { view: ConsistencyView; techniqueName: string; videoUrl?: string; badges?: string; coach?: ReactNode };
@@ -51,6 +52,10 @@ export function ConsistencyBody({ view, techniqueName, videoUrl, badges, coach }
             <p className={shared.muted}>{view.confidenceReason}</p>
             <MissingClip src={videoUrl} />
           </div>
+          {view.fix ? (
+            <FixFirst fix={view.fix} seekSec={view.fixAt ? seekable(view.fixAt) : null} onShow={seek} />
+          ) : null}
+          <DrillCard drill={view.drill} nextStep={view.nextStep} />
           <Card>
             <div className={shared.stack}>
               <h2 className={shared.title}>Coach&apos;s verdict</h2>
@@ -61,7 +66,6 @@ export function ConsistencyBody({ view, techniqueName, videoUrl, badges, coach }
           <RepList reps={view.reps} seekable={seekable} onSeek={seek} />
           <div>
             <VariesSolid varies={view.whatVaries} solid={view.whatStaysSolid} />
-            <DrillNext drill={view.drill} nextStep={view.nextStep} />
           </div>
           {coach}
         </>

@@ -21,6 +21,7 @@ const valid = () => ({
   varianceAnalysis: "Repeatability problem.",
   coachVerdict: "Good ceiling, can't repeat it.",
   focusDrill: { name: "n", description: "d", reps: "3x10" },
+  topFix: { phase: "Plant foot", issue: "Lands wide", fix: "Plant level with the ball" },
   nextStep: "next",
 });
 
@@ -44,7 +45,7 @@ describe("ConsistencyResultSchema", () => {
 
   it("produces a Gemini-safe JSON schema", () => {
     const json = toResponseJsonSchema(ConsistencyResultSchema) as { required: string[] };
-    expect(json.required).toEqual(expect.arrayContaining(["reps", "consistencyScore"]));
+    expect(json.required).toEqual(expect.arrayContaining(["reps", "consistencyScore", "topFix"]));
     const text = JSON.stringify(json);
     expect(text).not.toContain("$ref");
     expect(text).not.toMatch(/"additionalProperties":(true|false)/);

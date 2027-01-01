@@ -64,6 +64,7 @@ export const consistency: StoredConsistencyResult = {
   varianceAnalysis: "Fatigue shows by rep two.",
   coachVerdict: "Good base, shaky finish.",
   focusDrill: { name: "Rhythm reps", description: "Five in a row", reps: "5x5" },
+  topFix: { phase: "Body lean", issue: "Leans back on rep 2", fix: "Chest over the ball" },
   nextStep: "Slow down",
   sessionScore: 70,
 };

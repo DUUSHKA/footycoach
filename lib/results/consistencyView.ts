@@ -4,6 +4,7 @@ import type { AnalysisOutcome } from "@/lib/engine/result";
 import type { AnalysisRecord } from "@/lib/store/types";
 
 type Raw = StoredConsistencyResult;
+type TopFix = NonNullable<Raw["topFix"]>;
 
 export type RepView = {
   number: number;
@@ -33,7 +34,11 @@ export type ConsistencyView = {
   varianceAnalysis: string;
   coachVerdict: string;
   drill: Raw["focusDrill"];
+  /** Empty when the fix already says it (sessions saved before topFix existed). */
   nextStep: string;
+  fix?: TopFix;
+  /** Start time of the weakest rep, where the fix is easiest to see. */
+  fixAt?: string;
   refilm?: { reason: string; filmingTips: string[] };
 };
 
@@ -69,11 +74,25 @@ function tagOf(n: number, r: Raw): RepView["tag"] {
   return undefined;
 }
 
+const filled = (s: string | undefined): s is string => typeof s === "string" && s.trim().length > 0;
+
+/** The stored fix; older sessions have none, so theirs is what varies plus the next step. */
+function fixOf(r: Raw): { fix: TopFix; fromNextStep: boolean } | null {
+  if (r.reps.length === 0) return null;
+  if (filled(r.topFix?.issue) && filled(r.topFix?.fix)) return { fix: r.topFix, fromNextStep: false };
+  const varies = r.whatVaries?.[0];
+  return filled(varies) && filled(r.nextStep)
+    ? { fix: { phase: "", issue: varies, fix: r.nextStep }, fromNextStep: true }
+    : null;
+}
+
 export function toConsistencyView(record: AnalysisRecord, previous?: AnalysisRecord): ConsistencyView | null {
   const stored = asStored(record);
   if (!stored) return null;
   const r = stored.result;
   const prev = previous && isComparableConsistency(previous) ? asStored(previous)?.result.sessionScore : undefined;
+  const top = fixOf(r);
+  const weakest = r.reps.find((rep) => rep.repNumber === r.worstRep);
   return {
     status: stored.status,
     techniqueId: record.techniqueId,
@@ -101,7 +120,8 @@ export function toConsistencyView(record: AnalysisRecord, previous?: AnalysisRec
     varianceAnalysis: r.varianceAnalysis,
     coachVerdict: r.coachVerdict,
     drill: r.focusDrill,
-    nextStep: r.nextStep,
+    nextStep: top?.fromNextStep ? "" : r.nextStep,
+    ...(top ? { fix: top.fix, ...(weakest ? { fixAt: weakest.startTime } : {}) } : {}),
     ...(stored.status === "refilm"
       ? { refilm: { reason: stored.reason, filmingTips: stored.filmingTips.slice(0, 4) } }
       : {}),

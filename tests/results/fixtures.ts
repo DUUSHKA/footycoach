@@ -79,6 +79,7 @@ export const consistency = (over: Partial<StoredConsistencyResult> = {}): Stored
   varianceAnalysis: "The plant foot moves when you rush.",
   coachVerdict: "Same shape, the plant wanders.",
   focusDrill: { name: "Gate plants", description: "Plant between two cones", reps: "4x8" },
+  topFix: { phase: "Plant Foot", issue: "Your plant foot landed wide on rep 3", fix: "Land it level with the ball" },
   nextStep: "Slow the run-up.",
   sessionScore: 69,
   ...over,

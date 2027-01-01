@@ -218,16 +218,16 @@ describe("runAnalysis in consistency mode", () => {
   const wrongFlag = ok({ isCorrectTechnique: false, detectedTechnique: "Dribbling", confidence: 70, reason: "dribbling seen" });
 
   it("runs only the slow-mo and wrong-technique pre-checks, then one main call with the consistency schema", async () => {
-    const { deps, calls, mainCall, getPros } = setup({ main: ok(consistencyResult()) });
+    const { deps, calls, mainCall } = setup({ main: ok(consistencyResult()) });
     const out = await runAnalysis(input({ mode: "consistency" }), deps);
-    expect(getPros).not.toHaveBeenCalled();
     const pre = calls.filter((c) => c.model === ENGINE_CONFIG.precheck.id);
     expect(pre.map((c) => c.schema)).toEqual([slowMoCheck.schema, wrongTechniqueCheck.schema]);
     expect(calls.some((c) => c.schema === proScoresCheck.schema)).toBe(false);
     expect(calls.filter((c) => c.model === ENGINE_CONFIG.main.id)).toHaveLength(1);
     expect(mainCall()?.schema).toBe(ConsistencyResultSchema);
     expect(mainCall()?.prompt).toContain("CONSISTENCY");
-    expect(mainCall()?.fps).toBe(4);
+    // A 12 s clip would get 4 fps; plant to contact needs at least 10 per real second.
+    expect(mainCall()?.fps).toBe(10);
     expect(out.calls).toBe(3);
     const o = consistency(out.outcome);
     if (o.status !== "ok") throw new Error("expected ok");
@@ -245,10 +245,23 @@ describe("runAnalysis in consistency mode", () => {
     expect(out.signals).toEqual({ slowMoFactor: 4, fps: 3 });
   });
 
-  it("ignores measurements and pros: not in the prompt, not on the result", async () => {
+  it("counts slow motion towards the frame floor, and applies it when the length is unknown", async () => {
+    const twice = setup({
+      slowMo: ok({ isSlowMo: true, estimatedFactor: 2, confidence: 80, reason: "" }),
+      main: ok(consistencyResult()),
+    });
+    await runAnalysis(input({ mode: "consistency" }), twice.deps);
+    expect(twice.mainCall()?.fps).toBe(5);
+    const unknown = setup({ main: ok(consistencyResult()) });
+    await runAnalysis(input({ mode: "consistency", durationSec: null }), unknown.deps);
+    expect(unknown.mainCall()?.fps).toBe(10);
+  });
+
+  it("uses pro cues as good form only: no pro name or measurements in the prompt, nothing on the result", async () => {
     const { deps, calls, mainCall } = setup({ main: ok(consistencyResult()) });
     const out = await runAnalysis(input({ mode: "consistency", measurements }), deps);
     for (const c of calls) expect(c.prompt).not.toContain("Measured body mechanics");
+    expect(mainCall()?.prompt).toContain("GOOD FORM CUES");
     expect(mainCall()?.prompt).not.toContain("Lionel Messi");
     const o = consistency(out.outcome);
     if (o.status !== "ok") throw new Error("expected ok");

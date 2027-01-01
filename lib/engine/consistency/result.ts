@@ -27,11 +27,15 @@ export const ConsistencyResultSchema = z.object({
   whatStaysSolid: z.array(z.string()),
   varianceAnalysis: z.string(),
   coachVerdict: z.string(),
+  topFix: z.object({ phase: z.string(), issue: z.string(), fix: z.string() }),
   focusDrill: z.object({ name: z.string(), description: z.string(), reps: z.string() }),
   nextStep: z.string(),
 });
 
 export type ConsistencyResult = z.infer<typeof ConsistencyResultSchema>;
 
-/** The model's result plus the session score the server attaches. */
-export type StoredConsistencyResult = ConsistencyResult & { sessionScore: number };
+/** The model's result plus the session score the server attaches. Sessions saved before topFix existed lack it. */
+export type StoredConsistencyResult = Omit<ConsistencyResult, "topFix"> & {
+  topFix?: ConsistencyResult["topFix"];
+  sessionScore: number;
+};

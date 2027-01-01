@@ -1,4 +1,4 @@
-import { Section } from "@/components/ui";
+import { Card, Section } from "@/components/ui";
 import type { ConsistencyView } from "@/lib/results/consistencyView";
 import styles from "../sections/sections.module.css";
 
@@ -28,20 +28,24 @@ export function VariesSolid({ varies, solid }: { varies: string[]; solid: string
   );
 }
 
-export function DrillNext({ drill, nextStep }: { drill: ConsistencyView["drill"]; nextStep: string }) {
+/** In plain view, right under the fix it trains. */
+export function DrillCard({ drill, nextStep }: { drill: ConsistencyView["drill"]; nextStep: string }) {
   return (
-    <Section title="Drill and next step">
+    <Card>
       <div className={styles.stack}>
+        <h2 className={styles.title}>Practise this</h2>
         <div>
           <h3 className={styles.subtitle}>{drill.name}</h3>
           <p className={styles.text}>{drill.description}</p>
           <p className={styles.muted}>{drill.reps}</p>
         </div>
-        <div>
-          <h3 className={styles.subtitle}>Next step</h3>
-          <p className={styles.text}>{nextStep}</p>
-        </div>
+        {nextStep ? (
+          <div>
+            <h3 className={styles.subtitle}>Next session</h3>
+            <p className={styles.text}>{nextStep}</p>
+          </div>
+        ) : null}
       </div>
-    </Section>
+    </Card>
   );
 }

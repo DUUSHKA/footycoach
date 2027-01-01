@@ -47,6 +47,7 @@ describe("coachSystemPrompt consistency", () => {
   it("includes reps and variance analysis", () => {
     expect(p).toContain("Fatigue shows by rep two.");
     expect(p).toContain("Rep 2");
+    expect(p).toContain("Top fix: Body lean: Leans back on rep 2 → Chest over the ball");
     expect(p).toContain("0:05.0");
     expect(p).toContain("68");
     expect(p).toContain("70");
