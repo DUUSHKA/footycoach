@@ -25,7 +25,7 @@ export function DrillsView({
   const [mode, setMode] = useState<Mode>(technique ? "library" : "plan");
   const initialCategory = techniqueIndex.find((t) => t.id === technique)?.category;
   return (
-    <Tabs label="Drills views" tabs={MODES} active={mode} onChange={setMode}>
+    <Tabs label="Drills views" tabs={MODES} active={mode} onChange={setMode} variant="segmented">
       {mode === "plan" ? (
         <PlanTab storeP={storeP} now={now} />
       ) : (

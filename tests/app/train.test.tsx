@@ -2,6 +2,7 @@ import "fake-indexeddb/auto";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { TrainHub } from "@/app/_train/TrainHub";
+import { DrillsView } from "@/app/drills/DrillsView";
 import { createStore, openDb, type Store } from "@/lib/store/store";
 import type { AnalysisRecord } from "@/lib/store/types";
 import { okOutcome, refilmOutcome, single } from "../results/fixtures";
@@ -172,4 +173,29 @@ it("shows no latest result when nothing is scored, including an unscored refilm"
   render(<TrainHub storeP={storeP} />);
   await screen.findByText("Player · Intermediate · 0 sessions");
   expect(screen.queryByRole("link", { name: /Latest result/ })).not.toBeInTheDocument();
+});
+
+it("links to today's plan with the same focus the Drills page shows", async () => {
+  await put(82, "power", at(1));
+  const wednesday = new Date(2026, 9, 14, 15);
+  const hub = render(<TrainHub storeP={storeP} now={wednesday} />);
+  const plan = await screen.findByRole("link", { name: /Today's plan/ });
+  expect(plan).toHaveAttribute("href", "/drills");
+  const text = plan.textContent!;
+  hub.unmount();
+  render(<DrillsView storeP={storeP} now={wednesday} />);
+  const focus = (await screen.findByRole("link", { name: /^Focus:/ })).textContent!.replace("Focus: ", "");
+  expect(text).toContain(focus);
+});
+
+it("says it is a rest day on Sunday", async () => {
+  await put(82, "power", at(1));
+  render(<TrainHub storeP={storeP} now={new Date(2026, 9, 18, 10)} />);
+  expect(await screen.findByRole("link", { name: /Today's plan/ })).toHaveTextContent("Rest day");
+});
+
+it("leaves the plan out until there is a session", async () => {
+  render(<TrainHub storeP={storeP} />);
+  await screen.findByRole("heading", { name: "No sessions yet" });
+  expect(screen.queryByRole("link", { name: /Today's plan/ })).not.toBeInTheDocument();
 });

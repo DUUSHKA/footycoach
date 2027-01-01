@@ -14,3 +14,8 @@ describe("PhaseBar", () => {
     expect(container.querySelector("[style]")).toHaveStyle("--value: 0%");
   });
 });
+
+it("writes the unit after the number", () => {
+  render(<PhaseBar name="Overall" score={77} unit="%" />);
+  expect(screen.getByText("77%")).toBeInTheDocument();
+});

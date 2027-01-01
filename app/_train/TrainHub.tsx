@@ -13,6 +13,7 @@ import { STORAGE_UNAVAILABLE, useStoreP } from "@/lib/store/useStoreP";
 import { CategoryTabs } from "./CategoryTabs";
 import { LatestResult } from "./LatestResult";
 import { LevelBanner } from "./LevelBanner";
+import { TodaysPlan } from "./TodaysPlan";
 import styles from "./train.module.css";
 
 type Props = { storeP?: Promise<Store>; now?: Date };
@@ -74,6 +75,9 @@ function Hub({ storeP, now, onSampleLoaded }: Props & { onSampleLoaded: () => vo
         </div>
       </div>
       {loading || failed ? null : <LatestResult items={items} now={now ?? new Date()} />}
+      {loading || failed || items.length === 0 ? null : (
+        <TodaysPlan items={items} profile={profile} now={now ?? new Date()} />
+      )}
       {loading || failed || items.length > 0 ? null : (
         <Card>
           <h2 className={styles.emptyHeading}>No sessions yet</h2>

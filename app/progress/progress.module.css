@@ -55,6 +55,7 @@
 }
 
 .muted {
+  margin: 0;
   color: var(--color-text-muted);
 }
 
@@ -167,7 +168,8 @@
 }
 
 .badge[data-earned="false"] {
-  opacity: 0.6;
+  border-color: transparent;
+  background: var(--color-surface-muted);
 }
 
 .badgeName {

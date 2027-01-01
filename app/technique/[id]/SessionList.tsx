@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "@/components/ui";
 import { dayKey, dayLabel } from "@/lib/progress/dates";
 import { scoreOf } from "@/lib/progress/score";
 import type { AnalysisRecord } from "@/lib/store/types";
@@ -14,10 +15,13 @@ function Row({ record }: { record: AnalysisRecord }) {
   const refilm = isRefilm(record);
   return (
     <Link href={`/results/${record.id}`} className={styles.row}>
-      <span>{modeLabel(record)}</span>
+      <span className={styles.rowMode}>{modeLabel(record)}</span>
       <span className={styles.rowScore}>
         {refilm ? "Refilm" : (score ?? "No score")}
         {refilm && score !== null ? <span className={styles.muted}>{` ${score}`}</span> : null}
+      </span>
+      <span className={styles.chevron}>
+        <Icon name="chevron" />
       </span>
     </Link>
   );
@@ -37,7 +41,7 @@ export function SessionList({ records, now }: { records: AnalysisRecord[]; now: 
   return (
     <div className={styles.groups}>
       {groups.map((g) => (
-        <section key={g.key} aria-label={g.label}>
+        <section key={g.key} aria-label={g.label} className={styles.group}>
           <h3 className={styles.day}>{g.label}</h3>
           <ul className={styles.list}>
             {g.items.map((r) => (

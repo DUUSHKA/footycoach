@@ -70,6 +70,20 @@ function pickFocus(
   return picked;
 }
 
+const REST_DAY = 6;
+
+/** The technique `date` focuses on in its weekly plan; undefined on the rest day. */
+export function focusForDay(
+  records: readonly AnalysisRecord[],
+  index: readonly TechniqueSummary[],
+  date: Date,
+  profile?: Pick<Profile, "level">,
+): string | undefined {
+  const day = (date.getDay() + 6) % 7;
+  const focus = pickFocus(records, index, weekStart(date), profile);
+  return day === REST_DAY || focus.length === 0 ? undefined : focus[day % focus.length].id;
+}
+
 const weekNumber = (start: Date) =>
   Math.floor(Date.UTC(start.getFullYear(), start.getMonth(), start.getDate()) / 604_800_000);
 
@@ -85,7 +99,7 @@ export function weeklyPlan(
   const week = weekNumber(start);
   return WEEKDAYS.map((weekday, di) => {
     const date = dayKey(addDays(start, di).toISOString());
-    if (di === 6) return { date, weekday, rest: true, drills: [] };
+    if (di === REST_DAY) return { date, weekday, rest: true, drills: [] };
     if (focus.length === 0) return { date, weekday, rest: false, drills: [] };
     const technique = focus[di % focus.length];
     const own = drillsForTechnique(drills, technique.id, 2);

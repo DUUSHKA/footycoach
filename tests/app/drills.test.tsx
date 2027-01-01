@@ -47,6 +47,7 @@ it("shows this week with today's card expanded and marked", async () => {
   expect(screen.getByText("12–18 Oct 2026")).toBeInTheDocument();
   const today = document.querySelector('[aria-current="date"]') as HTMLElement;
   expect(within(today).getByRole("button", { name: /Wednesday/ })).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getAllByRole("button", { name: /Today · / })).toHaveLength(1);
   expect(screen.getByRole("button", { name: /Monday/ })).toHaveAttribute("aria-expanded", "false");
   expect(screen.getAllByRole("button", { name: /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day/ })).toHaveLength(7);
 });
@@ -85,20 +86,23 @@ it("shows rest on Sunday", async () => {
   expect(within(today).getByText("Rest and recovery — let your body adapt.")).toBeInTheDocument();
 });
 
-it("filters by category tab and by the difficulty radio group", async () => {
+it("filters by category tab and by difficulty, and counts what is shown", async () => {
   view();
   fireEvent.click(await screen.findByRole("tab", { name: "Library" }));
   fireEvent.click(await screen.findByRole("tab", { name: "Shooting" }));
   expect(screen.getByRole("heading", { name: firstShooting.name })).toBeInTheDocument();
-  const group = screen.getByRole("radiogroup", { name: "Difficulty" });
-  expect(within(group).getAllByRole("radio").map((r) => (r as HTMLInputElement).value)).toEqual([
+  const filter = screen.getByRole("combobox", { name: "Difficulty" });
+  const count = () => screen.getAllByRole("article").length;
+  expect(screen.getByRole("status")).toHaveTextContent(`${count()} drills`);
+  expect(within(filter).getAllByRole("option").map((o) => (o as HTMLOptionElement).value)).toEqual([
     "All", "Beginner", "Intermediate", "Advanced", "Expert",
   ]);
   const other = ["Beginner", "Intermediate", "Advanced", "Expert"].find((d) => d !== firstShooting.difficulty)!;
-  fireEvent.click(within(group).getByRole("radio", { name: other }));
+  fireEvent.change(filter, { target: { value: other } });
   expect(screen.queryByRole("heading", { name: firstShooting.name })).not.toBeInTheDocument();
-  fireEvent.click(within(group).getByRole("radio", { name: firstShooting.difficulty }));
+  fireEvent.change(filter, { target: { value: firstShooting.difficulty } });
   expect(screen.getByRole("heading", { name: firstShooting.name })).toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent(new RegExp(`^${count()} drills?$`));
 });
 
 it("preselects the category of the technique param", async () => {

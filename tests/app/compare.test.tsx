@@ -177,3 +177,29 @@ it("treats shot sessions as not comparable", async () => {
   expect(await screen.findByText("Compare needs at least two sessions of the same technique.")).toBeInTheDocument();
   expect(screen.queryByRole("combobox", { name: "Technique" })).not.toBeInTheDocument();
 });
+
+it("names each phase once, with a bar for A and for B", async () => {
+  await put("a", 1, score(60, { phaseScores: { "Run-up": 70 } }));
+  await put("b", 2, score(75, { phaseScores: { "Run-up": 66 } }));
+  view();
+  const runUp = await screen.findByRole("group", { name: "Run-up" });
+  expect(within(runUp).getAllByText("Run-up")).toHaveLength(1);
+  expect(runUp).toHaveTextContent("Run-up-4A70B66");
+});
+
+it("replaces the clip area with one line when neither clip is stored", async () => {
+  await put("a", 1, score(60));
+  await put("b", 2, score(70));
+  view();
+  expect(await screen.findByText("No clips stored for these sessions.")).toBeInTheDocument();
+  expect(screen.queryByText("This clip is no longer stored.")).not.toBeInTheDocument();
+});
+
+it("says which session each list of strengths belongs to", async () => {
+  await put("a", 1, score(60, { strengths: ["Balance"] }));
+  await put("b", 2, score(75, { strengths: ["Head still"] }));
+  view();
+  const strengths = within(await screen.findByRole("region", { name: "Strengths" }));
+  expect(strengths.getByRole("list", { name: "Session A" })).toHaveTextContent("Balance");
+  expect(strengths.getByRole("list", { name: "Session B" })).toHaveTextContent("Head still");
+});

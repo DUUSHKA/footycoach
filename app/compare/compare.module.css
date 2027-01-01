@@ -16,7 +16,7 @@
 .body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 .empty {
@@ -29,10 +29,22 @@
   margin: 0;
 }
 
-.pickers {
+.pickers,
+.clips {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-1);
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+/* Session labels hold a date and a score, which half of a very narrow phone would cut off. */
+@media (max-width: 22rem) {
+  .pickers {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .field {
@@ -56,18 +68,25 @@
   border-radius: var(--radius-sm);
 }
 
-/* Two columns on wide screens, stacked A then B on narrow ones. */
-.pair {
+.texts {
   display: grid;
-  grid-template-columns: 1fr;
   gap: var(--space-2);
 }
 
 @media (min-width: 40rem) {
-  .pair,
-  .pickers {
+  .texts {
     grid-template-columns: 1fr 1fr;
   }
+}
+
+.texts p {
+  margin: 0 0 var(--space-half);
+}
+
+.noClips {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
 }
 
 .clipEmpty {
@@ -89,20 +108,58 @@
   font-size: var(--text-lg);
 }
 
-.scoreRow,
-.phase {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+.scores {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
 }
 
 .change {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  text-align: right;
+}
+
+.change .delta {
+  font-size: var(--text-xl);
+  line-height: 1.25;
+}
+
+.phases {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.phase {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+}
+
+.phaseHead,
+.noBar {
+  display: flex;
+  justify-content: space-between;
+}
+
+.phaseHead {
+  font-weight: 600;
+}
+
+.noBar {
+  margin: 0;
+  font-size: var(--text-sm);
   color: var(--color-text-secondary);
 }
 
 .delta {
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .up {

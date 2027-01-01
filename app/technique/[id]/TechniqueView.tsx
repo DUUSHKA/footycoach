@@ -54,7 +54,7 @@ export function TechniqueView({ id, storeP, now }: { id: string; storeP?: Promis
   return (
     <div className={styles.view}>
       <header>
-        <h1 className={styles.heading}>{`${summary.emoji} ${summary.name}`}</h1>
+        <h1 className={styles.heading}>{summary.name}</h1>
         <p className={styles.meta}>{[detail.alias, summary.difficulty].filter(Boolean).join(" · ")}</p>
       </header>
       {stats ? (
@@ -63,7 +63,7 @@ export function TechniqueView({ id, storeP, now }: { id: string; storeP?: Promis
           {stats.trend !== null ? <span className={styles.muted}>{` · ${signed(stats.trend)}`}</span> : null}
         </p>
       ) : null}
-      <Button href={`/analyze?technique=${id}`}>Analyse a clip</Button>
+      <Button href={`/analyze?technique=${id}`} fullWidth>Analyse a clip</Button>
       <Section title="Filming tips">
         <ul className={styles.tips}>
           {detail.filmingTips.map((tip) => (

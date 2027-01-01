@@ -33,3 +33,30 @@
   background: var(--color-accent);
   border-radius: var(--radius-sm);
 }
+
+.muted {
+  background: var(--color-text-muted);
+}
+
+/* The header's two parts join the grid, with the bar between them. */
+.inline {
+  display: grid;
+  grid-template-columns: var(--space-2) minmax(0, 1fr) var(--space-3);
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.inline .header {
+  display: contents;
+}
+
+.inline .track {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.inline .value {
+  grid-column: 3;
+  grid-row: 1;
+  text-align: right;
+}

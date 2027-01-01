@@ -117,10 +117,11 @@ it("Level shows progress bars, technique levels around the profile level, and hi
   });
   view();
   const panel = await openTab("Level");
+  expect(within(panel).getByText("How close you are to each target.")).toBeInTheDocument();
   const bar = (name: string) => within(panel).getByText(name).parentElement;
-  expect(bar("Average 75 or higher")).toHaveTextContent("87");
-  expect(bar("60% of sessions 78 or higher")).toHaveTextContent("67");
-  expect(bar("Overall")).toHaveTextContent("77");
+  expect(bar("Average 75 or higher")).toHaveTextContent("87%");
+  expect(bar("60% of sessions 78 or higher")).toHaveTextContent("67%");
+  expect(bar("Overall")).toHaveTextContent("77%");
   expect(region(panel, "Above your level").getByRole("listitem")).toHaveTextContent("Power Shot · Semi-pro");
   expect(region(panel, "Needs work for your level").getByRole("listitem")).toHaveTextContent("Low Shot · Intermediate");
   expect(region(panel, "Level history").getAllByRole("listitem").map((li) => li.textContent)).toEqual([

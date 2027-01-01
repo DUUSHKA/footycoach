@@ -38,20 +38,18 @@ export function LibraryTab({
   return (
     <Tabs label="Drill categories" tabs={CATEGORIES} active={category} onChange={setCategory}>
       <div className={styles.stack}>
-        <div role="radiogroup" aria-label="Difficulty" className={styles.segments}>
-          {FILTERS.map((f) => (
-            <label key={f} className={styles.segment}>
-              <input
-                type="radio"
-                name="difficulty"
-                value={f}
-                checked={filter === f}
-                onChange={() => setFilter(f)}
-                className={styles.segmentInput}
-              />
-              <span className={styles.segmentLabel}>{f}</span>
-            </label>
-          ))}
+        <div className={styles.filterRow}>
+          <p role="status" className={styles.muted}>{`${shown.length} ${shown.length === 1 ? "drill" : "drills"}`}</p>
+          <label className={styles.filter}>
+            Difficulty
+            <select value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
+              {FILTERS.map((f) => (
+                <option key={f} value={f}>
+                  {f}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
         {shown.length === 0 ? <p className={styles.muted}>No drills match this filter.</p> : null}
         <ul className={styles.list}>

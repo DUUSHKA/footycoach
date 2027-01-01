@@ -46,9 +46,10 @@ export function LevelTab({ records, stats, profile, now }: Props) {
       <Block title="Progress to the next level">
         {progress ? (
           <div className={styles.bars}>
-            <PhaseBar name="Average 75 or higher" score={progress.avgProgress} />
-            <PhaseBar name="60% of sessions 78 or higher" score={progress.pctProgress} />
-            <PhaseBar name="Overall" score={progress.overall} />
+            <p className={styles.muted}>How close you are to each target.</p>
+            <PhaseBar name="Average 75 or higher" score={progress.avgProgress} unit="%" />
+            <PhaseBar name="60% of sessions 78 or higher" score={progress.pctProgress} unit="%" />
+            <PhaseBar name="Overall" score={progress.overall} unit="%" />
           </div>
         ) : (
           <p className={styles.muted}>Score 3 sessions to see your level progress.</p>

@@ -78,3 +78,8 @@ describe("VideoPlayer", () => {
     expect(onDuration).toHaveBeenCalledWith(9);
   });
 });
+
+it("leaves out the timeline when there is nothing to mark", () => {
+  render(<VideoPlayer src="a.mp4" markers={[]} durationSec={5} />);
+  expect(screen.queryByRole("group", { name: "Timeline markers" })).not.toBeInTheDocument();
+});

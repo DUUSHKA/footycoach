@@ -18,11 +18,11 @@ function sessionLabels(sessions: Selection["sessions"], now: Date): [string, str
 
 export type Pick = { technique?: string; mode?: string; a?: string; b?: string };
 
-type FieldProps = { label: string; value: string; onChange: (v: string) => void; children: React.ReactNode };
+type FieldProps = { label: string; wide?: boolean; value: string; onChange: (v: string) => void; children: React.ReactNode };
 
-function Field({ label, value, onChange, children }: FieldProps) {
+function Field({ label, wide, value, onChange, children }: FieldProps) {
   return (
-    <label className={styles.field}>
+    <label className={wide ? `${styles.field} ${styles.wide}` : styles.field}>
       <span className={styles.fieldLabel}>{label}</span>
       <select className={styles.select} value={value} onChange={(e) => onChange(e.target.value)}>
         {children}
@@ -40,7 +40,7 @@ export function Pickers({ sel, now, onPick }: { sel: Selection; now: Date; onPic
   ));
   return (
     <div className={styles.pickers}>
-      <Field label="Technique" value={sel.technique} onChange={(technique) => onPick({ technique })}>
+      <Field label="Technique" wide value={sel.technique} onChange={(technique) => onPick({ technique })}>
         {sel.choices.map((c) => (
           <option key={c.techniqueId} value={c.techniqueId}>
             {techniqueIndex.find((t) => t.id === c.techniqueId)?.name ?? c.techniqueId}
@@ -48,7 +48,7 @@ export function Pickers({ sel, now, onPick }: { sel: Selection; now: Date; onPic
         ))}
       </Field>
       {sel.modes.length > 1 ? (
-        <Field label="Mode" value={sel.mode} onChange={(mode) => onPick({ technique: sel.technique, mode })}>
+        <Field label="Mode" wide value={sel.mode} onChange={(mode) => onPick({ technique: sel.technique, mode })}>
           {sel.modes.map((m) => (
             <option key={m} value={m}>
               {MODE_LABELS[m]}

@@ -74,14 +74,14 @@ export function PlanTab({ storeP, now }: { storeP?: Promise<Store>; now?: Date }
         <h2 className={styles.cardTitle}>This week</h2>
         <p className={styles.muted}>{rangeLabel(start)}</p>
       </header>
-      <ul className={styles.list}>
+      <ul className={styles.days}>
         {plan.map((day) => {
           const isToday = day.date === todayKey;
           return (
             <li key={day.date} aria-current={isToday ? "date" : undefined}>
               <Section
                 title={day.weekday}
-                meta={day.rest ? "Rest" : nameOf(day.techniqueId)}
+                meta={`${isToday ? "Today · " : ""}${day.rest ? "Rest" : (nameOf(day.techniqueId) ?? "")}`}
                 defaultOpen={isToday}
               >
                 {dayBody(day)}

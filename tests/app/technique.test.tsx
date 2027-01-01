@@ -39,7 +39,7 @@ it("shows name, alias, difficulty, best with tier and signed trend, and the anal
   await put("b", { result: okOutcome({ overallScore: 82 }), createdAt: at(11) });
   view();
   expect(await screen.findByText(/Best 82 · Gold/)).toHaveTextContent("Best 82 · Gold · +12");
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Power Shot");
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^Power Shot$/);
   expect(screen.getByRole("link", { name: "Analyse a clip" })).toHaveAttribute("href", "/analyze?technique=power");
 });
 

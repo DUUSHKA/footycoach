@@ -6,7 +6,7 @@ import { compareDetails, resolveSelection, type Selection } from "@/lib/progress
 import { useHistory } from "@/lib/store/hooks";
 import type { Store } from "@/lib/store/store";
 import { STORAGE_UNAVAILABLE, useStoreP } from "@/lib/store/useStoreP";
-import { ClipSlot } from "./ClipSlot";
+import { ClipPair } from "./ClipPair";
 import { Differences } from "./Differences";
 import { Pickers, type Pick } from "./Pickers";
 import { useClip } from "./useClip";
@@ -20,10 +20,7 @@ function Body({ sel, storeP }: { sel: Selection; storeP?: Promise<Store> }) {
   const clipB = useClip(storeP, sel.b.record);
   return (
     <div className={styles.body}>
-      <div className={styles.pair}>
-        <ClipSlot clip={clipA} />
-        <ClipSlot clip={clipB} />
-      </div>
+      <ClipPair a={clipA} b={clipB} />
       <Differences d={details} a={sel.a.score} b={sel.b.score} />
     </div>
   );
