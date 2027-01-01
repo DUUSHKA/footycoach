@@ -5,7 +5,6 @@
 .toggle {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
   width: 100%;
   min-height: var(--space-6);
@@ -24,6 +23,7 @@
 }
 
 .title {
+  flex: 1;
   font-size: var(--text-md);
   font-weight: 600;
 }
@@ -31,6 +31,22 @@
 .meta {
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
+}
+
+.chevron {
+  display: flex;
+  color: var(--color-text-muted);
+  transform: rotate(90deg);
+}
+
+.toggle[aria-expanded="true"] .chevron {
+  transform: rotate(-90deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chevron {
+    transition: transform 150ms ease;
+  }
 }
 
 .body {

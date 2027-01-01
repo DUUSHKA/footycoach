@@ -6,11 +6,13 @@ type Props = { fix: Fix; seekSec: number | null; onShow: (sec: number) => void }
 
 export function FixFirst({ fix, seekSec, onShow }: Props) {
   return (
-    <Card>
-      <div className={styles.stack}>
-        <h2 className={styles.title}>Fix this first</h2>
-        <p className={styles.muted}>{fix.phase}</p>
-        <p className={styles.text}>{fix.issue}</p>
+    <Card tone="emphasis">
+      <div className={styles.fix}>
+        <div className={styles.fixHead}>
+          <h2 className={styles.fixLabel}>Fix this first</h2>
+          <p className={styles.muted}>{fix.phase}</p>
+        </div>
+        <p className={styles.fixIssue}>{fix.issue}</p>
         <p className={styles.text}>{fix.fix}</p>
         {seekSec !== null ? (
           <div className={styles.actions}>

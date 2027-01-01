@@ -42,7 +42,7 @@ export function CoachChat({ mode, techniqueId, outcome, proName, storeP, sendVar
   if (!open) {
     return (
       <div>
-        <Button variant="secondary" onClick={() => setOpen(true)}>
+        <Button variant="secondary" fullWidth onClick={() => setOpen(true)}>
           Ask your coach
         </Button>
       </div>

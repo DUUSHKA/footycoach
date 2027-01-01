@@ -56,7 +56,7 @@ export function DeleteSession({ id, techniqueId, storeP, onAsking, doneHref }: P
   if (!asking) {
     return (
       <div className={styles.delete}>
-        <Button ref={openRef} variant="secondary" onClick={() => setAsking(true)}>
+        <Button ref={openRef} variant="quiet" fullWidth onClick={() => setAsking(true)}>
           Delete this session
         </Button>
       </div>

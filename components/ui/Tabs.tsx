@@ -8,11 +8,13 @@ type TabsProps<T extends string> = {
   tabs: readonly { id: T; label: string }[];
   active: T;
   onChange: (id: T) => void;
+  /** "segmented" switches views of one screen and shows every option; "pills" filter and may scroll. */
+  variant?: "pills" | "segmented";
   children: ReactNode;
 };
 
 /** Accessible tablist with one panel for the active tab; arrow keys move between tabs. */
-export function Tabs<T extends string>({ label, tabs, active, onChange, children }: TabsProps<T>) {
+export function Tabs<T extends string>({ label, tabs, active, onChange, variant = "pills", children }: TabsProps<T>) {
   const baseId = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -27,7 +29,7 @@ export function Tabs<T extends string>({ label, tabs, active, onChange, children
 
   return (
     <div className={styles.wrap}>
-      <div role="tablist" aria-label={label} className={styles.tablist}>
+      <div role="tablist" aria-label={label} className={variant === "segmented" ? styles.segmented : styles.tablist}>
         {tabs.map((tab, i) => (
           <button
             key={tab.id}

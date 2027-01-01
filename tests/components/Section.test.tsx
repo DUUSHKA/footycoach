@@ -28,3 +28,13 @@ describe("Section", () => {
     expect(screen.getByRole("button", { name: /Open one/ })).toHaveAttribute("aria-expanded", "true");
   });
 });
+
+it("shows a decorative chevron that does not change the button's name", () => {
+  render(
+    <Section title="Details">
+      <p>Body</p>
+    </Section>,
+  );
+  const toggle = screen.getByRole("button", { name: "Details" });
+  expect(toggle.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+});

@@ -6,7 +6,7 @@ import { buildSequenceMarkers, techniqueStart, type SequenceTechniqueView, type 
 import styles from "../results.module.css";
 import { NewBadges } from "../sections/NewBadges";
 import { RefilmCard } from "../sections/RefilmCard";
-import { Replay } from "../sections/Replay";
+import { MissingClip, Replay } from "../sections/Replay";
 import shared from "../sections/sections.module.css";
 import { StrengthsImprove, Transitions } from "./SequenceSections";
 import own from "./sequence.module.css";
@@ -44,9 +44,10 @@ export function SequenceBody({ view, techniqueName, videoUrl, badges }: Props) {
             onDuration={setDuration}
           />
           <div className={own.score}>
-            <ScoreDisplay score={view.score} label={view.rating} confidence={view.confidence} />
+            <ScoreDisplay score={view.score} label={view.rating} confidence={view.confidence} size="hero" />
             <NewBadges ids={badges} />
             <p className={shared.muted}>{view.confidenceReason}</p>
+            <MissingClip src={videoUrl} />
           </div>
           <Card>
             <div className={shared.stack}>

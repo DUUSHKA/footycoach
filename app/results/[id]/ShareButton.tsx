@@ -80,7 +80,7 @@ export function ShareButton({ record, proName, storeP }: Props) {
   const status = ready?.failed || saveFailed ? "Couldn't create the image." : saved;
   return (
     <div className={styles.share}>
-      <Button variant="secondary" onClick={share} disabled={!ready?.blob}>
+      <Button variant="secondary" fullWidth onClick={share} disabled={!ready?.blob}>
         {ready ? "Share" : "Preparing…"}
       </Button>
       {status ? <p role="status">{status}</p> : null}

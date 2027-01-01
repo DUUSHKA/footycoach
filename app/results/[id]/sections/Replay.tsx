@@ -10,6 +10,11 @@ type Props = {
 };
 
 export function Replay({ src, markers, playerRef, onDuration }: Props) {
-  if (!src) return <p className={styles.muted}>This clip is no longer stored.</p>;
+  if (!src) return null;
   return <VideoPlayer ref={playerRef} src={src} markers={markers} onDuration={onDuration} />;
+}
+
+/** Said after the score, so a deleted or unsynced clip never pushes the result down. */
+export function MissingClip({ src }: { src?: string }) {
+  return src ? null : <p className={styles.muted}>This clip is no longer stored.</p>;
 }

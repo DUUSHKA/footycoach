@@ -266,3 +266,19 @@ it("with only shot sessions it shows the empty message and the Shots list", asyn
   expect(await screen.findByText("No scored sessions yet. Analyse a clip to see your progress.")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: /Open play/ })).toHaveAttribute("href", "/results/shot-only");
 });
+
+it("Scores draws the last-trained technique's trend from single-rep sessions", async () => {
+  await seed();
+  await put("low_shot", at(14), { mode: "consistency", result: consistencyOk({ sessionScore: 99 }) });
+  view();
+  const panel = await screen.findByRole("tabpanel", { name: "Scores" });
+  const items = within(within(panel).getByRole("list", { name: "Low Shot scores" })).getAllByRole("listitem");
+  expect(items.map((i) => i.textContent)).toEqual(["12 Oct 2026: 50", "13 Oct 2026: 45"]);
+});
+
+it("Scores draws no trend from a single session", async () => {
+  await put("roulette", at(9));
+  const { container } = view();
+  await screen.findByRole("tabpanel", { name: "Scores" });
+  expect(container.querySelector("[data-point]")).toBeNull();
+});

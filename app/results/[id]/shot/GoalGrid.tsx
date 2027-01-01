@@ -1,4 +1,3 @@
-import { Button } from "@/components/ui";
 import { ZONES, type Zone } from "@/lib/shot/ids";
 import { ZONE_LABELS } from "@/lib/shot/labels";
 import styles from "./shot.module.css";
@@ -11,9 +10,9 @@ type Props = { zone: Zone; onPick: (zone: Zone) => void };
 /** The goal seen from the shooter's side: nine zones, then a row of misses. Tapping one corrects the zone. */
 export function GoalGrid({ zone, onPick }: Props) {
   const cell = (z: Zone) => (
-    <Button key={z} variant={z === zone ? "primary" : "secondary"} pressed={z === zone} onClick={() => onPick(z)}>
+    <button key={z} type="button" className={styles.zone} aria-pressed={z === zone} onClick={() => onPick(z)}>
       {ZONE_LABELS[z]}
-    </Button>
+    </button>
   );
   return (
     <div className={styles.goal} role="group" aria-label="Where the shot went">

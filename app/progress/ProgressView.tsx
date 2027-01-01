@@ -7,6 +7,7 @@ import { scored } from "@/lib/progress/score";
 import { recentSequences } from "@/lib/progress/sequences";
 import { recentShots } from "@/lib/progress/shots";
 import { techniqueStats } from "@/lib/progress/stats";
+import { trendSeries } from "@/lib/progress/trend";
 import { useBadges, useHistory, useProfile } from "@/lib/store/hooks";
 import type { Store } from "@/lib/store/store";
 import { STORAGE_UNAVAILABLE } from "@/lib/store/useStoreP";
@@ -38,6 +39,7 @@ export function ProgressView({ storeP, now }: { storeP?: Promise<Store>; now?: D
   const records = history.items;
   const stats = useMemo(() => techniqueStats(records), [records]);
   const sessions = useMemo(() => scored(records).length, [records]);
+  const trend = useMemo(() => trendSeries(records), [records]);
   const sequences = useMemo(() => recentSequences(records), [records]);
   const shots = useMemo(() => recentShots(records), [records]);
   const today = now ?? new Date();
@@ -67,8 +69,8 @@ export function ProgressView({ storeP, now }: { storeP?: Promise<Store>; now?: D
           Compare two sessions
         </Link>
       </div>
-      <Tabs label="Progress views" tabs={TABS} active={tab} onChange={setTab}>
-        {tab === "scores" ? <ScoresTab stats={stats} /> : null}
+      <Tabs label="Progress views" tabs={TABS} active={tab} onChange={setTab} variant="segmented">
+        {tab === "scores" ? <ScoresTab stats={stats} trend={trend} /> : null}
         {tab === "overview" ? <OverviewTab stats={stats} sequences={sequences} shots={shots} /> : null}
         {tab === "level" ? <LevelTab records={records} stats={stats} profile={profile} now={today} /> : null}
         {tab === "badges" ? <BadgesTab badges={badges} stats={stats} now={today} /> : null}

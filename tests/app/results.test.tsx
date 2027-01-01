@@ -386,3 +386,9 @@ it("recomputes technique best and latest after the newest record is removed", as
   stats = techniqueStats(await store.analyses.list()).get(TECH)!;
   expect([stats.best, stats.latest, stats.count]).toEqual([90, 90, 2]);
 });
+
+it("puts the score before the missing-clip note", async () => {
+  const { id } = await saveAnalysis(full());
+  render(<ResultsView id={id} storeP={storeP} />);
+  before(await screen.findByText("72"), screen.getByText("This clip is no longer stored."));
+});

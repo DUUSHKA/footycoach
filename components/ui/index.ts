@@ -8,3 +8,6 @@ export { VideoPlayer } from "./VideoPlayer";
 export type { Marker, VideoPlayerHandle } from "./VideoPlayer";
 export { Radar } from "./Radar";
 export { Tabs } from "./Tabs";
+export { Icon } from "./Icon";
+export { ListGroup, ListRow } from "./ListGroup";
+export { TrendLine } from "./TrendLine";

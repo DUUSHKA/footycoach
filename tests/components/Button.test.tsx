@@ -41,3 +41,16 @@ describe("Button danger variant", () => {
     expect(screen.getByRole("button", { name: "Delete" }).className).toMatch(/danger/);
   });
 });
+
+describe("Button full width", () => {
+  it("fills its container as a button or a link", () => {
+    render(
+      <>
+        <Button fullWidth>Go</Button>
+        <Button fullWidth href="/x">Link</Button>
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Go" }).className).toMatch(/fullWidth/);
+    expect(screen.getByRole("link", { name: "Link" }).className).toMatch(/fullWidth/);
+  });
+});

@@ -14,7 +14,7 @@ import { DrillPath } from "./sections/DrillPath";
 import { FixFirst } from "./sections/FixFirst";
 import { PhaseTiming } from "./sections/PhaseTiming";
 import { RefilmCard } from "./sections/RefilmCard";
-import { Replay } from "./sections/Replay";
+import { MissingClip, Replay } from "./sections/Replay";
 import { NewBadges } from "./sections/NewBadges";
 import { ReplayMoments } from "./sections/ReplayMoments";
 import { ScoreNotes } from "./sections/ScoreNotes";
@@ -58,12 +58,15 @@ export function ResultsBody({ view, techniqueName, videoUrl, pro, badges, coach,
             score={view.score}
             label={`${view.levelLabel} level`}
             delta={view.delta}
+            deltaNote="since last time"
             confidence={view.confidence}
+            size="hero"
           />
           <NewBadges ids={badges} />
           {detail ? <ScoreNotes detail={detail} /> : null}
           {first ? <FixFirst fix={first} seekSec={seekable(first.timestamp)} onShow={seek} /> : null}
           {pro ? <ClosestPro pro={pro} /> : null}
+          {legacy ? null : <MissingClip src={videoUrl} />}
           <div>
             {detail ? <ReplayMoments cues={detail.replayCues} seekable={seekable} onSeek={seek} /> : null}
             <PhaseTiming phases={view.phases} detail={detail} />

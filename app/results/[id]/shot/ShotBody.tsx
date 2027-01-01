@@ -11,7 +11,7 @@ import type { AnalysisRecord } from "@/lib/store/types";
 import styles from "../results.module.css";
 import { NewBadges } from "../sections/NewBadges";
 import { RefilmCard } from "../sections/RefilmCard";
-import { Replay } from "../sections/Replay";
+import { MissingClip, Replay } from "../sections/Replay";
 import shared from "../sections/sections.module.css";
 import { GoalGrid } from "./GoalGrid";
 import own from "./shot.module.css";
@@ -113,6 +113,7 @@ export function ShotBody({ record, techniqueName, videoUrl, badges, storeP }: Pr
             <NewBadges ids={badges} />
             <p className={shared.muted}>{view.confidenceReason}</p>
             <p className={shared.text}>{view.summary}</p>
+            <MissingClip src={videoUrl} />
           </div>
           <ShotDetails view={view} />
         </>

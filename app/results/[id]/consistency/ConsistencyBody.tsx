@@ -7,7 +7,7 @@ import { buildRepMarkers, fixSeekTime } from "@/lib/results/markers";
 import styles from "../results.module.css";
 import { NewBadges } from "../sections/NewBadges";
 import { RefilmCard } from "../sections/RefilmCard";
-import { Replay } from "../sections/Replay";
+import { MissingClip, Replay } from "../sections/Replay";
 import shared from "../sections/sections.module.css";
 import own from "./consistency.module.css";
 import { DrillNext, VariesSolid } from "./ConsistencySections";
@@ -44,10 +44,11 @@ export function ConsistencyBody({ view, techniqueName, videoUrl, badges, coach }
             onDuration={setDuration}
           />
           <div className={own.score}>
-            <ScoreDisplay score={view.score} label={view.rating} delta={view.delta} confidence={view.confidence} />
+            <ScoreDisplay score={view.score} label={view.rating} delta={view.delta} deltaNote="since last time" confidence={view.confidence} size="hero" />
             <NewBadges ids={badges} />
             <p className={shared.muted}>{`${view.repsDetected} ${view.repsDetected === 1 ? "rep" : "reps"} detected`}</p>
             <p className={shared.muted}>{view.confidenceReason}</p>
+            <MissingClip src={videoUrl} />
           </div>
           <Card>
             <div className={shared.stack}>

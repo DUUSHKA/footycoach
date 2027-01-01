@@ -18,3 +18,10 @@ describe("ScoreDisplay", () => {
     expect(screen.getByText("84% confidence")).toBeInTheDocument();
   });
 });
+
+it("explains the change only when there is one", () => {
+  const { rerender } = render(<ScoreDisplay score={50} delta={6} deltaNote="since last time" />);
+  expect(screen.getByText("since last time")).toBeInTheDocument();
+  rerender(<ScoreDisplay score={50} deltaNote="since last time" />);
+  expect(screen.queryByText("since last time")).not.toBeInTheDocument();
+});

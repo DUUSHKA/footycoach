@@ -10,10 +10,11 @@ import { useHistory, useProfile } from "@/lib/store/hooks";
 import type { ProfileInput, Store } from "@/lib/store/store";
 import { STORAGE_UNAVAILABLE, useStoreP } from "@/lib/store/useStoreP";
 import { CategoryTabs } from "./CategoryTabs";
+import { LatestResult } from "./LatestResult";
 import { LevelBanner } from "./LevelBanner";
 import styles from "./train.module.css";
 
-export function TrainHub({ storeP }: { storeP?: Promise<Store> }) {
+export function TrainHub({ storeP, now }: { storeP?: Promise<Store>; now?: Date }) {
   const { profile, loading: profileLoading, failed, save } = useProfile(storeP);
   const { items, loading: historyLoading } = useHistory(undefined, storeP);
   const stats = useMemo(() => techniqueStats(items), [items]);
@@ -50,12 +51,20 @@ export function TrainHub({ storeP }: { storeP?: Promise<Store> }) {
           onStay={() => apply(stayLevel(profile, new Date().toISOString()))}
         />
       ) : null}
-      <Button variant="secondary" href="/analyze?mode=sequence">
-        Film a sequence
-      </Button>
-      <Button variant="secondary" href="/analyze?mode=shot">
-        Analyse a shot
-      </Button>
+      <div className={styles.actions}>
+        <Button href="/analyze" fullWidth>
+          Analyse a clip
+        </Button>
+        <div className={styles.more}>
+          <Button variant="secondary" href="/analyze?mode=sequence" fullWidth>
+            Film a sequence
+          </Button>
+          <Button variant="secondary" href="/analyze?mode=shot" fullWidth>
+            Analyse a shot
+          </Button>
+        </div>
+      </div>
+      {loading || failed ? null : <LatestResult items={items} now={now ?? new Date()} />}
       <CategoryTabs stats={stats} />
     </>
   );

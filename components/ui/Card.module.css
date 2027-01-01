@@ -1,6 +1,18 @@
 .card {
-  padding: var(--space-3);
+  padding: var(--space-2);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+}
+
+/* One per screen at most: the thing the player should read first. */
+.emphasis {
+  background: var(--color-accent-soft);
+  border-color: transparent;
+}
+
+@media (min-width: 40rem) {
+  .card {
+    padding: var(--space-3);
+  }
 }

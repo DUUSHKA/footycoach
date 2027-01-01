@@ -4,7 +4,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { TrainHub } from "@/app/_train/TrainHub";
 import { createStore, openDb, type Store } from "@/lib/store/store";
 import type { AnalysisRecord } from "@/lib/store/types";
-import { okOutcome } from "../results/fixtures";
+import { okOutcome, refilmOutcome, single } from "../results/fixtures";
 
 let n = 0;
 let store: Store;
@@ -58,7 +58,8 @@ it("shows the header line and lists a category's techniques with tiers", async (
     "href",
     "/technique/roulette",
   );
-  expect(screen.queryByRole("link", { name: /Power Shot/ })).not.toBeInTheDocument();
+  // Scoped to the list: the latest result above it also links to Power Shot.
+  expect(within(screen.getByRole("tabpanel")).queryByRole("link", { name: /Power Shot/ })).not.toBeInTheDocument();
 });
 
 it("has eight sentence-case category tabs", async () => {
@@ -144,4 +145,31 @@ it("links to sequence mode", async () => {
 it("links to shot mode", async () => {
   render(<TrainHub storeP={storeP} />);
   expect(await screen.findByRole("link", { name: "Analyse a shot" })).toHaveAttribute("href", "/analyze?mode=shot");
+});
+
+it("leads with Analyse a clip", async () => {
+  render(<TrainHub storeP={storeP} />);
+  expect(await screen.findByRole("link", { name: "Analyse a clip" })).toHaveAttribute("href", "/analyze");
+});
+
+it("links to the latest scored result with its change", async () => {
+  await put(60, "power", at(1));
+  await put(72, "power", at(3));
+  await put(50, "roulette", at(2));
+  render(<TrainHub storeP={storeP} />);
+  const latest = await screen.findByRole("link", { name: /Latest result/ });
+  expect(latest).toHaveAttribute("href", `/results/a${n}-power-${at(3)}`);
+  expect(latest).toHaveTextContent("Power Shot");
+  expect(latest).toHaveTextContent("72");
+  expect(latest).toHaveTextContent("+12");
+});
+
+it("shows no latest result when nothing is scored, including an unscored refilm", async () => {
+  await store.db.put("analyses", {
+    id: "refilm", userId: "local", schemaVersion: 1, mode: "single", techniqueId: "power",
+    level: "intermediate", result: { ...refilmOutcome(), result: single({ overallScore: 0 }) }, createdAt: at(1),
+  });
+  render(<TrainHub storeP={storeP} />);
+  await screen.findByText("Player · Intermediate · 0 sessions");
+  expect(screen.queryByRole("link", { name: /Latest result/ })).not.toBeInTheDocument();
 });

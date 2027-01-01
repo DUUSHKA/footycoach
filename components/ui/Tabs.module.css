@@ -11,6 +11,19 @@
   padding-bottom: var(--space-half);
 }
 
+@media (min-width: 45rem) {
+  .tablist {
+    flex-wrap: wrap;
+  }
+}
+
+.segmented {
+  display: flex;
+  padding: var(--space-half);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+}
+
 .tab {
   flex: none;
   min-height: var(--space-5);
@@ -28,6 +41,19 @@
   border-color: var(--color-accent);
   color: var(--color-accent);
   font-weight: 600;
+}
+
+.segmented .tab {
+  flex: 1 1 auto;
+  padding: 0 var(--space-half);
+  border-color: transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+}
+
+.segmented .tab[aria-selected="true"] {
+  border-color: var(--color-border);
+  background: var(--color-surface);
 }
 
 .tab:focus-visible {

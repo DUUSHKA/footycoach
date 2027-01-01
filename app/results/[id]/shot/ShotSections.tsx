@@ -54,7 +54,7 @@ export function KeeperList({ keepers }: { keepers: ShotView["keepers"] }) {
 /** The collapsed detail sections: technique, flight, the mode's extras and tips. */
 export function ShotDetails({ view }: { view: ShotView }) {
   return (
-    <>
+    <div>
       <Section title="Technique">
         <dl className={styles.technique}>
           {view.technique.map((r) => (
@@ -88,6 +88,6 @@ export function ShotDetails({ view }: { view: ShotView }) {
           <p className={shared.text}>{view.toNextLevel}</p>
         </div>
       </Section>
-    </>
+    </div>
   );
 }

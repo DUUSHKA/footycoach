@@ -23,6 +23,16 @@
   color: var(--color-text);
 }
 
+.hero {
+  font-size: var(--text-score);
+  letter-spacing: -0.03em;
+}
+
+.note {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
 .delta {
   font-size: var(--text-lg);
   font-weight: 600;

@@ -43,3 +43,14 @@
   background: var(--color-danger);
   color: var(--color-on-accent);
 }
+
+/* For rare actions that should not compete, such as opening a delete confirm. */
+.quiet {
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.fullWidth {
+  width: 100%;
+}

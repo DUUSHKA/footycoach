@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { Icon } from "./Icon";
 import styles from "./Section.module.css";
 
 type SectionProps = {
@@ -24,6 +25,9 @@ export function Section({ title, meta, defaultOpen = false, children }: SectionP
       >
         <span className={styles.title}>{title}</span>
         {meta ? <span className={styles.meta}>{meta}</span> : null}
+        <span className={styles.chevron}>
+          <Icon name="chevron" />
+        </span>
       </button>
       <div id={regionId} role="region" aria-label={title} hidden={!open} className={styles.body}>
         {children}
