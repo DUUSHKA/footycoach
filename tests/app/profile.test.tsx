@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { ProfileForm } from "@/app/profile/ProfileForm";
 import { ProfileScreen } from "@/app/profile/ProfileScreen";
@@ -170,4 +170,13 @@ it("saves a profile left in imperial without drifting the stored metric values",
   expect(saved?.units).toBe("imperial");
   expect(saved?.heightCm).toBe(180);
   expect(saved?.weightKg).toBe(75);
+});
+
+it("groups the fields into About you and Coaching", async () => {
+  render(<ProfileForm storeP={storeP} />);
+  const about = within(await screen.findByRole("region", { name: "About you" }));
+  for (const label of ["Name", "Age", "Units", "Height", "Weight"]) expect(about.getByLabelText(label)).toBeInTheDocument();
+  const coaching = within(screen.getByRole("region", { name: "Coaching" }));
+  for (const label of ["Preferred foot", "Level", "Position", "Pro references"])
+    expect(coaching.getByLabelText(label)).toBeInTheDocument();
 });

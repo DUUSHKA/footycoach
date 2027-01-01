@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Button } from "@/components/ui";
+import { SampleData } from "@/app/_sample/SampleData";
+import { Button, Card } from "@/components/ui";
 import { LEVEL_LABELS } from "@/lib/progress/labels";
 import { levelBanner, moveLevel, stayLevel } from "@/lib/progress/levelRec";
 import { scored } from "@/lib/progress/score";
@@ -14,7 +15,15 @@ import { LatestResult } from "./LatestResult";
 import { LevelBanner } from "./LevelBanner";
 import styles from "./train.module.css";
 
-export function TrainHub({ storeP, now }: { storeP?: Promise<Store>; now?: Date }) {
+type Props = { storeP?: Promise<Store>; now?: Date };
+
+/** Remounts after the sample data loads, so every hook reads the store again. */
+export function TrainHub(props: Props) {
+  const [version, setVersion] = useState(0);
+  return <Hub key={version} {...props} onSampleLoaded={() => setVersion((v) => v + 1)} />;
+}
+
+function Hub({ storeP, now, onSampleLoaded }: Props & { onSampleLoaded: () => void }) {
   const { profile, loading: profileLoading, failed, save } = useProfile(storeP);
   const { items, loading: historyLoading } = useHistory(undefined, storeP);
   const stats = useMemo(() => techniqueStats(items), [items]);
@@ -65,6 +74,15 @@ export function TrainHub({ storeP, now }: { storeP?: Promise<Store>; now?: Date 
         </div>
       </div>
       {loading || failed ? null : <LatestResult items={items} now={now ?? new Date()} />}
+      {loading || failed || items.length > 0 ? null : (
+        <Card>
+          <h2 className={styles.emptyHeading}>No sessions yet</h2>
+          <p className={styles.emptyText}>
+            Film one rep of a technique. You&apos;ll get a score, the first thing to fix and a drill for it.
+          </p>
+          <SampleData storeP={storeP} onLoaded={onSampleLoaded} />
+        </Card>
+      )}
       <CategoryTabs stats={stats} />
     </>
   );

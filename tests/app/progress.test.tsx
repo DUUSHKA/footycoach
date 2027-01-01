@@ -48,11 +48,11 @@ const openTab = async (name: string) => {
 };
 const region = (panel: HTMLElement, name: string) => within(within(panel).getByRole("region", { name }));
 
-it("shows an empty state with a link to Train when nothing is scored", async () => {
+it("shows an empty state with a link to Analyse when nothing is scored", async () => {
   await put("power", at(10), { legacy: true, result: { phaseScores: {} } });
   view();
   expect(await screen.findByText("No scored sessions yet. Analyse a clip to see your progress.")).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Back to Train" })).toHaveAttribute("href", "/");
+  expect(screen.getByRole("link", { name: "Analyse a clip" })).toHaveAttribute("href", "/analyze");
   expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
 });
 

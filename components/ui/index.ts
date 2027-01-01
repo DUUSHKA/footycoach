@@ -1,6 +1,7 @@
 export { BottomNav } from "./BottomNav";
 export { Button } from "./Button";
 export { Card } from "./Card";
+export { FileButton } from "./FileButton";
 export { Section } from "./Section";
 export { ScoreDisplay } from "./ScoreDisplay";
 export { PhaseBar } from "./PhaseBar";

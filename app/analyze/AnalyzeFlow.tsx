@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Button, Card } from "@/components/ui";
+import { Button, Card, FileButton } from "@/components/ui";
 import {
   runClientAnalysis,
   type AnalysisMode,
@@ -83,8 +83,8 @@ function Form({ storeP, initialTechnique, initialMode, deps }: Props & { storeP:
     return () => window.removeEventListener("beforeunload", warn);
   }, [busy]);
 
-  const pick = (files: FileList | null) => {
-    setFile(files?.[0] ?? null);
+  const pick = (chosen: File) => {
+    setFile(chosen);
     setError("");
   };
 
@@ -177,33 +177,18 @@ function Form({ storeP, initialTechnique, initialMode, deps }: Props & { storeP:
             </div>
           )}
           <div className={styles.pickers}>
-            <label className={styles.picker}>
+            <FileButton accept="video/*" capture="environment" disabled={busy} onFile={pick}>
               Film a clip
-              <input
-                className={styles.hidden}
-                type="file"
-                accept="video/*"
-                capture="environment"
-                disabled={busy}
-                onChange={(e) => pick(e.target.files)}
-              />
-            </label>
-            <label className={styles.picker}>
+            </FileButton>
+            <FileButton accept="video/*" disabled={busy} onFile={pick}>
               Choose from library
-              <input
-                className={styles.hidden}
-                type="file"
-                accept="video/*"
-                disabled={busy}
-                onChange={(e) => pick(e.target.files)}
-              />
-            </label>
+            </FileButton>
           </div>
           <p className={styles.file}>{file ? file.name : "No clip chosen"}</p>
         </div>
       </Card>
       <div className={styles.actions}>
-        <Button onClick={analyse} disabled={busy || !ready}>
+        <Button onClick={analyse} disabled={busy || !ready} fullWidth>
           Analyse
         </Button>
         <p role="status" className={styles.status}>

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, type ChangeEvent } from "react";
-import { Button, Card } from "@/components/ui";
+import { useEffect, useState } from "react";
+import { Button, Card, FileButton } from "@/components/ui";
 import { exportAll, IMPORT_FAILED, importAll, isLegacyDump, NOT_A_BACKUP, type ImportResult } from "@/lib/store/backup";
 import { useStorageUsage } from "@/lib/store/hooks";
 import type { Store } from "@/lib/store/store";
@@ -51,10 +51,7 @@ function Panel({ storeP, onImported }: { storeP: Promise<Store>; onImported?: On
     }
   };
 
-  const onImport = async (e: ChangeEvent<HTMLInputElement>) => {
-    const input = e.target;
-    const file = input.files?.[0];
-    if (!file) return;
+  const onImport = async (file: File) => {
     try {
       let parsed: unknown;
       try {
@@ -73,8 +70,6 @@ function Panel({ storeP, onImported }: { storeP: Promise<Store>; onImported?: On
     } catch (err) {
       console.error(err);
       setMessage(IMPORT_FAILED);
-    } finally {
-      input.value = "";
     }
   };
 
@@ -86,13 +81,12 @@ function Panel({ storeP, onImported }: { storeP: Promise<Store>; onImported?: On
         </h2>
         <p className={styles.usage}>{`${mb(bytes)} MB of ${mb(VIDEO_CAP_BYTES)} MB used by videos`}</p>
         <div className={styles.row}>
-          <Button variant="secondary" onClick={onExport}>
+          <Button variant="secondary" onClick={onExport} fullWidth>
             Export backup
           </Button>
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="import-backup">Import backup</label>
-          <input id="import-backup" type="file" accept="application/json,.json" onChange={onImport} />
+          <FileButton accept="application/json,.json" onFile={onImport}>
+            Import backup
+          </FileButton>
         </div>
         <p role="status" className={styles.status}>
           {message}

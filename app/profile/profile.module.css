@@ -24,15 +24,20 @@
 }
 
 .fields {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
 }
 
-.pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
+.wide {
+  grid-column: 1 / -1;
+}
+
+/* Two columns cut off the longer options on the narrowest phones. */
+@media (max-width: 22rem) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .field {
@@ -49,17 +54,15 @@
 
 .field input,
 .field select {
+  width: 100%;
+  min-width: 0;
   min-height: var(--space-6);
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
-}
-
-.field input[type="file"] {
-  padding: var(--space-1);
 }
 
 .unit {
@@ -69,8 +72,8 @@
 
 .actions {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  flex-direction: column;
+  gap: var(--space-half);
 }
 
 .status {
@@ -90,11 +93,17 @@
 }
 
 .row {
-  margin-bottom: var(--space-2);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-1);
 }
 
 .helper {
   margin: var(--space-1) 0 0;
   font-size: var(--text-sm);
   color: var(--color-text-muted);
+}
+
+.row button {
+  padding: 0 var(--space-1);
 }

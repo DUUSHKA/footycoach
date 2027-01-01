@@ -86,7 +86,7 @@ npm run dev
 
 Open http://localhost:3000.
 
-**No API key?** You can still look around. Go to Profile, import `examples/sample-data.json`, then open Train or Progress. New analyses and chat need a key.
+**No API key?** You can still look around: tap **Load sample data** on the Train screen. New analyses and chat need a key.
 
 ```
 npm test          # unit and component tests

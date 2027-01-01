@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Tabs } from "@/components/ui";
+import { SampleData } from "@/app/_sample/SampleData";
+import { Button, Card, Tabs } from "@/components/ui";
 import { scored } from "@/lib/progress/score";
 import { recentSequences } from "@/lib/progress/sequences";
 import { recentShots } from "@/lib/progress/shots";
@@ -31,7 +32,15 @@ type TabId = (typeof TABS)[number]["id"];
 
 const plural = (n: number, word: string) => `${n} ${n === 1 ? word : `${word}s`}`;
 
-export function ProgressView({ storeP, now }: { storeP?: Promise<Store>; now?: Date }) {
+type Props = { storeP?: Promise<Store>; now?: Date };
+
+/** Remounts after the sample data loads, so every hook reads the store again. */
+export function ProgressView(props: Props) {
+  const [version, setVersion] = useState(0);
+  return <View key={version} {...props} onSampleLoaded={() => setVersion((v) => v + 1)} />;
+}
+
+function View({ storeP, now, onSampleLoaded }: Props & { onSampleLoaded: () => void }) {
   const history = useHistory(undefined, storeP);
   const { profile, loading: profileLoading } = useProfile(storeP);
   const { badges, loading: badgesLoading } = useBadges(storeP);
@@ -49,10 +58,15 @@ export function ProgressView({ storeP, now }: { storeP?: Promise<Store>; now?: D
   if (sessions === 0) {
     return (
       <div className={styles.empty}>
-        <p>No scored sessions yet. Analyse a clip to see your progress.</p>
-        <Link href="/" className={styles.link}>
-          Back to Train
-        </Link>
+        <Card>
+          <div className={styles.emptyCard}>
+            <p>No scored sessions yet. Analyse a clip to see your progress.</p>
+            <Button href="/analyze" fullWidth>
+              Analyse a clip
+            </Button>
+            {records.length === 0 ? <SampleData storeP={storeP} onLoaded={onSampleLoaded} /> : null}
+          </div>
+        </Card>
         <SequencesBlock sequences={sequences} />
         <ShotsBlock shots={shots} />
       </div>

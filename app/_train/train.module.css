@@ -101,3 +101,12 @@
 .muted {
   color: var(--color-text-muted);
 }
+
+.emptyHeading {
+  margin: 0 0 var(--space-half);
+  font-size: var(--text-lg);
+}
+
+.emptyText {
+  margin: 0 0 var(--space-3);
+}
